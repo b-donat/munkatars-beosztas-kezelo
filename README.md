@@ -1,5 +1,5 @@
 # munkatars-beosztas-kezelo
-Munkatárs beosztás kezelő
+---
 ## Leírás
 A munkatárs‑beosztás-kezelő rendszer fejlesztésének és bevezetésének célja, hogy gyorsabbá, hatékonyabbá és átláthatóbbá váljon a takarítók, a karbantartók és a sofőrök munkájának az adminisztrációja.
 A rendszer bevezetésével a munkafolyamatok egyszerűsödnek: a vezetők egy
