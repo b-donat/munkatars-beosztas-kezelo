@@ -1,0 +1,16 @@
+:root{
+    --etoGreen: #3C7040;
+    --etoGreenRGB: 60, 112, 64;
+    --etoGold: #B29965;
+    --etoGoldRGB: 178, 153, 101;
+    --etoWhite: #F7F5F0;
+    --etoWhiteRGB: 247, 245, 240;
+
+    --bs-primary: var(--etoGreen);
+    --bs-primary-rgb: var(--e);
+    --bs-secondary: var(--etoGoldvar);
+    --bs-success: #198754;
+    --bs-danger: #dc3545;
+    --bs-warning: #ffc107;
+    --bs-info: #0dcaf0;
+}
