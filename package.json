@@ -1,0 +1,25 @@
+{
+  "name": "munkatars-beosztas-kezelo",
+  "version": "1.0.0",
+  "description": "---\r ## Leírás\r A munkatárs‑beosztás-kezelő rendszer fejlesztésének és bevezetésének célja, hogy gyorsabbá, hatékonyabbá és átláthatóbbá váljon a takarítók, a karbantartók és a sofőrök munkájának az adminisztrációja.\r A rendszer bevezetésével a munkafolyamatok egyszerűsödnek: a vezetők egy\r központi felületen érhetik el a napi feladatokat, a státuszokat és az ellenőrzések\r eredményeit, valamint a karbantartási és szállítási igénybejelentéseket. A felhasználók\r a jogosultságkezelésnek köszönhetően csak a számukra szükséges és hasznos\r funkciókhoz és információkhoz férnek hozzá.\r A karbantartási és szállítási igénybejelentések közös rendszerbe integrálásával\r lehetőség nyílik különböző teljesítménymutatók definiálására és azok nyomon\r követésére. A munkatárs-beosztás-kezelő rendszer a jövőben továbbfejleszthető,\r például új területek bevonásával vagy részletesebb statisztikák készítésével.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix client\" \"npm run dev --prefix server\"",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/b-donat/munkatars-beosztas-kezelo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/b-donat/munkatars-beosztas-kezelo/issues"
+  },
+  "homepage": "https://github.com/b-donat/munkatars-beosztas-kezelo#readme",
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}
