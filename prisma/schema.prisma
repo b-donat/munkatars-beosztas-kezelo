@@ -6,12 +6,52 @@ datasource db {
   provider = "postgresql"
 }
 
+// ================================================================================================================
+// Közös táblák / Shared Tables
+// ================================================================================================================
+
+model users {
+  id                                                Int              @id @default(autoincrement())
+  username                                          String           @unique @db.VarChar(50)
+  last_name                                         String           @db.VarChar(100)
+  first_name                                        String           @db.VarChar(100)
+  email                                             String           @db.VarChar(255)
+  password_hash                                     String
+  otp_hash                                          String?
+  otp_expires_at                                    DateTime?        @db.Timestamp(6)
+  role                                              user_role?
+  is_active                                         Boolean          @default(true)
+  cleaning_tasks_cleaning_tasks_cleaner_idTousers   cleaning_tasks[] @relation("cleaning_tasks_cleaner_idTousers")
+  cleaning_tasks_cleaning_tasks_inspector_idTousers cleaning_tasks[] @relation("cleaning_tasks_inspector_idTousers")
+  transports                                        transports[]
+}
+
+// ================================================================================================================
+// Takarítás / Karbantartás közös táblák
+// ================================================================================================================
+
 model areas {
   id        Int         @id @default(autoincrement())
   name      String      @unique @db.VarChar(50)
   is_active Boolean     @default(true)
   locations locations[]
 }
+
+model locations {
+  id                     Int                      @id @default(autoincrement())
+  area_id                Int
+  name                   String                   @db.VarChar(50)
+  room_number            String?                  @db.VarChar(3)
+  is_active              Boolean                  @default(true)
+  cleaning_tasks         cleaning_tasks[]
+  areas                  areas                    @relation(fields: [area_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  routine_cleaning_tasks routine_cleaning_tasks[]
+}
+
+// ================================================================================================================
+// Takarítás táblák / Cleaning Tables
+// ================================================================================================================
+
 
 model cleaning_tasks {
   id                                       Int                     @id @default(autoincrement())
@@ -34,16 +74,7 @@ model cleaning_tasks {
   @@unique([task_date, routine_cleaning_task_id])
 }
 
-model locations {
-  id                     Int                      @id @default(autoincrement())
-  area_id                Int
-  name                   String                   @db.VarChar(50)
-  room_number            String?                  @db.VarChar(10)
-  is_active              Boolean                  @default(true)
-  cleaning_tasks         cleaning_tasks[]
-  areas                  areas                    @relation(fields: [area_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  routine_cleaning_tasks routine_cleaning_tasks[]
-}
+
 
 model routine_cleaning_tasks {
   id             Int              @id @default(autoincrement())
@@ -53,6 +84,10 @@ model routine_cleaning_tasks {
   cleaning_tasks cleaning_tasks[]
   locations      locations        @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
+
+// ================================================================================================================
+// Szállítás Táblák / Transport Tables
+// ================================================================================================================
 
 model transport_addresses {
   id                                                              Int               @id @default(autoincrement())
@@ -122,21 +157,7 @@ model transports {
   vehicles                                                                 vehicles            @relation(fields: [vehicle_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
-model users {
-  id                                                Int              @id @default(autoincrement())
-  username                                          String           @unique @db.VarChar(50)
-  last_name                                         String           @db.VarChar(100)
-  first_name                                        String           @db.VarChar(100)
-  email                                             String           @db.VarChar(255)
-  password_hash                                     String
-  otp_hash                                          String?
-  otp_expires_at                                    DateTime?        @db.Timestamp(6)
-  role                                              user_role?
-  is_active                                         Boolean          @default(true)
-  cleaning_tasks_cleaning_tasks_cleaner_idTousers   cleaning_tasks[] @relation("cleaning_tasks_cleaner_idTousers")
-  cleaning_tasks_cleaning_tasks_inspector_idTousers cleaning_tasks[] @relation("cleaning_tasks_inspector_idTousers")
-  transports                                        transports[]
-}
+
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model vehicles {
