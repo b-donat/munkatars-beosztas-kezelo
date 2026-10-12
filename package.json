@@ -20,9 +20,11 @@
   },
   "homepage": "https://github.com/b-donat/munkatars-beosztas-kezelo#readme",
   "devDependencies": {
-    "concurrently": "^10.0.6"
+    "concurrently": "^10.0.6",
+    "prisma": "^7.10.0"
   },
   "dependencies": {
+    "@prisma/client": "^7.10.0",
     "boostrap": "^2.0.0",
     "bootstrap": "^5.3.8"
   }

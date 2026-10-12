@@ -4,10 +4,176 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DB_URL")
 }
 
-model User {
-  id    Int    @id @default(autoincrement())
-  name  String
+model areas {
+  id        Int         @id @default(autoincrement())
+  name      String      @unique @db.VarChar(50)
+  is_active Boolean     @default(true)
+  locations locations[]
+}
+
+model cleaning_tasks {
+  id                                       Int                     @id @default(autoincrement())
+  task_date                                DateTime                @db.Date
+  location_id                              Int
+  description                              String?
+  cleaner_id                               Int?
+  inspector_id                             Int?
+  cleaned_at                               DateTime?               @db.Timestamp(6)
+  inspected_at                             DateTime?               @db.Timestamp(6)
+  cleaner_comment                          String?
+  inspector_comment                        String?
+  routine_cleaning_task_id                 Int?
+  status                                   cleaning_task_status    @default(PENDING)
+  users_cleaning_tasks_cleaner_idTousers   users?                  @relation("cleaning_tasks_cleaner_idTousers", fields: [cleaner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_cleaning_tasks_inspector_idTousers users?                  @relation("cleaning_tasks_inspector_idTousers", fields: [inspector_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  locations                                locations               @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  routine_cleaning_tasks                   routine_cleaning_tasks? @relation(fields: [routine_cleaning_task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([task_date, routine_cleaning_task_id])
+}
+
+model locations {
+  id                     Int                      @id @default(autoincrement())
+  area_id                Int
+  name                   String                   @db.VarChar(50)
+  room_number            String?                  @db.VarChar(10)
+  is_active              Boolean                  @default(true)
+  cleaning_tasks         cleaning_tasks[]
+  areas                  areas                    @relation(fields: [area_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  routine_cleaning_tasks routine_cleaning_tasks[]
+}
+
+model routine_cleaning_tasks {
+  id             Int              @id @default(autoincrement())
+  location_id    Int
+  cleaning_time  DateTime?        @db.Time(6)
+  is_active      Boolean          @default(true)
+  cleaning_tasks cleaning_tasks[]
+  locations      locations        @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model transport_addresses {
+  id                                                              Int               @id @default(autoincrement())
+  name                                                            String            @db.VarChar(255)
+  country                                                         String            @db.VarChar(50)
+  postal_code                                                     String            @db.VarChar(10)
+  city                                                            String            @db.VarChar(100)
+  street                                                          String            @db.VarChar(100)
+  house_number                                                    String            @db.VarChar(20)
+  location_detail                                                 String            @default("") @db.VarChar(255)
+  is_active                                                       Boolean           @default(true)
+  transport_stops                                                 transport_stops[]
+  transports_transports_arrival_address_idTotransport_addresses   transports[]      @relation("transports_arrival_address_idTotransport_addresses")
+  transports_transports_departure_address_idTotransport_addresses transports[]      @relation("transports_departure_address_idTotransport_addresses")
+
+  @@unique([name, country, postal_code, city, street, house_number, location_detail])
+}
+
+model transport_contacts {
+  id         Int          @id @default(autoincrement())
+  name       String       @db.VarChar(255)
+  phone      String?      @db.VarChar(25)
+  email      String?      @db.VarChar(255)
+  is_active  Boolean      @default(true)
+  transports transports[]
+}
+
+model transport_customers {
+  id         Int          @id @default(autoincrement())
+  name       String       @db.VarChar(255)
+  is_active  Boolean      @default(true)
+  transports transports[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model transport_stops {
+  id                  Int                 @id @default(autoincrement())
+  transport_id        Int
+  address_id          Int
+  stop_number         Int
+  transport_addresses transport_addresses @relation(fields: [address_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transports          transports          @relation(fields: [transport_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([transport_id, stop_number])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model transports {
+  id                                                                       Int                 @id @default(autoincrement())
+  driver_id                                                                Int?
+  customer_id                                                              Int
+  contact_id                                                               Int
+  vehicle_id                                                               Int
+  departure_address_id                                                     Int
+  arrival_address_id                                                       Int
+  departure_time                                                           DateTime            @db.Timestamp(6)
+  garage_departure_time                                                    DateTime?           @db.Timestamp(6)
+  passenger_count                                                          Int
+  status                                                                   transport_status    @default(PLANNED)
+  description                                                              String?
+  transport_stops                                                          transport_stops[]
+  transport_addresses_transports_arrival_address_idTotransport_addresses   transport_addresses @relation("transports_arrival_address_idTotransport_addresses", fields: [arrival_address_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transport_contacts                                                       transport_contacts  @relation(fields: [contact_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transport_customers                                                      transport_customers @relation(fields: [customer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transport_addresses_transports_departure_address_idTotransport_addresses transport_addresses @relation("transports_departure_address_idTotransport_addresses", fields: [departure_address_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                                                                    users?              @relation(fields: [driver_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vehicles                                                                 vehicles            @relation(fields: [vehicle_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model users {
+  id                                                Int              @id @default(autoincrement())
+  username                                          String           @unique @db.VarChar(50)
+  last_name                                         String           @db.VarChar(100)
+  first_name                                        String           @db.VarChar(100)
+  email                                             String           @db.VarChar(255)
+  password_hash                                     String
+  otp_hash                                          String?
+  otp_expires_at                                    DateTime?        @db.Timestamp(6)
+  role                                              user_role?
+  is_active                                         Boolean          @default(true)
+  cleaning_tasks_cleaning_tasks_cleaner_idTousers   cleaning_tasks[] @relation("cleaning_tasks_cleaner_idTousers")
+  cleaning_tasks_cleaning_tasks_inspector_idTousers cleaning_tasks[] @relation("cleaning_tasks_inspector_idTousers")
+  transports                                        transports[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model vehicles {
+  id            Int          @id @default(autoincrement())
+  license_plate String       @unique @db.VarChar(15)
+  vehicle_type  vehicle_type
+  capacity      Int
+  is_active     Boolean      @default(true)
+  transports    transports[]
+}
+
+enum cleaning_task_status {
+  PENDING
+  COMPLETED
+  APPROVED
+  RECLEAN
+}
+
+enum transport_status {
+  PLANNED
+  COMPLETED
+  CANCELLED
+}
+
+enum user_role {
+  ADMIN
+  CLEANING_MANAGER
+  CLEANING_COORDINATOR
+  CLEANER
+  MAINTENANCE_MANAGER
+  MAINTENANCE_WORKER
+  DRIVER_MANAGER
+  DRIVER
+}
+
+enum vehicle_type {
+  CAR
+  MINIBUS
+  BUS
 }
