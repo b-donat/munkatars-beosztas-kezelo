@@ -6,29 +6,22 @@ datasource db {
   provider = "postgresql"
 }
 
-// ================================================================================================================
-// Közös táblák / Shared Tables
-// ================================================================================================================
-
 model users {
-  id                                                Int              @id @default(autoincrement())
-  username                                          String           @unique @db.VarChar(50)
-  last_name                                         String           @db.VarChar(100)
-  first_name                                        String           @db.VarChar(100)
-  email                                             String           @db.VarChar(255)
+  id                                                Int                        @id @default(autoincrement())
+  username                                          String                     @unique @db.VarChar(50)
+  last_name                                         String                     @db.VarChar(100)
+  first_name                                        String                     @db.VarChar(100)
+  email                                             String                     @db.VarChar(255)
   password_hash                                     String
   otp_hash                                          String?
-  otp_expires_at                                    DateTime?        @db.Timestamp(6)
-  role                                              user_role?
-  is_active                                         Boolean          @default(true)
-  cleaning_tasks_cleaning_tasks_cleaner_idTousers   cleaning_tasks[] @relation("cleaning_tasks_cleaner_idTousers")
-  cleaning_tasks_cleaning_tasks_inspector_idTousers cleaning_tasks[] @relation("cleaning_tasks_inspector_idTousers")
+  otp_expires_at                                    DateTime?                  @db.Timestamp(6)
+  role                                              user_role
+  is_active                                         Boolean                    @default(true)
+  cleaning_tasks_cleaning_tasks_cleaner_idTousers   cleaning_tasks[]           @relation("cleaning_tasks_cleaner_idTousers")
+  cleaning_tasks_cleaning_tasks_inspector_idTousers cleaning_tasks[]           @relation("cleaning_tasks_inspector_idTousers")
+  maintenance_task_workers                          maintenance_task_workers[]
   transports                                        transports[]
 }
-
-// ================================================================================================================
-// Takarítás / Karbantartás közös táblák
-// ================================================================================================================
 
 model areas {
   id        Int         @id @default(autoincrement())
@@ -41,17 +34,15 @@ model locations {
   id                     Int                      @id @default(autoincrement())
   area_id                Int
   name                   String                   @db.VarChar(50)
-  room_number            String?                  @db.VarChar(3)
+  room_number            String?                  @db.VarChar(10)
   is_active              Boolean                  @default(true)
   cleaning_tasks         cleaning_tasks[]
   areas                  areas                    @relation(fields: [area_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  maintenance_tasks      maintenance_tasks[]
   routine_cleaning_tasks routine_cleaning_tasks[]
+
+  @@unique([area_id, name, room_number])
 }
-
-// ================================================================================================================
-// Takarítás táblák / Cleaning Tables
-// ================================================================================================================
-
 
 model cleaning_tasks {
   id                                       Int                     @id @default(autoincrement())
@@ -74,8 +65,6 @@ model cleaning_tasks {
   @@unique([task_date, routine_cleaning_task_id])
 }
 
-
-
 model routine_cleaning_tasks {
   id             Int              @id @default(autoincrement())
   location_id    Int
@@ -84,10 +73,6 @@ model routine_cleaning_tasks {
   cleaning_tasks cleaning_tasks[]
   locations      locations        @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
-
-// ================================================================================================================
-// Szállítás Táblák / Transport Tables
-// ================================================================================================================
 
 model transport_addresses {
   id                                                              Int               @id @default(autoincrement())
@@ -143,8 +128,9 @@ model transports {
   vehicle_id                                                               Int
   departure_address_id                                                     Int
   arrival_address_id                                                       Int
-  departure_time                                                           DateTime            @db.Timestamp(6)
   garage_departure_time                                                    DateTime?           @db.Timestamp(6)
+  departure_time                                                           DateTime            @db.Timestamp(6)
+  expected_arrival_time                                                    DateTime?           @db.Timestamp(6)
   passenger_count                                                          Int
   status                                                                   transport_status    @default(PLANNED)
   description                                                              String?
@@ -157,8 +143,6 @@ model transports {
   vehicles                                                                 vehicles            @relation(fields: [vehicle_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
-
-
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model vehicles {
   id            Int          @id @default(autoincrement())
@@ -167,6 +151,34 @@ model vehicles {
   capacity      Int
   is_active     Boolean      @default(true)
   transports    transports[]
+}
+
+model maintenance_task_workers {
+  maintenance_task_id   Int
+  maintenance_worker_id Int
+  is_responsible        Boolean           @default(false)
+  assigned_at           DateTime          @default(now()) @db.Timestamp(6)
+  maintenance_tasks     maintenance_tasks @relation(fields: [maintenance_task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                 users             @relation(fields: [maintenance_worker_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([maintenance_task_id, maintenance_worker_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model maintenance_tasks {
+  id                       Int                        @id @default(autoincrement())
+  location_id              Int
+  status                   maintenance_status         @default(INCOMING)
+  priority                 Int
+  max_workers              Int                        @default(1)
+  description              String
+  worker_note              String?
+  manager_note             String?
+  created_at               DateTime                   @default(now()) @db.Timestamp(6)
+  completed_at             DateTime?                  @db.Timestamp(6)
+  inspected_at             DateTime?                  @db.Timestamp(6)
+  maintenance_task_workers maintenance_task_workers[]
+  locations                locations                  @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 enum cleaning_task_status {
@@ -197,4 +209,13 @@ enum vehicle_type {
   CAR
   MINIBUS
   BUS
+}
+
+enum maintenance_status {
+  INCOMING
+  ASSIGNED
+  COMPLETED
+  REWORK
+  APPROVED
+  CANCELLED
 }
