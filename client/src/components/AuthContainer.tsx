@@ -22,7 +22,7 @@ function AuthContainer({ title, children }: AuthContainerProps) {
             Beosztáskezelő rendszer
           </h1>
 
-          <div className="card p-4 shadow w-100 my-4">
+          <div className="card p-4 shadow w-100 my-5">
             <h2 className="mb-3 fs-4 text-center">{title}</h2>
 
             {children}

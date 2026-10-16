@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import AuthContainer from "../components/AuthContainer";
 
 export default function LoginPage() {
@@ -6,8 +6,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleSubmit(e: React.SubmitEvent) {
+    e.preventDefault();
     setErrorMsg("");
 
     if (!password || !userName) {
@@ -51,7 +51,7 @@ export default function LoginPage() {
 
         {errorMsg && <div className="alert-danger alert mb-3">{errorMsg}</div>}
 
-        <button type="submit" className="btn btn-primary w-100">
+        <button type="submit" className="btn btn-primary w-100 fw-bold">
           Bejelentkezés
         </button>
         <div className="text-center small pt-2 text-decoration-underline">

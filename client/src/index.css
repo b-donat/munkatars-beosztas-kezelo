@@ -19,7 +19,7 @@
   --bs-border-radius: 0.35rem;
   --bs-border-radius-sm: 0.35rem;
   --bs-border-radius-lg: 0.35rem;
-  --dark-green: #2a4e2d;
+  --dgreen: #356039;
 }
 
 .text-white {
@@ -40,13 +40,13 @@
 }
 
 .btn-primary:hover {
-  background-color: var(--dark-green);
-  border-color: var(--dark-green);
+  background-color: var(--dgreen) !important;
+  border-color: var(--dgreen) !important;
 }
 
 .btn-primary:focus,
 .btn-primary:active {
-  background-color: #315c35;
-  border-color: #315c35;
+  background-color: var(--dgreen) !important;
+  border-color: var(--dgreen) !important;
   box-shadow: 0 0 0 0.1rem rgba(60, 112, 64, 0.4);
 }
