@@ -1,3 +1,101 @@
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTLight.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTBook.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTMedium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTDemi.otf") format("opentype");
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTBold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTExtraBold.otf") format("opentype");
+  font-weight: 800;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTHeavy.otf") format("opentype");
+  font-weight: 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTLightOblique.otf") format("opentype");
+  font-weight: 300;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTBookOblique.otf") format("opentype");
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTMediumOblique.otf") format("opentype");
+  font-weight: 500;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTDemiOblique.otf") format("opentype");
+  font-weight: 600;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTBoldOblique.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTExtraBoldOblique.otf") format("opentype");
+  font-weight: 800;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: url("/fonts/FuturaPTHeavyOblique.otf") format("opentype");
+  font-weight: 900;
+  font-style: italic;
+}
+
 :root {
   --etoGreen: #3c7040;
   --etoGreenRGB: 60, 112, 64;
@@ -5,6 +103,8 @@
   --etoGoldRGB: 178, 153, 101;
   --etoWhite: #f7f5f0;
   --etoWhiteRGB: 247, 245, 240;
+
+  --bs-font-sans-serif: "Futura PT", sans-serif;
 
   --bs-primary: var(--etoGreen);
   --bs-primary-rgb: var(--etoGreenRGB);
@@ -20,6 +120,10 @@
   --bs-border-radius-sm: 0.35rem;
   --bs-border-radius-lg: 0.35rem;
   --dgreen: #356039;
+}
+
+body {
+  font-family: "Futura PT", sans-serif;
 }
 
 .text-white {
@@ -49,4 +153,10 @@
   background-color: var(--dgreen) !important;
   border-color: var(--dgreen) !important;
   box-shadow: 0 0 0 0.1rem rgba(60, 112, 64, 0.4);
+}
+
+.otp-input {
+  letter-spacing: 1.4rem;
+  text-align: center;
+  font-size: 2rem;
 }
