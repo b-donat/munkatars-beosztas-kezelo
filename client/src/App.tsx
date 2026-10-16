@@ -1,7 +1,8 @@
-import Login from "./pages/Login";
-
+/*import CleaningPage from "./pages/CleaningPage";
+import AuthContainer from "./components/AuthContainer";*/
+import LoginPage from "./pages/LoginPage";
 function App() {
-  return <Login />;
+  return <LoginPage />;
 }
 
 export default App;

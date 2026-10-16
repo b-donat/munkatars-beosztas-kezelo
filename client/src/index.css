@@ -1,16 +1,44 @@
-:root{
-    --etoGreen: #3C7040;
-    --etoGreenRGB: 60, 112, 64;
-    --etoGold: #B29965;
-    --etoGoldRGB: 178, 153, 101;
-    --etoWhite: #F7F5F0;
-    --etoWhiteRGB: 247, 245, 240;
+:root {
+  --etoGreen: #3c7040;
+  --etoGreenRGB: 60, 112, 64;
+  --etoGold: #b29965;
+  --etoGoldRGB: 178, 153, 101;
+  --etoWhite: #f7f5f0;
+  --etoWhiteRGB: 247, 245, 240;
 
-    --bs-primary: var(--etoGreen);
-    --bs-primary-rgb: var(--e);
-    --bs-secondary: var(--etoGoldvar);
-    --bs-success: #198754;
-    --bs-danger: #dc3545;
-    --bs-warning: #ffc107;
-    --bs-info: #0dcaf0;
+  --bs-primary: var(--etoGreen);
+  --bs-primary-rgb: var(--eetoGreenRGB);
+  --bs-secondary: var(--etoGold);
+  --bs-success: #198754;
+  --bs-danger: #dc3545;
+  --bs-warning: #ffc107;
+  --bs-info: #0dcaf0;
+  --bs-dark: #222528;
+
+  --bs-white: var(--etoWhite);
+  --bs-border-radius: 0.35rem;
+  --bs-border-radius-sm: 0.35rem;
+  --bs-border-radius-lg: 0.35rem;
+}
+
+.text-white {
+  color: var(--etoWhite) !important;
+}
+
+.btn-primary,
+.btn:active,
+.btn-primary:focus {
+  --bs-btn-bg: #3c7040;
+  --bs-btn-border-color: #3c7040;
+  --bs-btn-hover-bg: #315c35;
+  --bs-btn-hover-border-color: #315c35;
+}
+
+.form-control:focus {
+  border-color: var(--bs-primary);
+  border-width: 2px;
+  box-shadow: 0 0 0 0.4rem rgba(var(--bs-primary-rgb), 0.5);
+}
+.bg-grad {
+  background: var(--bs-dark);
 }
