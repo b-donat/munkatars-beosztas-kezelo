@@ -49,7 +49,7 @@ export default function LoginPage() {
           </label>
         </div>
 
-        {errorMsg && <div className="alert-danger alert mb-3"></div>}
+        {errorMsg && <div className="alert-danger alert mb-3">{errorMsg}</div>}
 
         <button type="submit" className="btn btn-primary w-100">
           Bejelentkezés

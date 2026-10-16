@@ -9,7 +9,7 @@ function AuthContainer({ title, children }: AuthContainerProps) {
   return (
     <div className="container-fluid min-vh-100 d-flex justify-content-center bg-grad align-items-center px-0">
       <div className="row justify-content-center w-100 mx-0">
-        <div className="col-12 col-md-5 col-lg-4 mx-auto">
+        <div className="col-12 col-md-5 col-lg-4 col-sm-7 mx-auto">
           <div className="text-center mb-3">
             <img
               src="/eto_logo.png"

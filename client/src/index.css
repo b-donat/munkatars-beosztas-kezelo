@@ -7,7 +7,7 @@
   --etoWhiteRGB: 247, 245, 240;
 
   --bs-primary: var(--etoGreen);
-  --bs-primary-rgb: var(--eetoGreenRGB);
+  --bs-primary-rgb: var(--etoGreenRGB);
   --bs-secondary: var(--etoGold);
   --bs-success: #198754;
   --bs-danger: #dc3545;
@@ -19,26 +19,34 @@
   --bs-border-radius: 0.35rem;
   --bs-border-radius-sm: 0.35rem;
   --bs-border-radius-lg: 0.35rem;
+  --dark-green: #2a4e2d;
 }
 
 .text-white {
   color: var(--etoWhite) !important;
 }
 
-.btn-primary,
-.btn:active,
-.btn-primary:focus {
-  --bs-btn-bg: #3c7040;
-  --bs-btn-border-color: #3c7040;
-  --bs-btn-hover-bg: #315c35;
-  --bs-btn-hover-border-color: #315c35;
-}
-
 .form-control:focus {
   border-color: var(--bs-primary);
-  border-width: 2px;
-  box-shadow: 0 0 0 0.4rem rgba(var(--bs-primary-rgb), 0.5);
+  border-width: 3px;
+  box-shadow: none;
 }
 .bg-grad {
   background: var(--bs-dark);
+}
+.btn-primary {
+  background-color: var(--etoGreen) !important;
+  border-color: var(--etoGreen) !important;
+}
+
+.btn-primary:hover {
+  background-color: var(--dark-green);
+  border-color: var(--dark-green);
+}
+
+.btn-primary:focus,
+.btn-primary:active {
+  background-color: #315c35;
+  border-color: #315c35;
+  box-shadow: 0 0 0 0.1rem rgba(60, 112, 64, 0.4);
 }
