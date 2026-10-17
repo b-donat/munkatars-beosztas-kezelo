@@ -22,6 +22,7 @@ export default function VerifyOtpPage() {
 
     console.log("ok", otp);
     // POST auth otp
+    setCountdown(30);
   }
 
   return (
@@ -61,7 +62,7 @@ export default function VerifyOtpPage() {
           {countDown > 0 ? `Új kód küldése (${countDown})` : "Új kód küldése"}
         </button>
         <p className="text-center small mt-3">
-          Adja meg az emalben kapott ellenőrző kódot
+          Add meg az emailben kapott ellenőrző kódodat
         </p>
       </form>
     </AuthContainer>

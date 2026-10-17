@@ -5,13 +5,14 @@ export default function LoginPage() {
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
     setErrorMsg("");
 
     if (!password || !userName) {
-      setErrorMsg("A jelszó vagy az email mező üres");
+      setErrorMsg("A felhasználónév vagy a jelszó mező üres");
       return;
     }
 
@@ -35,18 +36,27 @@ export default function LoginPage() {
             Felhasználónév
           </label>
         </div>
-        <div className="mb-3 form-floating">
-          <input
-            type="password"
-            id="password"
-            value={password}
-            className="form-control"
-            onChange={(p) => setPassword(p.target.value)}
-            placeholder=""
-          />
-          <label htmlFor="password" className="form-label">
-            Jelszó
-          </label>
+        <div className="input-group">
+          <div className="form-floating">
+            <input
+              type={showPassword ? "text" : "password"}
+              id="password"
+              value={password}
+              className="form-control mb-3"
+              onChange={(p) => setPassword(p.target.value)}
+              placeholder="Jelszó"
+            />
+            <label htmlFor="password" className="form-label">
+              Jelszó
+            </label>
+          </div>
+          <button
+            type="button"
+            className="input-group-text bg-white mb-3"
+            onClick={() => setShowPassword(!showPassword)}
+          >
+            <i className={showPassword ? "bi bi-eye-slash" : "bi bi-eye"}></i>
+          </button>
         </div>
 
         {errorMsg && <div className="alert-danger alert mb-3">{errorMsg}</div>}
@@ -55,7 +65,10 @@ export default function LoginPage() {
           Bejelentkezés
         </button>
         <div className="text-center small pt-2 text-decoration-underline">
-          <a href="#" className="text-secondary text-decoration-none">
+          <a
+            href="forgot-password"
+            className="text-secondary text-decoration-none"
+          >
             Elfelejtetted a jelszavadat?
           </a>
         </div>

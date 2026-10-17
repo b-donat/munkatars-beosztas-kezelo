@@ -22,7 +22,7 @@ export default function ForgotPasswordPage() {
       <form onSubmit={handleSubmit}>
         <div className="mb-3 form-floating">
           <input
-            type="email"
+            type="text"
             id="email"
             value={email}
             className="form-control"
