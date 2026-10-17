@@ -1,10 +1,10 @@
-datasource db {
-  provider = "postgresql"
-}
-
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
 }
 
 model User {
@@ -42,33 +42,31 @@ model Location {
   roomNumber           String?               @map("room_number") @db.VarChar(10)
   isActive             Boolean               @default(true) @map("is_active")
   cleaningTasks        CleaningTask[]
+  area                 Area                  @relation(fields: [areaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   maintenanceTasks     MaintenanceTask[]
   routineCleaningTasks RoutineCleaningTask[]
-  area                 Area                  @relation(fields: [areaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([areaId, name, roomNumber])
   @@map("locations")
 }
 
 model CleaningTask {
-  id                    Int                @id @default(autoincrement())
-  taskDate              DateTime           @map("task_date") @db.Date
-  locationId            Int                @map("location_id")
+  id                    Int                  @id @default(autoincrement())
+  taskDate              DateTime             @map("task_date") @db.Date
+  locationId            Int                  @map("location_id")
   description           String?
-  cleanerId             Int?               @map("cleaner_id")
-  inspectorId           Int?               @map("inspector_id")
-  cleanedAt             DateTime?          @map("cleaned_at") @db.Timestamp(6)
-  inspectedAt           DateTime?          @map("inspected_at") @db.Timestamp(6)
-  cleanerComment        String?            @map("cleaner_comment")
-  inspectorComment      String?            @map("inspector_comment")
-  routineCleaningTaskId Int?               @map("routine_cleaning_task_id")
-  status                CleaningTaskStatus @default(PENDING)
-  cleaner               User?              @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  inspector             User?              @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  location              Location           @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cleanerId             Int?                 @map("cleaner_id")
+  inspectorId           Int?                 @map("inspector_id")
+  cleanedAt             DateTime?            @map("cleaned_at") @db.Timestamp(6)
+  inspectedAt           DateTime?            @map("inspected_at") @db.Timestamp(6)
+  cleanerComment        String?              @map("cleaner_comment")
+  inspectorComment      String?              @map("inspector_comment")
+  routineCleaningTaskId Int?                 @map("routine_cleaning_task_id")
+  status                CleaningTaskStatus   @default(PENDING)
+  cleaner               User?                @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inspector             User?                @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  location              Location             @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   routineCleaningTask   RoutineCleaningTask? @relation(fields: [routineCleaningTaskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([taskDate, routineCleaningTaskId])
   @@map("cleaning_tasks")
 }
 
@@ -97,7 +95,6 @@ model TransportAddress {
   arrivalTransports   Transport[]     @relation("ArrivalAddress")
   departureTransports Transport[]     @relation("DepartureAddress")
 
-  @@unique([name, country, postalCode, city, street, houseNumber, locationDetail])
   @@map("transport_addresses")
 }
 
@@ -130,7 +127,6 @@ model TransportStop {
   address     TransportAddress @relation(fields: [addressId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   transport   Transport        @relation(fields: [transportId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([transportId, stopNumber])
   @@map("transport_stops")
 }
 
@@ -173,10 +169,10 @@ model Vehicle {
 }
 
 model MaintenanceTaskWorker {
-  maintenanceTaskId   Int      @map("maintenance_task_id")
-  maintenanceWorkerId Int      @map("maintenance_worker_id")
-  isResponsible       Boolean  @default(false) @map("is_responsible")
-  assignedAt          DateTime @default(now()) @map("assigned_at") @db.Timestamp(6)
+  maintenanceTaskId   Int             @map("maintenance_task_id")
+  maintenanceWorkerId Int             @map("maintenance_worker_id")
+  isResponsible       Boolean         @default(false) @map("is_responsible")
+  assignedAt          DateTime        @default(now()) @map("assigned_at") @db.Timestamp(6)
   maintenanceTask     MaintenanceTask @relation(fields: [maintenanceTaskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   worker              User            @relation(fields: [maintenanceWorkerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -186,20 +182,19 @@ model MaintenanceTaskWorker {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model MaintenanceTask {
-  id          Int               @id @default(autoincrement())
-  locationId  Int               @map("location_id")
-  status      MaintenanceStatus @default(INCOMING)
+  id          Int                     @id @default(autoincrement())
+  locationId  Int                     @map("location_id")
+  status      MaintenanceStatus       @default(INCOMING)
   priority    Int
-  maxWorkers  Int               @default(1) @map("max_workers")
+  maxWorkers  Int                     @default(1) @map("max_workers")
   description String
-  workerNote  String?           @map("worker_note")
-  managerNote String?           @map("manager_note")
-  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamp(6)
-  completedAt DateTime?         @map("completed_at") @db.Timestamp(6)
-  inspectedAt DateTime?         @map("inspected_at") @db.Timestamp(6)
-
-  workers  MaintenanceTaskWorker[]
-  location Location                @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  workerNote  String?                 @map("worker_note")
+  managerNote String?                 @map("manager_note")
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamp(6)
+  completedAt DateTime?               @map("completed_at") @db.Timestamp(6)
+  inspectedAt DateTime?               @map("inspected_at") @db.Timestamp(6)
+  workers     MaintenanceTaskWorker[]
+  location    Location                @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("maintenance_tasks")
 }

@@ -31,3 +31,6 @@ dist-ssr
 
 #Server
 node_modules
+
+# Prisma generated client
+/generated/prisma/
