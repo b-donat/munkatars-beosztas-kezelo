@@ -2,14 +2,14 @@ import { useState } from "react";
 import AuthContainer from "../components/AuthContainer";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
     setErrorMsg("");
 
-    if (!email) {
+    if (!identifier) {
       setErrorMsg("Kérjük adja meg az email-címét");
       return;
     }
@@ -24,9 +24,9 @@ export default function ForgotPasswordPage() {
           <input
             type="text"
             id="email"
-            value={email}
+            value={identifier}
             className="form-control"
-            onChange={(u) => setEmail(u.target.value)}
+            onChange={(u) => setIdentifier(u.target.value)}
             placeholder=""
           />
           <label htmlFor="email" className="form-label">

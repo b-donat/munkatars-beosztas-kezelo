@@ -1,25 +1,44 @@
 import { useState } from "react";
 import AuthContainer from "../components/AuthContainer";
+import axios from "axios";
+import { Link } from "react-router-dom";
 
 export default function LoginPage() {
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [isLoading, setIsloading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  function handleSubmit(e: React.SubmitEvent) {
+  async function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
     setErrorMsg("");
 
-    if (!password || !userName) {
+    if (!password.trim() || !userName.trim()) {
       setErrorMsg("A felhasználónév vagy a jelszó mező üres");
       return;
     }
 
-    console.log("Bejelentkezés", { userName, password });
-  }
-  //login api
+    try {
+      setIsloading(true);
 
+      const response = await axios.post(
+        "api/auth/login",
+        {
+          userName: userName.trim(),
+          password,
+        },
+        {
+          withCredentials: true,
+        },
+      );
+      console.log("Sikeres bejelentkezés", response.data);
+    } catch (err) {
+      console.log("Sikertelen bejelentkezés", err);
+    } finally {
+      setIsloading(false);
+    }
+  }
   return (
     <AuthContainer title="Bejelentkezés">
       <form onSubmit={handleSubmit}>
@@ -65,12 +84,12 @@ export default function LoginPage() {
           Bejelentkezés
         </button>
         <div className="text-center small pt-2 text-decoration-underline">
-          <a
-            href="forgot-password"
+          <Link
+            to="/forgot-password"
             className="text-secondary text-decoration-none"
           >
             Elfelejtetted a jelszavadat?
-          </a>
+          </Link>
         </div>
       </form>
     </AuthContainer>
