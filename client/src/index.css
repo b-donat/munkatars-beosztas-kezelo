@@ -183,6 +183,20 @@ body {
 }
 
 .avatar {
-  width: 48;
-  height: 48;
+  width: 32px;
+  height: 32px;
+  font-size: 1rem;
+}
+
+@media (max-width: 760px) {
+  .header-logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 0.8rem;
+  }
 }

@@ -1,46 +1,125 @@
+import { useEffect, useRef, useState } from "react";
+import "./header.css";
+
 interface HeaderProps {
   pageTitle: string;
 }
 
 export default function Header({ pageTitle }: HeaderProps) {
-  const userName = "Hossszú_vezetéknék_Mária Magdolna";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const monogram = "NM";
+  // Dumy adatok
+  const userName = "Hosszú_vezetéknék_Mária Magdolna";
+  const role = "Takarító";
+  const monogram = "NV";
 
-  const currentDate = new Intl.DateTimeFormat("hu-HU", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-  }).format(new Date());
+  function toggleMenu() {
+    setMenuOpen((p) => !p);
+  }
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+  // ideiglenes
+  function handleLogout() {
+    closeMenu();
+    alert("Kijelentkezve");
+  }
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+
+    function handleOutsideClick(event: MouseEvent) {
+      const clickedElement = event.target as Node;
+
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(clickedElement)
+      ) {
+        closeMenu();
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
-    <header className="bg-primary text-white">
-      <div className="container d-flex align-items-center py-2 gap-2 justify-content-between">
-        <div className="d-flex  align-items-center gap-2 overflow-hidden">
-          <img
-            src="/eto_logo.png"
-            width="48"
-            height="48"
-            alt="ETO logó"
-            className="img-fluid flex-shrink-0"
-          />
-
-          <h1 className="fs-5 fw-bold m-0 text-truncate">{pageTitle}</h1>
-        </div>
-
-        <div className="d-flex align-items-center gap-2">
-          <div className="d-none d-md-block text-end">
-            <div>{userName}</div>
-
-            <div className="small opacity-75">{currentDate}</div>
+    <header className="bg-primary text-white shadow">
+      <div className="container-lg px-3 px-md-4">
+        <div className="d-flex align-items-center justify-content-between py-1">
+          {/* Bal*/}
+          <div className="d-flex align-items-center gap-2 gap-md-3">
+            <img src="/eto_logo.png" alt="ETO logó" className="header-logo" />
+            <h1 className="header-title fw-bold mb-0">{pageTitle}</h1>
           </div>
-          <button
-            type="button"
-            className="btnb btn-light text-primary  rounded-circle p-0 border-0 text-white"
-          >
-            {monogram}
-          </button>
+
+          {/* Jobb*/}
+          <div ref={dropdownRef} className="dropdown position-relative">
+            <button
+              type="button"
+              className="btn border-0 p-0 text-white d-flex align-items-center gap-2"
+              onClick={toggleMenu}
+              aria-label={
+                menuOpen ? "Profilmenü bezárása" : "Profilmenü megnyitása"
+              }
+              aria-expanded={menuOpen}
+              aria-controls="profile-menu"
+              aria-haspopup="menu"
+            >
+              <span className="avatar bg-white text-primary rounded-circle d-inline-flex align-items-center justify-content-center fw-bold">
+                {monogram}
+              </span>
+
+              <i
+                className={`bi bi-chevron-down fs-5 menu-arrow ${
+                  menuOpen ? "menu-arrow-open" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <div
+              id="profile-menu"
+              className={`profile-menu dropdown-menu position-absolute top-100 end-0 mt-3 p-0 border shadow overflow-hidden ${
+                menuOpen ? "show" : ""
+              }`}
+              role="menu"
+              aria-hidden={!menuOpen}
+            >
+              <div className="p-3 pb-2 border-bottom">
+                <div className="profile-name fw-bold text-break">
+                  {userName}
+                </div>
+
+                <div className="small text-secondary fw-bold mt-1">{role}</div>
+              </div>
+
+              <button
+                type="button"
+                className="dropdown-item text-danger fw-bold px-3 py-2"
+                onClick={handleLogout}
+                role="menuitem"
+              >
+                <i className="bi bi-box-arrow-right me-2" aria-hidden="true" />
+                Kijelentkezés
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>

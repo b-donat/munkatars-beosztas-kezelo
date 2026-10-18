@@ -13,7 +13,7 @@ function AuthContainer({ title, children }: AuthContainerProps) {
           <img src="/eto_logo.png" alt="ETO Logo" className="img-fluid w-25" />
         </div>
 
-        <h1 className="mb-1 mb-3 text-white fs-4 text-center">
+        <h1 className="mb-3 text-white fs-4 text-center">
           Beosztáskezelő rendszer
         </h1>
 
