@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+
 import AuthContainer from "../components/AuthContainer";
 import axios from "axios";
-import { Link } from "react-router-dom";
 import ErrorMessage from "../components/ErrorMessage";
 
 export default function LoginPage() {
+  //Űrlap mezők állítása
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -23,6 +26,7 @@ export default function LoginPage() {
     try {
       setIsloading(true);
 
+      //Bejelentkezés kérés küldése
       const response = await axios.post(
         "api/auth/login",
         {
@@ -52,6 +56,7 @@ export default function LoginPage() {
             className="form-control"
             onChange={(u) => setUserName(u.target.value)}
             placeholder=""
+            autoComplete="username"
           />
           <label htmlFor="userName" className="form-label">
             Felhasználónév
@@ -66,6 +71,7 @@ export default function LoginPage() {
               className="form-control mb-3 password-input"
               onChange={(p) => setPassword(p.target.value)}
               placeholder="Jelszó"
+              autoComplete="current-password"
             />
             <label htmlFor="password" className="form-label">
               Jelszó
@@ -82,7 +88,11 @@ export default function LoginPage() {
 
         {errorMsg && <ErrorMessage message={errorMsg} />}
 
-        <button type="submit" className="btn btn-primary w-100 fw-bold">
+        <button
+          type="submit"
+          className="btn btn-primary w-100 fw-bold"
+          disabled={isLoading}
+        >
           {isLoading ? "Bejelentkezés..." : "Bejelentkezés"}
         </button>
         <div className="text-center small pt-2 text-decoration-underline">

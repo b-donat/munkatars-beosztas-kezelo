@@ -1,11 +1,22 @@
 import { useState } from "react";
+import { useEffect } from "react";
 import AuthContainer from "../components/AuthContainer";
 import ErrorMessage from "../components/ErrorMessage";
 
 export default function VerifyOtpPage() {
   const [errorMsg, setErrorMsg] = useState("");
-  const [countDown, setCountdown] = useState(30);
+  const [emailSendCountDown, setEmailSendCountDown] = useState(30);
   const [otp, setOtp] = useState("");
+
+  useEffect(() => {
+    if (emailSendCountDown <= 0) return;
+
+    const timer = setInterval(() => {
+      setEmailSendCountDown((t) => t - 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [emailSendCountDown]);
 
   function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
@@ -16,14 +27,13 @@ export default function VerifyOtpPage() {
       return;
     }
 
-    if (otp.length !== 6) {
+    if (otp.length < 6) {
       setErrorMsg("A megadott kód nem 6 karakter hosszú");
       return;
     }
 
     console.log("ok", otp);
     // POST auth otp
-    setCountdown(30);
   }
 
   return (
@@ -55,9 +65,16 @@ export default function VerifyOtpPage() {
         <button
           type="button"
           className="btn btn-outline-secondary w-100 mt-3"
-          disabled={countDown > 0}
+          disabled={emailSendCountDown > 0}
         >
-          {countDown > 0 ? `Új kód küldése (${countDown})` : "Új kód küldése"}
+          {emailSendCountDown > 0 ? (
+            <>
+              Új kód küldése (
+              <span className="countdown">{emailSendCountDown}</span>)
+            </>
+          ) : (
+            "Új kód küldése"
+          )}
         </button>
         <p className="text-center small mt-3">
           Add meg az emailben kapott ellenőrző kódododat
