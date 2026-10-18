@@ -1,5 +1,3 @@
-/*import CleaningPage from "./pages/CleaningPage";
-import AuthContainer from "./components/AuthContainer";*/
 import { Route, Routes } from "react-router-dom";
 import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";

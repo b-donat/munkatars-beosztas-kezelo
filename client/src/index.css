@@ -123,18 +123,23 @@
   --dgreen: #356039;
 }
 
+.bg-white {
+  background-color: var(--etoWhite) !important;
+}
+
 body {
   font-family: "Futura PT", sans-serif;
+  background-color: var(--etoWhite);
 }
 
 .text-white {
   color: var(--etoWhite) !important;
 }
 
-.form-control:focus {
+.form-control:focus,
+.form-select:focus {
   border-color: var(--bs-primary);
-  border-width: 3px;
-  box-shadow: none;
+  box-shadow: 0 0 0 0.1rem rgba(var(--bs-primary-rgb), 0.8);
 }
 .bg-grad {
   background: var(--bs-dark);
