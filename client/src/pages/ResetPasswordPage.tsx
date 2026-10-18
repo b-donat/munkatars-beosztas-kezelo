@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AuthContainer from "../components/AuthContainer";
+import ErrorMessage from "../components/ErrorMessage";
 
 export default function ResetPasswordPage() {
   const [errorMsg, setErrorMsg] = useState("");
@@ -104,10 +105,7 @@ export default function ResetPasswordPage() {
           </div>
         )}
 
-        {errorMsg && (
-          <div className="alert-danger alert mb-3 text-center">{errorMsg}</div>
-        )}
-
+        {errorMsg && <ErrorMessage message={errorMsg} />}
         <button
           type="submit"
           className="btn btn-primary w-100 fw-bold"

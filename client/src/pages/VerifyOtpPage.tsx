@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AuthContainer from "../components/AuthContainer";
+import ErrorMessage from "../components/ErrorMessage";
 
 export default function VerifyOtpPage() {
   const [errorMsg, setErrorMsg] = useState("");
@@ -47,10 +48,7 @@ export default function VerifyOtpPage() {
             placeholder="••••••"
           />
         </div>
-        {errorMsg && (
-          <div className="alert-danger alert mb-3 text-center">{errorMsg}</div>
-        )}
-
+        {errorMsg && <ErrorMessage message={errorMsg} />}
         <button type="submit" className="btn btn-primary w-100 fw-bold">
           Ellenőrzés
         </button>
@@ -62,7 +60,7 @@ export default function VerifyOtpPage() {
           {countDown > 0 ? `Új kód küldése (${countDown})` : "Új kód küldése"}
         </button>
         <p className="text-center small mt-3">
-          Add meg az emailben kapott ellenőrző kódodat
+          Add meg az emailben kapott ellenőrző kódododat
         </p>
       </form>
     </AuthContainer>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import AuthContainer from "../components/AuthContainer";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import ErrorMessage from "../components/ErrorMessage";
 
 export default function LoginPage() {
   const [userName, setUserName] = useState("");
@@ -34,7 +35,8 @@ export default function LoginPage() {
       );
       console.log("Sikeres bejelentkezés", response.data);
     } catch (err) {
-      console.log("Sikertelen bejelentkezés", err);
+      console.log("Hibás felhasználónév vagy jelszó", err);
+      setErrorMsg("Hibás felhasználónév vagy jelszó");
     } finally {
       setIsloading(false);
     }
@@ -61,7 +63,7 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               id="password"
               value={password}
-              className="form-control mb-3"
+              className="form-control mb-3 password-input"
               onChange={(p) => setPassword(p.target.value)}
               placeholder="Jelszó"
             />
@@ -78,10 +80,10 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {errorMsg && <div className="alert-danger alert mb-3">{errorMsg}</div>}
+        {errorMsg && <ErrorMessage message={errorMsg} />}
 
         <button type="submit" className="btn btn-primary w-100 fw-bold">
-          Bejelentkezés
+          {isLoading ? "Bejelentkezés..." : "Bejelentkezés"}
         </button>
         <div className="text-center small pt-2 text-decoration-underline">
           <Link
