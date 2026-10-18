@@ -1,14 +1,10 @@
-export type ClesningTaskStatus =
+export type CleaningTaskStatus =
   | "PENDING"
-  | "COMPLEDTED"
+  | "COMPLETED"
   | "APPROVED"
   | "RECLEAN";
 
-export type TransportStatus =
-  | "INCOMING"
-  | "ASSIGNED"
-  | "COMPLETED"
-  | "CANCELLED";
+export type TransportStatus = "PLANNED" | "COMPLETED" | "CANCELLED";
 
 export type MaintenanceStatus =
   | "INCOMING"
@@ -19,6 +15,6 @@ export type MaintenanceStatus =
   | "CANCELLED";
 
 export type AppStatus =
-  | ClesningTaskStatus
+  | CleaningTaskStatus
   | TransportStatus
   | MaintenanceStatus;

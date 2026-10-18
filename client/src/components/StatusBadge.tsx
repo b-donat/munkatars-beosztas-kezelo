@@ -1,0 +1,76 @@
+import type { AppStatus } from "../types/status";
+
+interface StatusBadgeProps {
+  status: AppStatus;
+}
+
+const statusConfig: Record<
+  AppStatus,
+  {
+    label: string;
+    className: string;
+    icon: string;
+  }
+> = {
+  PENDING: {
+    label: "Takarítandó",
+    className: "bg-warning text-dark",
+    icon: "bi-clock",
+  },
+  PLANNED: {
+    label: "Tervezett",
+    className: "bg-info text-dark",
+    icon: "bi-calendar-event",
+  },
+
+  INCOMING: {
+    label: "Beérkezett",
+    className: "bg-info text-dark",
+    icon: "bi-inbox",
+  },
+
+  ASSIGNED: {
+    label: "Kiosztva",
+    className: "bg-primary text-white",
+    icon: "bi-person-check",
+  },
+
+  COMPLETED: {
+    label: "Teljesítve",
+    className: "bg-success text-white",
+    icon: "bi-check-circle",
+  },
+  APPROVED: {
+    label: "Elfogadva",
+    className: "bg-success text-white",
+    icon: "bi-patch-check",
+  },
+  RECLEAN: {
+    label: "Újratakarítandó",
+    className: "bg-danger text-white",
+    icon: "bi-arrow-counterclockwise",
+  },
+
+  REWORK: {
+    label: "Javítandó",
+    className: "bg-warning text-dark",
+    icon: "bi-tools",
+  },
+  CANCELLED: {
+    label: "Törölve",
+    className: "bg-secondary text-white",
+    icon: "bi-x-circle",
+  },
+};
+
+export default function StatusBadge({ status }: StatusBadgeProps) {
+  const conf = statusConfig[status];
+  return (
+    <span
+      className={`badge rounded-1 d-inline-flex align-items-center py-1 px-2 gap-2 ${conf.className}`}
+    >
+      <i className={`bi ${conf.icon}`} aria-hidden="true"></i>
+      {conf.label}
+    </span>
+  );
+}
