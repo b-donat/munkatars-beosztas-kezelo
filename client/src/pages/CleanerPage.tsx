@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageContainer from "../components/PageContainer";
 import Header from "../components/Header";
 import type { Area } from "../types/area";
 import TaskSection from "../components/TaskSection";
 import AreaSelect from "../components/AreaSelect";
 import SearchInput from "../components/SearchInput";
+import ConfirmPopup from "../components/ConfirmPopup";
 
 const initialAreas: Area[] = [
   {
@@ -83,6 +84,25 @@ export default function CleanerPage() {
   const [search, setSearch] = useState("");
   const [areas, setAreas] = useState<Area[]>(initialAreas);
   const [showConfirmPopup, setShowConfirmPopup] = useState(false);
+
+  useEffect(() => {
+    if (!showConfirmPopup) {
+      return;
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setShowConfirmPopup(false);
+      }
+    }
+    document.body.classList.add("overflow-hidden");
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.classList.remove("overflow-hidden");
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showConfirmPopup]);
 
   const areaOptions = areas.map((a) => ({
     id: String(a.id),
@@ -202,59 +222,16 @@ export default function CleanerPage() {
           </div>
         </div>
       )}
-      {showConfirmPopup && (
-        <>
-          <div
-            className="modal fade show d-block"
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="complete-task-title"
-          >
-            <div className="modal-dialog modal-dialog-centered">
-              <div className="modal-content border-0 shadow">
-                <div className="modal-header">
-                  <h2 className="modal-title fs-5" id="completed-task-title">
-                    Ellenőrzésre küldés
-                  </h2>
-                  <button
-                    type="button"
-                    className="btn-close"
-                    onClick={() => setShowConfirmPopup(false)}
-                    aria-label="Bezárás"
-                  ></button>
-                </div>
-
-                <div className="modal-body">
-                  <p className="mb-0">
-                    Biztosan ellenőrzésre köldöd a kijelölt ?{" "}
-                    <strong> {selectedTaskIds.length}</strong> feladatot?
-                  </p>
-                </div>
-
-                <div className="modal-footer">
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary"
-                    onClick={() => setShowConfirmPopup(false)}
-                  >
-                    Mégse
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleCompleteSelected}
-                  >
-                    Igen, küldés
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="modal-backdrop fade show"></div>
-        </>
-      )}
+      <ConfirmPopup
+        open={showConfirmPopup}
+        title="Ellenőrzésre küldés"
+        message={`Biztosan elvégezted  ${selectedTaskIds.length === 1 ? "a kijelölt feladatot? (" : "az összes kijelölt feladatokat? ("}${
+          selectedTaskIds.length
+        })`}
+        confText="Igen, küldés"
+        onConfirm={handleCompleteSelected}
+        onClose={() => setShowConfirmPopup(false)}
+      />
     </div>
   );
 }
