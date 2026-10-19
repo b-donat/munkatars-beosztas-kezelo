@@ -121,6 +121,10 @@
   --bs-border-radius-sm: 0.35rem;
   --bs-border-radius-lg: 0.35rem;
   --dgreen: #356039;
+
+  --bs-primary-bg-subtle: #d8e6d9;
+  --bs-primary-border-subtle: #4c7a50;
+  --bs-primary-text-emphasis: #545454;
 }
 
 .bg-white {
@@ -141,6 +145,7 @@ body {
   border-color: var(--bs-primary);
   box-shadow: 0 0 0 0.1rem rgba(var(--bs-primary-rgb), 0.8);
 }
+
 .bg-grad {
   background: var(--bs-dark);
 }
@@ -204,4 +209,16 @@ body {
     height: 32px;
     font-size: 0.8rem;
   }
+}
+
+.form-check-input:checked {
+  border-color: var(--etoGreen) !important;
+  box-shadow: 0 0 0 0.1rem rgba(var(--etoGreenRGB), 0.13);
+}
+
+.form-check-input:checked:focus,
+.form-check-input:checked {
+  background-color: var(--etoGreen);
+  border: var(--etoGreen) !important;
+  box-shadow: 0 0 0 0.1rem rgba(var(--etoGreenRGB), 0.1);
 }

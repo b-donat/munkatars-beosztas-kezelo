@@ -19,21 +19,42 @@ export default function TaskRow({
   onSelectChange,
 }: TaskRowProps) {
   const isDone = status === "COMPLETED" || status === "APPROVED";
+  function toggleSelection() {
+    if (!isDone) {
+      onSelectChange(id, !selected);
+    }
+  }
 
   return (
     <div
       className={`border-bottom px-3 py-2 ${
-        isDone ? "bg-body-secondary opacity-75" : "bg-white"
+        isDone
+          ? "bg-body-secondary opacity-75"
+          : selected
+            ? "bg-primary-subtle"
+            : "bg-white"
       }`}
+      onClick={toggleSelection}
+      onKeyDown={(e) => {
+        if (!isDone && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          toggleSelection();
+        }
+      }}
+      role={isDone ? undefined : "checkbox"}
+      aria-checked={isDone ? undefined : selected}
+      aria-disabled={isDone}
+      tabIndex={isDone ? -1 : 0}
     >
-      <div className="d-flex align-tems-center gap-3 flex-wrap">
+      <div className="d-flex align-tems-center gap-3">
         <input
           type="checkbox"
           className="form-check-input mt-0 flex-shrink-0"
           disabled={isDone}
           checked={selected}
-          onChange={(e) => onSelectChange(id, e.target.checked)}
-          aria-label={`${name} kijelölés`}
+          onChange={toggleSelection}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`${name} kijelölése`}
         />
 
         <div className="flex-grow-1 min-w-0">

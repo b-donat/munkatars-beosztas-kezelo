@@ -21,7 +21,7 @@ export default function AreaSelect({
       onChange={(e) => onChange(e.target.value)}
       aria-label="Terület kiválasztása"
     >
-      <option value="">Minden rerület</option>
+      <option value="">Minden terület</option>
 
       {areas.map((a) => (
         <option key={a.id} value={a.id}>

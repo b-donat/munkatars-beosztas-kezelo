@@ -4,6 +4,7 @@ import Header from "../components/Header";
 import type { Area } from "../types/area";
 import TaskSection from "../components/TaskSection";
 import AreaSelect from "../components/AreaSelect";
+import SearchInput from "../components/SearchInput";
 
 const areas: Area[] = [
   {
@@ -83,10 +84,19 @@ const areaOptions = areas.map((area) => ({
 export default function CleanerPage() {
   const [selectedAreaId, setSelectedAreaId] = useState("");
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
+  const [search, setSearch] = useState("");
 
-  const visibleAreas = areas.filter(
-    (a) => selectedAreaId === "" || String(a.id) === selectedAreaId,
-  );
+  const visibleAreas = areas
+    .filter((a) => selectedAreaId === "" || String(a.id) === selectedAreaId)
+    .map((a) => ({
+      ...a,
+      tasks: a.tasks.filter((t) =>
+        t.name
+          .toLocaleLowerCase("hu")
+          .includes(search.trim().toLocaleLowerCase("hu")),
+      ),
+    }))
+    .filter((a) => a.tasks.length > 0);
 
   function handleSelectedChange(id: number, selected: boolean) {
     setSelectedTaskIds((cId) => {
@@ -102,11 +112,22 @@ export default function CleanerPage() {
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Takarítói felület" />
       <PageContainer>
-        <AreaSelect
-          value={selectedAreaId}
-          onChange={setSelectedAreaId}
-          areas={areaOptions}
-        />
+        <div className="row g-2 g-md-2">
+          <div className="col-12 col-md">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Helyiség keresése..."
+            />
+          </div>
+          <div className="col-12 col-md-4">
+            <AreaSelect
+              value={selectedAreaId}
+              onChange={setSelectedAreaId}
+              areas={areaOptions}
+            />
+          </div>{" "}
+        </div>
 
         {visibleAreas.map((area) => (
           <TaskSection
@@ -116,6 +137,15 @@ export default function CleanerPage() {
             onSelectChange={handleSelectedChange}
           />
         ))}
+        {visibleAreas.length === 0 && (
+          <div className="text-center text-secondary py-5">
+            <i
+              className="bi bi-search fs-2 d-block mb-2"
+              aria-hidden="true"
+            ></i>
+            <p className="mb-0">Nincs a keresésnek megfelő helyiség!</p>
+          </div>
+        )}
       </PageContainer>
     </div>
   );
