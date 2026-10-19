@@ -1,24 +1,50 @@
-import StatusBadge from "../components/StatusBadge";
-import type { AppStatus } from "../types/status";
+import { useState } from "react";
+import TaskRow from "../components/TaskRow";
+import PageContainer from "../components/PageContainer";
+import Header from "../components/Header";
 
-const statuses: AppStatus[] = [
-  "PENDING",
-  "PLANNED",
-  "INCOMING",
-  "ASSIGNED",
-  "COMPLETED",
-  "APPROVED",
-  "RECLEAN",
-  "REWORK",
-  "CANCELLED",
-];
+export default function CleanerPage() {
+  const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
 
-export default function StatusBadgeTest() {
+  function handleSelectedChange(id: number, selected: boolean) {
+    setSelectedTaskIds((cId) => {
+      if (selected) {
+        return cId.includes(id) ? cId : [...cId, id];
+      }
+
+      return cId.filter((cId) => cId !== id);
+    });
+  }
+
   return (
-    <div className="d-flex flex-wrap gap-2">
-      {statuses.map((status) => (
-        <StatusBadge key={status} status={status} />
-      ))}
+    <div className="min-vh-100 d-flex flex-column">
+      <Header pageTitle="takarítói felület" />
+      <PageContainer>
+        <TaskRow
+          id={1}
+          name="A103"
+          areaName="NB1"
+          status="PENDING"
+          selected={selectedTaskIds.includes(1)}
+          onSelectChange={handleSelectedChange}
+        ></TaskRow>
+        <TaskRow
+          id={2}
+          name="A1037878"
+          areaName="Mi folyosónk"
+          status="PENDING"
+          selected={selectedTaskIds.includes(2)}
+          onSelectChange={handleSelectedChange}
+        ></TaskRow>
+        <TaskRow
+          id={3}
+          name="Földszint WC"
+          areaName="Stadion"
+          status="APPROVED"
+          selected={selectedTaskIds.includes(3)}
+          onSelectChange={handleSelectedChange}
+        ></TaskRow>
+      </PageContainer>
     </div>
   );
 }
