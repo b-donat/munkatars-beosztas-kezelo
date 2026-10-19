@@ -95,7 +95,7 @@ export default function Header({ pageTitle }: HeaderProps) {
 
             <div
               id="profile-menu"
-              className={`profile-menu dropdown-menu position-absolute top-100 end-0 mt-3 p-0 border shadow overflow-hidden ${
+              className={`profile-menu dropdown-menu position-absolute top-100 end-0 mt-3 p-0 border shadow-lg overflow-hidden ${
                 menuOpen ? "show" : ""
               }`}
               role="menu"

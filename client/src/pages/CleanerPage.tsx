@@ -108,6 +108,17 @@ export default function CleanerPage() {
     });
   }
 
+  function handleCompleteSelected() {
+    console.log("Készre jelentett feladatok: ", selectedTaskIds);
+    setSelectedTaskIds([]);
+  }
+
+  const visibleTasks = visibleAreas.flatMap((a) => a.tasks);
+
+  const remainingTaskCount = visibleTasks.filter(
+    (t) => t.status !== "COMPLETED" && t.status !== "APPROVED",
+  ).length;
+
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Takarítói felület" />
@@ -129,6 +140,17 @@ export default function CleanerPage() {
           </div>{" "}
         </div>
 
+        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 px-1 py-2">
+          <h2 className="h5 text-body-secondary mb-0">Mai feladatok</h2>
+        </div>
+
+        <div className="d-flex align items-xenter gap-3">
+          <strong>{remainingTaskCount} hátralévő</strong>
+          <span className="text-body-secondary">
+            {visibleTasks.length} látható
+          </span>
+        </div>
+
         {visibleAreas.map((area) => (
           <TaskSection
             key={area.id}
@@ -144,6 +166,23 @@ export default function CleanerPage() {
               aria-hidden="true"
             ></i>
             <p className="mb-0">Nincs a keresésnek megfelő helyiség!</p>
+          </div>
+        )}
+        {selectedTaskIds.length > 0 && (
+          <div className="sticky-bottom bg-white border-top p-3">
+            <div className="container">
+              <button
+                type="button"
+                className="btn btn-primary w-100 px-2 px-sm-3-flex align-items-center justify-content-center fw-bold fs-5"
+                onClick={handleCompleteSelected}
+              >
+                <span className="text-nowrap">Ellenőrzésre küldés</span>
+
+                <span className="badge rounded-circle bg-white bg-opacity-25 text-primary flex-shrink-0 ms-3 ">
+                  {selectedTaskIds.length}
+                </span>
+              </button>
+            </div>
           </div>
         )}
       </PageContainer>
