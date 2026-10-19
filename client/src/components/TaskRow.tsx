@@ -18,24 +18,35 @@ export default function TaskRow({
   selected,
   onSelectChange,
 }: TaskRowProps) {
-  return (
-    <div className="card border-0 shadow-sm">
-      <div className="card-body p-3">
-        <div className="mt-0 flex-shrink-0">
-          <input
-            type="checkbox"
-            className="form-check-input mt-0 flex-shrink-0"
-            checked={selected}
-            onChange={(e) => onSelectChange(id, e.target.checked)}
-            aria-label={`${name} kijelölés`}
-          />
+  const isDone = status === "COMPLETED" || status === "APPROVED";
 
-          <div className="flex-grow-1 min-w-0">
-            <div className="fw-semibold text-break">{name}</div>
-            <div className="small text-secondary">{areaName}</div>
+  return (
+    <div
+      className={`border-bottom px-3 py-2 ${
+        isDone ? "bg-body-secondary opacity-75" : "bg-white"
+      }`}
+    >
+      <div className="d-flex align-tems-center gap-3 flex-wrap">
+        <input
+          type="checkbox"
+          className="form-check-input mt-0 flex-shrink-0"
+          disabled={isDone}
+          checked={selected}
+          onChange={(e) => onSelectChange(id, e.target.checked)}
+          aria-label={`${name} kijelölés`}
+        />
+
+        <div className="flex-grow-1 min-w-0">
+          <div
+            className={`fw-semibold text-break ${
+              isDone ? "text-decoration-line-through" : ""
+            }`}
+          >
+            {name}
           </div>
-          <StatusBadge status={status} />
+          <div className="small text-secondary">{areaName}</div>
         </div>
+        <StatusBadge status={status} />
       </div>
     </div>
   );

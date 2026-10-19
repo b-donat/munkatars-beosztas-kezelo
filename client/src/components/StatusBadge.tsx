@@ -14,7 +14,7 @@ const statusConfig: Record<
 > = {
   PENDING: {
     label: "Takarítandó",
-    className: "bg-warning text-dark",
+    className: "bg-warning-subtle text-secondary-emphasis",
     icon: "bi-clock",
   },
   PLANNED: {
@@ -37,7 +37,7 @@ const statusConfig: Record<
 
   COMPLETED: {
     label: "Teljesítve",
-    className: "bg-success text-white",
+    className: "bg-secondary-subtle text-secondary-emphasis",
     icon: "bi-check-circle",
   },
   APPROVED: {
@@ -47,7 +47,7 @@ const statusConfig: Record<
   },
   RECLEAN: {
     label: "Újratakarítandó",
-    className: "bg-danger text-white",
+    className: "bg-danger-subtle text-secondary-emphasis",
     icon: "bi-arrow-counterclockwise",
   },
 
@@ -67,7 +67,7 @@ export default function StatusBadge({ status }: StatusBadgeProps) {
   const conf = statusConfig[status];
   return (
     <span
-      className={`badge rounded-1 d-inline-flex align-items-center py-1 px-2 gap-2 ${conf.className}`}
+      className={`badge rounded-1 d-inline-flex align-items-center py-1 px-2 gap-1 ${conf.className}`}
     >
       <i className={`bi ${conf.icon}`} aria-hidden="true"></i>
       {conf.label}
