@@ -14,24 +14,24 @@ const statusConfig: Record<
 > = {
   PENDING: {
     label: "Takarítandó",
-    className: "bg-warning-subtle text-secondary-emphasis",
+    className: "bg-primary-subtle text-primary-emphasis",
     icon: "bi-clock",
   },
   PLANNED: {
     label: "Tervezett",
-    className: "bg-info text-dark",
+    className: "bg-info-subtle text-info-emphasis",
     icon: "bi-calendar-event",
   },
 
   INCOMING: {
     label: "Beérkezett",
-    className: "bg-info text-dark",
+    className: "bg-info-subtle text-info-emphasis",
     icon: "bi-inbox",
   },
 
   ASSIGNED: {
     label: "Kiosztva",
-    className: "bg-primary text-white",
+    className: "bg-primary-subtle text-primary-emphasis",
     icon: "bi-person-check",
   },
 
@@ -42,23 +42,23 @@ const statusConfig: Record<
   },
   APPROVED: {
     label: "Elfogadva",
-    className: "bg-success text-white",
+    className: "bg-success-subtle text-success-emphasis",
     icon: "bi-patch-check",
   },
   RECLEAN: {
     label: "Újratakarítandó",
-    className: "bg-danger-subtle text-secondary-emphasis",
+    className: "bg-warning-subtle text-warning-emphasis",
     icon: "bi-arrow-counterclockwise",
   },
 
   REWORK: {
     label: "Javítandó",
-    className: "bg-warning text-dark",
+    className: "bg-warning-subtle text-warning-emphasis",
     icon: "bi-tools",
   },
   CANCELLED: {
     label: "Törölve",
-    className: "bg-secondary text-white",
+    className: "bg-secondary-subtle text-secondary-emphasis",
     icon: "bi-x-circle",
   },
 };

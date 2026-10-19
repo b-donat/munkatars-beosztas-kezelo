@@ -6,6 +6,7 @@ import TaskSection from "../components/TaskSection";
 import AreaSelect from "../components/AreaSelect";
 import SearchInput from "../components/SearchInput";
 import ConfirmPopup from "../components/ConfirmPopup";
+import RecleanNotePopup from "../components/RecleanNotePopup";
 
 const initialAreas: Area[] = [
   {
@@ -41,6 +42,8 @@ const initialAreas: Area[] = [
         id: 6,
         name: "110-es szoba",
         status: "RECLEAN",
+        inspectorNote: "Nem lett megfelelően tísztítva a wc ülőke.",
+        cleanerNote: "",
       },
     ],
   },
@@ -86,7 +89,10 @@ export default function CleanerPage() {
   const [showConfirmPopup, setShowConfirmPopup] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const [openRecleanTaskId, setOpenRecleanTaskId] = useState<number | null>(
+    null,
+  );
+  const [isSavingNote, setIsSavingNote] = useState(false);
   const areaOptions = areas.map((a) => ({
     id: String(a.id),
     name: a.name,
@@ -114,6 +120,15 @@ export default function CleanerPage() {
     });
   }
 
+  function handleSelectMultiple(ids: number[], selected: boolean) {
+    setSelectedTaskIds((cId) => {
+      if (selected) {
+        return Array.from(new Set([...cId, ...ids]));
+      }
+      return cId.filter((i) => !ids.includes(i));
+    });
+  }
+
   async function handleCompleteSelected() {
     setIsSubmitting(true);
 
@@ -138,7 +153,46 @@ export default function CleanerPage() {
     }
   }
 
+  async function handleSaveCleanerNote(note: string) {
+    if (openRecleanTaskId === null) {
+      return;
+    }
+    setIsSavingNote(true);
+    try {
+      //Ideiglenes API szimuláció
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 1500);
+      });
+
+      setAreas((currentAreas) =>
+        currentAreas.map((area) => ({
+          ...area,
+          tasks: area.tasks.map((task) =>
+            task.id === openRecleanTaskId
+              ? {
+                  ...task,
+                  cleanerNote: note,
+                }
+              : task,
+          ),
+        })),
+      );
+      setOpenRecleanTaskId(null);
+    } finally {
+      setIsSavingNote(false);
+    }
+  }
+
   const visibleTasks = visibleAreas.flatMap((a) => a.tasks);
+
+  const openRecleanTaskData = areas
+    .flatMap((area) =>
+      area.tasks.map((task) => ({
+        task,
+        areaName: area.name,
+      })),
+    )
+    .find(({ task }) => task.id === openRecleanTaskId);
 
   const remainingTaskCount = visibleTasks.filter(
     (t) => t.status !== "COMPLETED" && t.status !== "APPROVED",
@@ -165,10 +219,10 @@ export default function CleanerPage() {
           </div>
         </div>
 
-        <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-1 px-1 py-2 gap-sm-3">
+        <div className="d-flex align-items-start align-items-sm-center justify-content-between gap-1 px-1 py-2 gap-sm-3">
           <h2 className="h5 text-body-secondary mb-0">Mai feladatok</h2>
 
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-1">
             <strong>{remainingTaskCount} hátralévő</strong>
 
             <span className="text-body-secondary">
@@ -183,6 +237,8 @@ export default function CleanerPage() {
             area={area}
             selectedTaskIds={selectedTaskIds}
             onSelectChange={handleSelectedChange}
+            onSelectMultiple={handleSelectMultiple}
+            onOpenRecleanNote={setOpenRecleanTaskId}
           />
         ))}
         {visibleAreas.length === 0 && (
@@ -223,8 +279,32 @@ export default function CleanerPage() {
         confText="Igen, küldés"
         loading={isSubmitting}
         onConfirm={handleCompleteSelected}
-        onClose={() => setShowConfirmPopup(false)}
+        onClose={() => {
+          if (!isSubmitting) {
+            setShowConfirmPopup(false);
+          }
+        }}
       />
+      {openRecleanTaskData && (
+        <RecleanNotePopup
+          key={`${openRecleanTaskData.task.id}-${openRecleanTaskData.task.cleanerNote ?? ""}`}
+          open={openRecleanTaskId !== null}
+          areaName={openRecleanTaskData.areaName}
+          taskName={openRecleanTaskData.task.name}
+          inspectorNote={
+            openRecleanTaskData.task.inspectorNote ??
+            "Az ellenőr nem adott megjegyzést."
+          }
+          initialCleanerNote={openRecleanTaskData.task.cleanerNote ?? ""}
+          loading={isSavingNote}
+          onSave={handleSaveCleanerNote}
+          onClose={() => {
+            if (!isSavingNote) {
+              setOpenRecleanTaskId(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
