@@ -19,6 +19,10 @@ export default function TaskRow({
   onSelectChange,
 }: TaskRowProps) {
   const isDone = status === "COMPLETED" || status === "APPROVED";
+  const isReclean = status === "RECLEAN";
+
+  const interactionClass = !isDone && !selected ? "list-group-item-action" : "";
+
   function toggleSelection() {
     if (!isDone) {
       onSelectChange(id, !selected);
@@ -27,12 +31,14 @@ export default function TaskRow({
 
   return (
     <div
-      className={`border-bottom px-3 py-2 ${
+      className={`list-group-item ${interactionClass} border-bottom px-3 py-2 ${
         isDone
           ? "bg-body-secondary opacity-75"
           : selected
             ? "bg-primary-subtle"
-            : "bg-white"
+            : isReclean
+              ? "bg-danger-subtle"
+              : "bg-white"
       }`}
       onClick={toggleSelection}
       onKeyDown={(e) => {
@@ -46,7 +52,7 @@ export default function TaskRow({
       aria-disabled={isDone}
       tabIndex={isDone ? -1 : 0}
     >
-      <div className="d-flex align-tems-center gap-3">
+      <div className="d-flex align-items-center gap-3">
         <input
           type="checkbox"
           className="form-check-input mt-0 flex-shrink-0"

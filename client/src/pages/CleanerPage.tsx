@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import PageContainer from "../components/PageContainer";
 import Header from "../components/Header";
 import type { Area } from "../types/area";
@@ -85,24 +85,7 @@ export default function CleanerPage() {
   const [areas, setAreas] = useState<Area[]>(initialAreas);
   const [showConfirmPopup, setShowConfirmPopup] = useState(false);
 
-  useEffect(() => {
-    if (!showConfirmPopup) {
-      return;
-    }
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setShowConfirmPopup(false);
-      }
-    }
-    document.body.classList.add("overflow-hidden");
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.classList.remove("overflow-hidden");
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [showConfirmPopup]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const areaOptions = areas.map((a) => ({
     id: String(a.id),
@@ -122,26 +105,37 @@ export default function CleanerPage() {
     .filter((a) => a.tasks.length > 0);
 
   function handleSelectedChange(id: number, selected: boolean) {
-    setSelectedTaskIds((cId) => {
+    setSelectedTaskIds((c) => {
       if (selected) {
-        return cId.includes(id) ? cId : [...cId, id];
+        return c.includes(id) ? c : [...c, id];
       }
 
-      return cId.filter((cId) => cId !== id);
+      return c.filter((c) => c !== id);
     });
   }
 
-  function handleCompleteSelected() {
-    setAreas((currentAreas) =>
-      currentAreas.map((a) => ({
-        ...a,
-        tasks: a.tasks.map((t) =>
-          selectedTaskIds.includes(t.id) ? { ...t, status: "COMPLETED" } : t,
-        ),
-      })),
-    );
-    setSelectedTaskIds([]);
-    setShowConfirmPopup(false);
+  async function handleCompleteSelected() {
+    setIsSubmitting(true);
+
+    try {
+      //ideiglenes api teszt
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2000);
+      });
+
+      setAreas((currentAreas) =>
+        currentAreas.map((a) => ({
+          ...a,
+          tasks: a.tasks.map((t) =>
+            selectedTaskIds.includes(t.id) ? { ...t, status: "COMPLETED" } : t,
+          ),
+        })),
+      );
+      setSelectedTaskIds([]);
+      setShowConfirmPopup(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const visibleTasks = visibleAreas.flatMap((a) => a.tasks);
@@ -159,7 +153,7 @@ export default function CleanerPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Helyiség keresése..."
+              placeholder="Szoba keresése..."
             />
           </div>
           <div className="col-12 col-md-4">
@@ -225,10 +219,9 @@ export default function CleanerPage() {
       <ConfirmPopup
         open={showConfirmPopup}
         title="Ellenőrzésre küldés"
-        message={`Biztosan elvégezted  ${selectedTaskIds.length === 1 ? "a kijelölt feladatot? (" : "az összes kijelölt feladatokat? ("}${
-          selectedTaskIds.length
-        })`}
+        message={`Biztosan elvégezted a kijelölt ${selectedTaskIds.length} feladatot?`}
         confText="Igen, küldés"
+        loading={isSubmitting}
         onConfirm={handleCompleteSelected}
         onClose={() => setShowConfirmPopup(false)}
       />

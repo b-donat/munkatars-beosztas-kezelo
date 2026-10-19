@@ -1,4 +1,4 @@
-import { use, useEffect } from "react";
+import { useEffect } from "react";
 
 interface ConfirmPopupProps {
   open: boolean;
@@ -6,6 +6,7 @@ interface ConfirmPopupProps {
   message: string;
   confText?: string;
   cancText?: string;
+  loading?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -16,6 +17,7 @@ export default function ConfirmPopup({
   message,
   confText = "Igen",
   cancText = "Mégse",
+  loading = false,
   onConfirm,
   onClose,
 }: ConfirmPopupProps) {
@@ -25,7 +27,7 @@ export default function ConfirmPopup({
     }
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !loading) {
         onClose();
       }
     }
@@ -36,7 +38,7 @@ export default function ConfirmPopup({
       document.body.classList.remove("overflow-hidden");
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, loading, onClose]);
 
   if (!open) {
     return null;
@@ -50,7 +52,7 @@ export default function ConfirmPopup({
         aria-modal="true"
         aria-labelledby="completed-task-title"
         onMouseDown={(e) => {
-          if (e.target === e.currentTarget) {
+          if (!loading && e.target === e.currentTarget) {
             onClose();
           }
         }}
@@ -66,6 +68,7 @@ export default function ConfirmPopup({
                 className="btn-close"
                 onClick={onClose}
                 aria-label="Bezárás"
+                disabled={loading}
               ></button>
             </div>
 
@@ -78,26 +81,31 @@ export default function ConfirmPopup({
                 type="button"
                 className="btn btn-outline-secondary"
                 onClick={onClose}
+                disabled={loading}
               >
                 {cancText}
               </button>
 
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary d-inline-flex align-items-center gap-2"
                 onClick={onConfirm}
+                disabled={loading}
               >
-                {confText}
+                {loading && (
+                  <span
+                    className="spinner-border spinner-border-sm"
+                    aria-hidden="true"
+                  ></span>
+                )}
+
+                {loading ? "Küldés..." : confText}
               </button>
             </div>
           </div>
         </div>
       </div>
-      <div
-        className="modal-backdrop fade show"
-        onClick={onClose}
-        aria-hidden="true"
-      ></div>
+      <div className="modal-backdrop fade show" aria-hidden="true"></div>
     </>
   );
 }
