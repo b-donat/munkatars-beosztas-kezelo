@@ -52,7 +52,7 @@ export default function TaskRow({
       aria-disabled={isDone}
       tabIndex={isDone ? -1 : 0}
     >
-      <div className="d-flex align-items-center gap-2">
+      <div className="d-flex align-items-center gap-3">
         <input
           type="checkbox"
           className="form-check-input mt-0 flex-shrink-0"

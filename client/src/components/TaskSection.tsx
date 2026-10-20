@@ -43,7 +43,7 @@ export default function TaskSection({
   return (
     <section className="card border shadow-sm overflow-hidden">
       <div className="card-header bg-primary-subtle border-0 px-3 py-2 d-flex align-items-center justify-content-between">
-        <div className="d-flex align-items-center gap-2 min-w-0">
+        <div className="d-flex align-items-center gap-3 min-w-0">
           <input
             type="checkbox"
             ref={sectionCheckboxRef}

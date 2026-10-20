@@ -67,7 +67,7 @@ export default function StatusBadge({ status }: StatusBadgeProps) {
   const conf = statusConfig[status];
   return (
     <span
-      className={`badge rounded-1 d-inline-flex align-items-center py-1 px-2 gap-1 ${conf.className}`}
+      className={`status-badge badge rounded-1 d-inline-flex align-items-center justify-content-center py-1 px-2 gap-1 ${conf.className}`}
     >
       <i className={`bi ${conf.icon}`} aria-hidden="true"></i>
       {conf.label}
