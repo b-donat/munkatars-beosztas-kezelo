@@ -7,79 +7,9 @@ import AreaSelect from "../components/AreaSelect";
 import SearchInput from "../components/SearchInput";
 import ConfirmPopup from "../components/ConfirmPopup";
 import RecleanNotePopup from "../components/RecleanNotePopup";
+import { initialCleaningTasks } from "../data/mockCleaning";
 
-const initialAreas: Area[] = [
-  {
-    id: 1,
-    name: "NB1",
-    tasks: [
-      {
-        id: 1,
-        name: "101-es szoba",
-        status: "COMPLETED",
-      },
-      {
-        id: 2,
-        name: "102-es szoba",
-        status: "COMPLETED",
-      },
-      {
-        id: 3,
-        name: "105-ös szoba",
-        status: "COMPLETED",
-      },
-      {
-        id: 4,
-        name: "106-os szoba",
-        status: "COMPLETED",
-      },
-      {
-        id: 5,
-        name: "107-es szoba",
-        status: "PENDING",
-      },
-      {
-        id: 6,
-        name: "110-es szoba",
-        status: "RECLEAN",
-        inspectorNote: "Nem lett megfelelően tísztítva a wc ülőke.",
-        cleanerNote: "",
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "Stadion",
-    tasks: [
-      {
-        id: 7,
-        name: "Földszinti mosdó",
-        status: "PENDING",
-      },
-      {
-        id: 8,
-        name: "Játékoskijáró",
-        status: "PENDING",
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: "Kültéri területek",
-    tasks: [
-      {
-        id: 9,
-        name: "Főbejárat",
-        status: "PENDING",
-      },
-      {
-        id: 10,
-        name: "Parkoló",
-        status: "APPROVED",
-      },
-    ],
-  },
-];
+const initialAreas: Area[] = initialCleaningTasks;
 
 export default function CleanerPage() {
   const [selectedAreaId, setSelectedAreaId] = useState("");
