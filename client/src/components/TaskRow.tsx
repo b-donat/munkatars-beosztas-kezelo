@@ -71,19 +71,21 @@ export default function TaskRow({
           >
             {name}
           </div>
-          <div className="small text-body-secondary">{areaName}</div>
-          {isReclean && onOpenRecleanNote && (
-            <button
-              type="button"
-              className="btn btn-link text-warning-emphasis fw-semibold mt-1 small text-decoration-none"
-              onClick={(event) => {
-                event.stopPropagation();
-                onOpenRecleanNote(id);
-              }}
-            >
-              Megjegyzés
-            </button>
-          )}
+          <div className="small text-body-secondary h5">
+            {areaName}
+            {/*Felugró megjegyzés ablak, Újratakarítandó státusz esetén*/}
+            {isReclean && onOpenRecleanNote && (
+              <span
+                className="text-secondary m-1 p-1"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpenRecleanNote(id);
+                }}
+              >
+                <i className="bi bi-pencil-square"></i>
+              </span>
+            )}
+          </div>
         </div>
         <StatusBadge status={status} />
       </div>

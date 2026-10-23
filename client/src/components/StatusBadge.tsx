@@ -47,13 +47,13 @@ const statusConfig: Record<
   },
   RECLEAN: {
     label: "Újratakarítandó",
-    className: "bg-warning-subtle text-warning-emphasis",
+    className: "bg-warning text-warning-emphasis",
     icon: "bi-arrow-counterclockwise",
   },
 
   REWORK: {
     label: "Javítandó",
-    className: "bg-warning-subtle text-warning-emphasis",
+    className: "bg-warning text-warning-emphasis",
     icon: "bi-tools",
   },
   CANCELLED: {

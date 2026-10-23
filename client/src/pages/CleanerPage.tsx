@@ -115,6 +115,8 @@ export default function CleanerPage() {
 
   const visibleTasks = visibleAreas.flatMap((a) => a.tasks);
 
+  const totalTasks = initialCleaningTasks.flatMap((a) => a.tasks).length;
+
   const openRecleanTaskData = areas
     .flatMap((area) =>
       area.tasks.map((task) => ({
@@ -153,11 +155,9 @@ export default function CleanerPage() {
           <h2 className="h5 text-body-secondary mb-0">Mai feladatok</h2>
 
           <div className="d-flex align-items-center gap-1">
-            <strong>{remainingTaskCount} hátralévő</strong>
+            <strong>{remainingTaskCount}</strong>
 
-            <span className="text-body-secondary">
-              {visibleTasks.length} látható
-            </span>
+            <span className="text-body-secondary">/ {totalTasks}</span>
           </div>
         </div>
 

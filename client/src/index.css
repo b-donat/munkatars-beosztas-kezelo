@@ -112,9 +112,11 @@
   --bs-secondary-rgb: var(--etoGoldRGB);
   --bs-success: #198754;
   --bs-danger: #dc3545;
-  --bs-warning: #ffc107;
+  --bs-warning-rgb: 240, 180, 10 !important;
   --bs-info: #0dcaf0;
   --bs-dark: #222528;
+
+  --bs-bg-warning: red;
 
   --bs-white: var(--etoWhite);
   --bs-border-radius: 0.35rem;
@@ -244,9 +246,13 @@ body {
   color: var(--etoWhite) !important;
 }
 
+.task-section-head {
+  background-color: rgba(var(--etoGreenRGB), 0.9);
+}
+
 .task-row {
   cursor: pointer;
-  border-bottom: 2px solid rgba(var(--bs-secondary-rgb), 0.4);
+  border-bottom: 4px solid rgba(var(--bs-secondary-rgb), 0.9);
   transition:
     filter 75ms ease-in-out,
     background-color 75ms ease-in-out;
@@ -260,7 +266,7 @@ body {
 }
 
 .task-row:not(.task-row-done):focus-visible {
-  outline: 2px solid var(--etoGreen);
+  outline: 4px solid var(--etoGreen);
   outline-offset: -2px;
 }
 
@@ -270,6 +276,6 @@ body {
   text-align: center;
 }
 
-@media (min-width: 600px){
-  
+.min-w-0 {
+  min-width: 0;
 }

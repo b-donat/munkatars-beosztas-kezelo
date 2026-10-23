@@ -42,12 +42,12 @@ export default function TaskSection({
 
   return (
     <section className="card border shadow-sm overflow-hidden">
-      <div className="card-header bg-primary-subtle border-0 px-3 py-2 d-flex align-items-center justify-content-between">
+      <div className="card-header task-section-head border-0 d-flex align-items-center justify-content-between p-1">
         <div className="d-flex align-items-center gap-3 min-w-0">
           <input
             type="checkbox"
             ref={sectionCheckboxRef}
-            className="form-check-input mt-0 flex-shrink-0"
+            className="form-check-input mt-0 p-2 ms-2"
             checked={allSelected}
             disabled={selectableTaskIds.length === 0}
             onChange={(e) =>
@@ -56,31 +56,29 @@ export default function TaskSection({
             aria-label={`${area.name} összes kijelölhető feladat kijelölése`}
           />
 
-          <span className="fw-bold">
+          <span className="fw-bold text-white text-nowrap">
             {area.name}
-            <span className="text-body-secondary fw-normal ms-2">
+            <span className="text-white fw-normal ms-2">
               ({area.tasks.length})
             </span>
           </span>
         </div>
-        <button
-          type="button"
-          className="btn border-0 p-1 d-flex align-items-center justify-content-center"
-          onClick={() => setIsOpen((c) => !c)}
-          aria-expanded={isOpen}
-        >
-          <i
-            className={`bi ${isOpen ? "bi-chevron-up" : "bi-chevron-down"}`}
-            aria-hidden="true"
-          ></i>
-        </button>
+        <div className="* w-100">
+          <button
+            type="button"
+            className="btn border-0 ps-5 text-white w-100 text-end"
+            onClick={() => setIsOpen((c) => !c)}
+            aria-expanded={isOpen}
+          >
+            <i
+              className={`bi ${isOpen ? "bi-caret-up-fill" : "bi-caret-down-fill"}`}
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
       </div>
       {isOpen && (
         <>
-          {/*<div className="d-none d-md-flex align-items-center px-3 py-2 border-bottom text-secondary fw-semibold">
-            <div className="flex-grow-1">Helyiség</div>
-            <div className="me-3">Állapot</div>
-          </div>*/}
           {area.tasks.map((t) => (
             <TaskRow
               key={t.id}

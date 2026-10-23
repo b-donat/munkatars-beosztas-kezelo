@@ -7,13 +7,13 @@ type AuthContainerProps = {
 
 function AuthContainer({ title, children }: AuthContainerProps) {
   return (
-    <div className="container-fluid min-vh-100 d-flex justify-content-center bg-grad align-items-center px-1">
+    <div className="container-fluid min-vh-100 d-flex justify-content-center  align-items-center px-1">
       <div className="w-100 auth-container">
         <div className="text-center mb-3">
           <img src="/eto_logo.png" alt="ETO Logo" className="img-fluid w-25" />
         </div>
 
-        <h1 className="mb-3 text-white fs-4 text-center">
+        <h1 className="mb-3 text-black fs-4 text-center">
           Beosztáskezelő rendszer
         </h1>
 
@@ -23,7 +23,7 @@ function AuthContainer({ title, children }: AuthContainerProps) {
           {children}
         </div>
 
-        <p className="mt-3 text-center text-white small">
+        <p className="mt-3 text-center text-black small">
           © {new Date().getFullYear()} ETO FC - Minden jog fenntartva
         </p>
       </div>

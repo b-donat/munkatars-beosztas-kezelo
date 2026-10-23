@@ -94,10 +94,10 @@ export default function LoginPage() {
         >
           {isLoading ? "Bejelentkezés..." : "Bejelentkezés"}
         </button>
-        <div className="text-center small pt-2 text-decoration-underline">
+        <div className="text-center small pt-2">
           <Link
             to="/forgot-password"
-            className="text-secondary text-decoration-none"
+            className="text-secondary text-decoration-underline"
           >
             Elfelejtetted a jelszavadat?
           </Link>
