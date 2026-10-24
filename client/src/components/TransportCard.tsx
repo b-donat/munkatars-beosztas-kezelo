@@ -51,19 +51,19 @@ export default function TransportCard({
   return (
     <article className="card transport-card shadow-sm overflow-hidden">
       <div className="card-body p-3">
-        {/* Státusz, idő */}
-        <div className="d-flex align-items-sm-start justify-content-between gap-3 mb-3">
+        {/* Státusz, időpontok */}
+        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
           <div className="min-w-0">
             <div className="small text-body-secondary text-capitalize mb-1">
               {formattedDate}
             </div>
-            <div className="small text-body-secondary text-capitalize">
+            <div className="d-flex align-itmes-baseline flex-wrap gap-2">
               <span className="fs-3 fw-bold text-primary lh-1">
                 {formattedPrimaryTime}
               </span>
             </div>
 
-            <span className="small fw-semibold text-primary">
+            <span className="small fw-semibold text-body-secondary">
               {primaryTimeLabel}
             </span>
           </div>
@@ -71,13 +71,14 @@ export default function TransportCard({
           {garageDepartureDate && (
             <div className="small text-body-secondary mt-2">
               Indulás:{" "}
-              <span className="fw-semibold text-body">
+              <span className="fw-bold text-body">
                 {formattedDepartureTime}
               </span>
             </div>
           )}
-
-          <StatusBadge status={transport.status} />
+          <div className="flex-shrink-0">
+            <StatusBadge status={transport.status} />
+          </div>
         </div>
         {/* Útvonal */}
         <div className="d-flex flex-column gap-3 mb-3">

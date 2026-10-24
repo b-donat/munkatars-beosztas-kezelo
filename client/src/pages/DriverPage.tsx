@@ -4,10 +4,44 @@ import PageContainer from "../components/PageContainer";
 import Header from "../components/Header";
 import TransportCard from "../components/TransportCard";
 import ConfirmPopup from "../components/ConfirmPopup";
+import SearchInput from "../components/SearchInput";
 
 import { initialTransports } from "../data/mockTransport";
 
 import type { Transport } from "../types/transport";
+
+type WeekFilter = "CURRENT" | "NEXT";
+
+function getStartDayOfWeek(date: Date): Date {
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+
+  const d = result.getDay();
+
+  const dsinceMonday = d === 0 ? 6 : d - 1;
+
+  result.setDate(result.getDate() - dsinceMonday);
+
+  return result;
+}
+
+function inSelectedWeek(weekFilter: WeekFilter, transport: Transport): boolean {
+  const currentWeekStart = getStartDayOfWeek(new Date());
+  const selectedWeekStart = new Date(currentWeekStart);
+
+  if (weekFilter === "NEXT") {
+    selectedWeekStart.setDate(selectedWeekStart.getDate() + 7);
+  }
+
+  const selectedWeekEnd = new Date(selectedWeekStart);
+  selectedWeekEnd.setDate(selectedWeekEnd.getDate() + 7);
+
+  const transpDate = new Date(
+    transport.garageDepartureTime ?? transport.departureTime,
+  );
+
+  return transpDate >= selectedWeekStart && transpDate < selectedWeekEnd;
+}
 
 export default function DriverPage() {
   const [transports, setTransports] = useState<Transport[]>(initialTransports);
@@ -17,13 +51,59 @@ export default function DriverPage() {
   );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [search, setSearch] = useState("");
+  const [weekFilter, setWeekFilter] = useState<WeekFilter>("CURRENT");
 
-  const selectedTransport =
-    transports.find((t) => t.id === completeTransportId) ?? null;
+  const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+
+  const visibleTransp = transports
+    .filter((transport) => inSelectedWeek(weekFilter, transport))
+    .filter((transport) => {
+      if (normalizedSearch === "") {
+        return true;
+      }
+
+      const searchValues = [
+        String(transport.id),
+        transport.customer.name,
+        transport.contact.name,
+        transport.contact.email,
+        transport.contact.phone,
+        transport.departureAddress.name,
+        transport.departureAddress.city,
+        transport.arrivalAddress.name,
+        transport.arrivalAddress.city,
+        transport.description,
+        transport.vehicle.licensePlate,
+
+        ...transport.stops.flatMap((stop) => [
+          stop.address.name,
+          stop.address.city,
+        ]),
+      ];
+
+      return searchValues.some((value) =>
+        value?.toLocaleLowerCase("hu-HU").includes(normalizedSearch),
+      );
+    })
+    .sort((first, second) => {
+      const firstDate = new Date(
+        first.garageDepartureTime ?? first.departureTime,
+      );
+
+      const secondDate = new Date(
+        second.garageDepartureTime ?? second.departureTime,
+      );
+
+      return firstDate.getTime() - secondDate.getTime();
+    });
 
   function handleRequestComplete(id: number) {
     setCompleteTransportId(id);
   }
+
+  const selectedTransport =
+    transports.find((t) => t.id === completeTransportId) ?? null;
 
   function handleCloseConfirm() {
     if (!isSubmitting) {
@@ -65,19 +145,49 @@ export default function DriverPage() {
       <Header pageTitle="Sofőr felület"></Header>
 
       <PageContainer>
-        <div className="d-flex align-items-center justify-content-between gap-3">
+        <div className="d-flex align-items-center justify-content-between">
           <h2 className="h5 mb-0">Fuvarjaim</h2>
-          <span className="text-body-secondary text-nowrap">
-            {transports.length} fuvar
+          <span className="text-body-secondary fw-bold">
+            {visibleTransp.length} fuvar
           </span>
         </div>
 
-        {transports.length > 0 ? (
+        <div
+          className="btn-group w-100"
+          role="group"
+          aria-label="Megjelenített hét"
+        >
+          <button
+            type="button"
+            className={`btn ${weekFilter === "CURRENT" ? "btn-primary" : "btn-outline-primary"}`}
+            onClick={() => setWeekFilter("CURRENT")}
+            aria-pressed={weekFilter === "CURRENT"}
+          >
+            Aktuális hét
+          </button>
+
+          <button
+            type="button"
+            className={`btn ${weekFilter === "NEXT" ? "btn-primary" : "btn-outline-primary"}`}
+            onClick={() => setWeekFilter("NEXT")}
+            aria-pressed={weekFilter === "NEXT"}
+          >
+            Következő hét
+          </button>
+        </div>
+
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Útvonal, rendszám vagy megrendelő keresése..."
+        />
+
+        {visibleTransp.length > 0 ? (
           <div className="d-flex flex-column gap-3">
-            {transports.map((transp) => (
+            {visibleTransp.map((transport) => (
               <TransportCard
-                key={transp.id}
-                transport={transp}
+                key={transport.id}
+                transport={transport}
                 onComplete={handleRequestComplete}
               />
             ))}
@@ -85,10 +195,11 @@ export default function DriverPage() {
         ) : (
           <div className="text-center text-body-secondary py-5">
             <i
-              className="bi bi-bus-front fs-1 d-block mb-2"
+              className="bi bi-search fs-2 d-block mb-2"
               aria-hidden="true"
             ></i>
-            <p className="mb-0">Nincs megjeleníthető fuvar.</p>
+
+            <p className="mb-0">Nincs a keresésnek megfelelő fuvar.</p>
           </div>
         )}
       </PageContainer>
