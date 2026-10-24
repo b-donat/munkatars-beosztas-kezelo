@@ -6,12 +6,7 @@ import type {
   Vehicle,
 } from "../types/transport";
 
-/*
- * weekOffset:
- *   0 = aktuális hét
- *   1 = következő hét
- *
- * dayOffset:
+/* dayOffset:
  *   0 = hétfő
  *   1 = kedd
  *   2 = szerda
@@ -19,6 +14,10 @@ import type {
  *   4 = péntek
  *   5 = szombat
  *   6 = vasárnap
+ * 
+ * weekOffset:
+ *   0 = aktuális hét
+ *   1 = következő hét
  */
 
 function createWeekDate(

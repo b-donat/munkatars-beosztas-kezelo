@@ -17,7 +17,13 @@ export default function TransportCard({
   transport,
   onComplete,
 }: TransportCardProps) {
+  const [detailOpen, setDetailOpen] = useState(false);
+
   const departureDate = new Date(transport.departureTime);
+
+  const sortedStops = transport.stops
+    .slice()
+    .sort((first, second) => first.stopNumber - second.stopNumber);
 
   const garageDepartureDate = transport.garageDepartureTime
     ? new Date(transport.garageDepartureTime)
@@ -46,101 +52,66 @@ export default function TransportCard({
 
   const cComplete = transport.status === "PLANNED";
 
-  const [detailOpen, setDetailOpen] = useState(false);
-
   return (
     <article className="card transport-card shadow-sm overflow-hidden">
       <div className="card-body p-3">
         {/* Státusz, időpontok */}
-        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
           <div className="min-w-0">
             <div className="small text-body-secondary text-capitalize mb-1">
               {formattedDate}
             </div>
-            <div className="d-flex align-itmes-baseline flex-wrap gap-2">
-              <span className="fs-3 fw-bold text-primary lh-1">
+
+            <div className="d-flex align-items-baseline gap-2">
+              <span className="fs-2 fw-bold text-primary lh-1">
                 {formattedPrimaryTime}
               </span>
-            </div>
 
-            <span className="small fw-semibold text-body-secondary">
-              {primaryTimeLabel}
-            </span>
-          </div>
-
-          {garageDepartureDate && (
-            <div className="small text-body-secondary mt-2">
-              Indulás:{" "}
-              <span className="fw-bold text-body">
-                {formattedDepartureTime}
+              <span className="small fw-semibold text-body-secondary">
+                {primaryTimeLabel}
               </span>
             </div>
-          )}
+
+            {garageDepartureDate && (
+              <div className="small text-body-secondary mt-2">
+                Indulás:{" "}
+                <span className="fw-bold text-body">
+                  {formattedDepartureTime}
+                </span>
+              </div>
+            )}
+          </div>
+
           <div className="flex-shrink-0">
             <StatusBadge status={transport.status} />
           </div>
         </div>
+
         {/* Útvonal */}
-        <div className="d-flex flex-column gap-3 mb-3">
-          <div className="d-flex align-items-start gap-3">
-            <i
-              className="bi bi-geo-alt-fill text-primary fs-5 flex-shrink-0"
-              aria-hidden="true"
-            ></i>
-            {/* Indulás */}
-            <div className="min-w-0">
-              <div className="fw-bold text-break">
-                {transport.departureAddress.name}
-              </div>
+        <div className="route-summary position-relative d-flex flex-column gap-3 mb-3">
+          <RoutePoint
+            name={transport.departureAddress.name}
+            city={transport.departureAddress.city}
+            variant="start"
+          />
 
-              <div className="small text-body-secondary text-break">
-                {transport.departureAddress.city}
-              </div>
-            </div>
-          </div>
-          {/* Köztes */}
-          {transport.stops
-            .slice()
-            .sort((a, b) => a.stopNumber - b.stopNumber)
-            .map((stop) => (
-              <div key={stop.id} className="d-flex align-items-start gap-3">
-                <i
-                  className="bi bi-signpost-split text-secondary fs-5 flex-shrink-0"
-                  aria-hidden="true"
-                ></i>
+          {sortedStops.map((stop) => (
+            <RoutePoint
+              key={stop.id}
+              name={stop.address.name}
+              city={stop.address.city}
+              label={`${stop.stopNumber}. megálló`}
+              variant="middle"
+            />
+          ))}
 
-                <div className="min-w-0">
-                  <div className="small text-body-secondary">
-                    {stop.stopNumber}. megálló
-                  </div>
-
-                  <div className="fw-bold text-break">{stop.address.name}</div>
-
-                  <div className="small text-body-secondary text-break">
-                    {stop.address.city}
-                  </div>
-                </div>
-              </div>
-            ))}
-
-          {/* Érkezés*/}
-          <div className="d-flex align-items-start gap-3">
-            <i
-              className="bi bi-geo-alt text-secondary fs-5 flex-shrink-0"
-              aria-hidden="true"
-            ></i>
-
-            <div className="min-w-0">
-              <div className="fw-bold text-break">
-                {transport.arrivalAddress.name}
-              </div>
-
-              <div className="small text-body-secondary text-break">
-                {transport.arrivalAddress.city}
-              </div>
-            </div>
-          </div>
+          <RoutePoint
+            name={transport.arrivalAddress.name}
+            city={transport.arrivalAddress.city}
+            variant="end"
+          />
         </div>
+
         <div className="border-top pt-3">
           {/* Kiemelt adatok  */}
           <div className="d-flex flex-wrap gap-2 mb-3">
@@ -194,6 +165,14 @@ export default function TransportCard({
                 {transport.contact.phone}
               </a>
             )}
+            <a
+              href={`mailto:${transport.contact.email}`}
+              className="btn btn-outline-primary btn-sm mt-2"
+              aria-label={`${transport.contact.name} email írása: ${transport.contact.email}`}
+            >
+              <i className="bi bi-envelope me-2" aria-hidden="true"></i>
+              {transport.contact.email}
+            </a>
           </div>
 
           {/*Leírás*/}
@@ -247,16 +226,13 @@ export default function TransportCard({
                 value={formatTransportAddress(transport.departureAddress)}
               />
 
-              {transport.stops
-                .slice()
-                .sort((a, b) => a.stopNumber - b.stopNumber)
-                .map((stop) => (
-                  <DetailItem
-                    key={stop.id}
-                    label={`${stop.stopNumber}. köztes megálló`}
-                    value={`${stop.address.name}, ${formatTransportAddress(stop.address)}`}
-                  />
-                ))}
+              {sortedStops.map((stop) => (
+                <DetailItem
+                  key={stop.id}
+                  label={`${stop.stopNumber}. köztes megálló`}
+                  value={`${stop.address.name}, ${formatTransportAddress(stop.address)}`}
+                />
+              ))}
 
               <DetailItem
                 label="Teljes érkezési cím"
@@ -267,6 +243,38 @@ export default function TransportCard({
         )}
       </div>
     </article>
+  );
+}
+
+interface RoutePointProps {
+  name: string;
+  city: string;
+  label?: string;
+  variant: "start" | "middle" | "end";
+}
+
+function RoutePoint({ name, city, label, variant }: RoutePointProps) {
+  const dotClass =
+    variant === "start"
+      ? "bg-primary border-primary"
+      : variant === "middle"
+        ? "bg-white border-secondary"
+        : "bg-secondary border-secondary";
+
+  return (
+    <div className="route-point d-flex align-items-start gap-3 position-relative">
+      <span
+        className={`route-point-dot border border-2 rounded-circle flex-shrink-0 mt-1 position-relative z-1 ${dotClass}`}
+        aria-hidden="true"
+      ></span>
+      <div className="min-w-0">
+        {label && <div className="small text-body-secondary">{label}</div>}
+
+        <div className="fw-bold text-break">{name}</div>
+
+        <div className="small text-body-secondary text-break">{city}</div>
+      </div>
+    </div>
   );
 }
 

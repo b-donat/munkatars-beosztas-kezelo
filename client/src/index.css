@@ -168,6 +168,17 @@ body {
   box-shadow: 0 0 0 0.1rem rgba(60, 112, 64, 0.4);
 }
 
+.btn-outline-primary {
+  --bs-btn-color: var(--etoGreen);
+  --bs-btn-border-color: var(--etoGreen);
+  --bs-btn-hover-color: var(--etoWhite);
+  --bs-btn-hover-bg: var(--etoGold);
+  --bs-btn-hover-border-color: rgba(var(--etoGoldRGB), 0.9);
+  --bs-btn-active-bg: rgba(var(--etoGoldRGB), 0.9);
+  --bs-btn-active-border-color: rgba(var(--etoGoldRGB), 0.9);
+  --bs-btn-focus-shadow-rgb: var(--etoGold);
+}
+
 .otp-input {
   letter-spacing: 1.4rem;
   text-align: center;
@@ -278,4 +289,20 @@ body {
 
 .min-w-0 {
   min-width: 0;
+}
+
+/* Sofőr */
+.route-point:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0.8rem;
+  bottom: -1rem;
+  left: 0.3rem;
+  width: 3px;
+  background-color: rgba(var(--etoGreenRGB), 0.2);
+}
+
+.route-point-dot {
+  width: 0.8rem;
+  height: 0.8rem;
 }
