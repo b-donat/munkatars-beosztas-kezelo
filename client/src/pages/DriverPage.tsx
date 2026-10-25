@@ -5,6 +5,7 @@ import Header from "../components/Header";
 import TransportCard from "../components/TransportCard";
 import ConfirmPopup from "../components/ConfirmPopup";
 import SearchInput from "../components/SearchInput";
+import TransportDetailsPopup from "../components/TransportDetailsPopup";
 
 import { initialTransports } from "../data/mockTransport";
 
@@ -53,6 +54,12 @@ export default function DriverPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [search, setSearch] = useState("");
   const [weekFilter, setWeekFilter] = useState<WeekFilter>("CURRENT");
+  const [detailsTransportId, setDetailsTransportId] = useState<number | null>(
+    null,
+  );
+
+  const detailsTransport =
+    transports.find((transport) => transport.id === detailsTransportId) ?? null;
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
@@ -189,6 +196,7 @@ export default function DriverPage() {
                 key={transport.id}
                 transport={transport}
                 onComplete={handleRequestComplete}
+                onOpenDetails={setDetailsTransportId}
               />
             ))}
           </div>
@@ -204,6 +212,10 @@ export default function DriverPage() {
         )}
       </PageContainer>
 
+      <TransportDetailsPopup
+        transport={detailsTransport}
+        onClose={() => setDetailsTransportId(null)}
+      />
       <ConfirmPopup
         open={selectedTransport !== null}
         title="Fuvar teljesítése"

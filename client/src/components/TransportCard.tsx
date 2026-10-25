@@ -1,24 +1,18 @@
 import StatusBadge from "./StatusBadge";
 
-import { useState } from "react";
-
-import {
-  formatTransportAddress,
-  vehicleTypeLabels,
-  type Transport,
-} from "../types/transport";
+import { vehicleTypeLabels, type Transport } from "../types/transport";
 
 interface TransportCardProps {
   transport: Transport;
   onComplete: (id: number) => void;
+  onOpenDetails: (id: number) => void;
 }
 
 export default function TransportCard({
   transport,
   onComplete,
+  onOpenDetails,
 }: TransportCardProps) {
-  const [detailOpen, setDetailOpen] = useState(false);
-
   const departureDate = new Date(transport.departureTime);
 
   const sortedStops = transport.stops
@@ -50,15 +44,6 @@ export default function TransportCard({
     hour: "2-digit",
     minute: "2-digit",
   });
-
-  const formattedExpectedArrival = transport.expectedArrivalTime
-    ? new Date(transport.expectedArrivalTime).toLocaleString("hu-HU", {
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : null;
 
   const primaryTimeLabel = garageDepartureDate ? "Kiállási idő" : "Indulás";
 
@@ -124,8 +109,8 @@ export default function TransportCard({
                 <button
                   type="button"
                   className="btn btn-link text-primary text-decoration-none text-start p-0 ms-4"
-                  onClick={() => setDetailOpen(true)}
-                  aria-controls={`transport-details-${transport.id}`}
+                  onClick={() => onOpenDetails(transport.id)}
+                  aria-haspopup="dialog"
                 >
                   <i className="bi bi-three-dots me-2" aria-hidden="true"></i>+
                   {remainingStopCount} további megállók
@@ -224,16 +209,12 @@ export default function TransportCard({
           <div className={cComplete ? "col-12 col-sm-6" : "col-12"}>
             <button
               type="button"
-              className="btn btn-outline-primary btn w-100"
-              onClick={() => setDetailOpen((c) => !c)}
-              aria-expanded={detailOpen}
-              aria-controls={`transport-details-${transport.id}`}
+              className="btn btn-outline-primary w-100"
+              onClick={() => onOpenDetails(transport.id)}
+              aria-haspopup="dialog"
             >
-              <i
-                className={`bi ${detailOpen ? "bi-chevron-up" : "bi-chevron-down"} me-2`}
-                aria-hidden="true"
-              ></i>
-              {detailOpen ? "Részletek bezárása" : "Részletek"}
+              <i className="bi bi-info-circle me-2" aria-hidden="true"></i>
+              Részletek
             </button>
           </div>
 
@@ -241,7 +222,7 @@ export default function TransportCard({
             <div className="col-12 col-sm-6">
               <button
                 type="button"
-                className="btn btn-primary btn w-100"
+                className="btn btn-primary w-100"
                 onClick={() => onComplete(transport.id)}
               >
                 <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
@@ -250,42 +231,6 @@ export default function TransportCard({
             </div>
           )}
         </div>
-
-        {detailOpen && (
-          <div
-            id={`transport-details-${transport.id}`}
-            className="border-top mt-3 pt-3"
-          >
-            <h3 className="h6 fw-bold mb-3">További adatok</h3>
-
-            <div className="d-flex flex-column gap-3">
-              <DetailItem
-                label="Teljes indulási cím"
-                value={formatTransportAddress(transport.departureAddress)}
-              />
-
-              {sortedStops.map((stop) => (
-                <DetailItem
-                  key={stop.id}
-                  label={`${stop.stopNumber}. köztes megálló`}
-                  value={`${stop.address.name}, ${formatTransportAddress(stop.address)}`}
-                />
-              ))}
-
-              <DetailItem
-                label="Teljes érkezési cím"
-                value={formatTransportAddress(transport.arrivalAddress)}
-              />
-
-              {formattedExpectedArrival && (
-                <DetailItem
-                  label="Várható érkezés"
-                  value={formattedExpectedArrival}
-                />
-              )}
-            </div>
-          </div>
-        )}
       </div>
     </article>
   );
@@ -319,20 +264,6 @@ function RoutePoint({ name, city, label, variant }: RoutePointProps) {
 
         <div className="small text-body-secondary text-break">{city}</div>
       </div>
-    </div>
-  );
-}
-
-interface DetailItemProps {
-  label: string;
-  value: string;
-}
-
-function DetailItem({ label, value }: DetailItemProps) {
-  return (
-    <div>
-      <div className="small text-body-secondary">{label}</div>
-      <div className="fw-semibold text-break">{value}</div>
     </div>
   );
 }
