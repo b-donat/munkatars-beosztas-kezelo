@@ -87,7 +87,7 @@ export default function TaskRow({
             )}
           </div>
         </div>
-        <StatusBadge status={status} />
+        <StatusBadge status={status} fixedWidth />
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import type { AppStatus } from "../types/status";
 
 interface StatusBadgeProps {
   status: AppStatus;
+  fixedWidth?: boolean;
 }
 
 const statusConfig: Record<
@@ -19,7 +20,8 @@ const statusConfig: Record<
   },
   PLANNED: {
     label: "Tervezett",
-    className: "bg-info-subtle text-info-emphasis",
+    className:
+      "bs-success-subtle text-success-emphasis border border-success-subtle",
     icon: "bi-calendar-event",
   },
 
@@ -31,7 +33,7 @@ const statusConfig: Record<
 
   ASSIGNED: {
     label: "Kiosztva",
-    className: "bg-primary-subtle text-primary-emphasis",
+    className: "bg-transparent text-primary border border-primary",
     icon: "bi-person-check",
   },
 
@@ -58,16 +60,20 @@ const statusConfig: Record<
   },
   CANCELLED: {
     label: "Törölve",
-    className: "bg-secondary-subtle text-secondary-emphasis",
+    className:
+      "bg-danger-subtle text-danger-emphasis border border-danger-subtle",
     icon: "bi-x-circle",
   },
 };
 
-export default function StatusBadge({ status }: StatusBadgeProps) {
+export default function StatusBadge({
+  status,
+  fixedWidth = false,
+}: StatusBadgeProps) {
   const conf = statusConfig[status];
   return (
     <span
-      className={`status-badge badge rounded-1 d-inline-flex align-items-center justify-content-center py-1 px-2 gap-1 ${conf.className}`}
+      className={`status-badge badge rounded-1 d-inline-flex align-items-center justify-content-center py-1 px-2 gap-1 ${conf.className} ${fixedWidth ? "status-badge-fixed" : ""}`}
     >
       <i className={`bi ${conf.icon}`} aria-hidden="true"></i>
       {conf.label}

@@ -25,6 +25,9 @@ export default function TransportCard({
     .slice()
     .sort((first, second) => first.stopNumber - second.stopNumber);
 
+  const visibleStops = sortedStops.slice(0, 2);
+  const remainingStopCount = sortedStops.length - visibleStops.length;
+
   const garageDepartureDate = transport.garageDepartureTime
     ? new Date(transport.garageDepartureTime)
     : null;
@@ -48,6 +51,15 @@ export default function TransportCard({
     minute: "2-digit",
   });
 
+  const formattedExpectedArrival = transport.expectedArrivalTime
+    ? new Date(transport.expectedArrivalTime).toLocaleString("hu-HU", {
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+
   const primaryTimeLabel = garageDepartureDate ? "Kiállási idő" : "Indulás";
 
   const cComplete = transport.status === "PLANNED";
@@ -59,7 +71,7 @@ export default function TransportCard({
         <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
           <div className="min-w-0">
             <div className="small text-body-secondary text-capitalize mb-1">
-              {formattedDate}
+              {formattedDate} - #{transport.id}
             </div>
 
             <div className="d-flex align-items-baseline gap-2">
@@ -92,10 +104,11 @@ export default function TransportCard({
           <RoutePoint
             name={transport.departureAddress.name}
             city={transport.departureAddress.city}
+            label="Indulási hely"
             variant="start"
           />
 
-          {sortedStops.map((stop) => (
+          {visibleStops.map((stop) => (
             <RoutePoint
               key={stop.id}
               name={stop.address.name}
@@ -105,9 +118,22 @@ export default function TransportCard({
             />
           ))}
 
+          {remainingStopCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-link text-primary text-decoration-none text-start p-0 ms-4"
+              onClick={() => setDetailOpen(true)}
+              aria-controls={`transport-details-${transport.id}`}
+            >
+              <i className="bi bi-three-dots me-2" aria-hidden="true"></i>+
+              {remainingStopCount} további megállók
+            </button>
+          )}
+
           <RoutePoint
             name={transport.arrivalAddress.name}
             city={transport.arrivalAddress.city}
+            label="Érkezési hely"
             variant="end"
           />
         </div>
@@ -117,7 +143,9 @@ export default function TransportCard({
           <div className="d-flex flex-wrap gap-2 mb-3">
             <span className="badge bg-body-secondary text-body-emphasis">
               <i className="bi bi-people me-1" aria-hidden="true"></i>
-              {transport.passengerCount} utas
+              <span className="fw-bold">{transport.passengerCount}</span>
+              {" / "}
+              {transport.vehicle.capacity}
             </span>
 
             <span className="badge bg-body-secondary text-body-emphasis">
@@ -131,10 +159,6 @@ export default function TransportCard({
                 aria-hidden="true"
               ></i>
               {transport.vehicle.licensePlate}
-            </span>
-
-            <span className="badge bg-body-secondary text-body-emphasis">
-              #{transport.id}
             </span>
           </div>
 
@@ -165,14 +189,16 @@ export default function TransportCard({
                 {transport.contact.phone}
               </a>
             )}
-            <a
-              href={`mailto:${transport.contact.email}`}
-              className="btn btn-outline-primary btn-sm mt-2"
-              aria-label={`${transport.contact.name} email írása: ${transport.contact.email}`}
-            >
-              <i className="bi bi-envelope me-2" aria-hidden="true"></i>
-              {transport.contact.email}
-            </a>
+            {transport.contact.email && (
+              <a
+                href={`mailto:${transport.contact.email}`}
+                className="btn btn-outline-primary btn-sm mt-2"
+                aria-label={`${transport.contact.name} email írása: ${transport.contact.email}`}
+              >
+                <i className="bi bi-envelope me-2" aria-hidden="true"></i>
+                {transport.contact.email}
+              </a>
+            )}
           </div>
 
           {/*Leírás*/}
@@ -218,7 +244,7 @@ export default function TransportCard({
             id={`transport-details-${transport.id}`}
             className="border-top mt-3 pt-3"
           >
-            <h3 className="h6 fw-bold mb-3">Részletes fuvaradatok</h3>
+            <h3 className="h6 fw-bold mb-3">További adatok</h3>
 
             <div className="d-flex flex-column gap-3">
               <DetailItem
@@ -238,6 +264,13 @@ export default function TransportCard({
                 label="Teljes érkezési cím"
                 value={formatTransportAddress(transport.arrivalAddress)}
               />
+
+              {formattedExpectedArrival && (
+                <DetailItem
+                  label="Várható érkezés"
+                  value={formattedExpectedArrival}
+                />
+              )}
             </div>
           </div>
         )}
