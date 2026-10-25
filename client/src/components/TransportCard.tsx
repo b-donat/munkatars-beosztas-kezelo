@@ -79,8 +79,19 @@ export default function TransportCard({
             )}
           </div>
 
-          <div className="flex-shrink-0">
+          <div className="d-flex align-items-center gap-3 flex-shrink-0">
             <StatusBadge status={transport.status} />
+
+            <button
+              type="button"
+              className="btn bg-primary-subtle d-inline-flex align-items-center justify-content-center p-0 transport-details-button"
+              onClick={() => onOpenDetails(transport.id)}
+              aria-label={`A(z) #${transport.id} fuvar részleteinek megnyitása`}
+              aria-haspopup="dialog"
+              title="Részletek"
+            >
+              <i className="bi bi-info-lg fs-5" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
         {/* Fő infó*/}
@@ -168,6 +179,7 @@ export default function TransportCard({
                 <div className="fw-semibold text-break">
                   {transport.contact.name}
                 </div>
+
                 <div className="d-flex flex-wrap gap-2 mt-2">
                   {transport.contact.phone && (
                     <a
@@ -179,7 +191,7 @@ export default function TransportCard({
                         className="bi bi-telephone me-2"
                         aria-hidden="true"
                       ></i>
-                      Hívás
+                      {transport.contact.phone}
                     </a>
                   )}
                   {transport.contact.email && (
@@ -194,43 +206,24 @@ export default function TransportCard({
                   )}
                 </div>
               </div>
-              {/*Leírás*/}
-              {transport.description && (
-                <div className="small text-body-secondary mt-1">
-                  <i className="bi bi-info-circle me-2" aria-hidden="true" />
-                  {transport.description}
-                </div>
-              )}
             </div>
           </div>
         </div>
 
-        <div className="row g-2 mt-2">
-          <div className={cComplete ? "col-12 col-sm-6" : "col-12"}>
-            <button
-              type="button"
-              className="btn btn-outline-primary w-100"
-              onClick={() => onOpenDetails(transport.id)}
-              aria-haspopup="dialog"
-            >
-              <i className="bi bi-info-circle me-2" aria-hidden="true"></i>
-              Részletek
-            </button>
-          </div>
-
-          {cComplete && (
-            <div className="col-12 col-sm-6">
+        {cComplete && (
+          <div className="row justify-content-end mt-3">
+            <div className="col-12 col-sm-auto">
               <button
                 type="button"
-                className="btn btn-primary w-100"
+                className="btn btn-primary w-100 px-sm-4"
                 onClick={() => onComplete(transport.id)}
               >
                 <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
                 Teljesítettnek jelölés
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </article>
   );
