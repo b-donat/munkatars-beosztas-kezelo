@@ -14,7 +14,7 @@ import type {
  *   4 = péntek
  *   5 = szombat
  *   6 = vasárnap
- * 
+ *
  * weekOffset:
  *   0 = aktuális hét
  *   1 = következő hét
@@ -206,7 +206,7 @@ const nagyJanos: TransportContact = {
   id: 1,
   name: "Nagy János",
   phone: "+36 30 123 4567",
-  email: "kapcsolat@example.com",
+  email: "hosszu_email_kapcsolat@example.com",
   isActive: true,
 };
 
@@ -214,7 +214,7 @@ const kissPeter: TransportContact = {
   id: 2,
   name: "Kiss Péter",
   phone: "+36 20 555 1122",
-  email: "kiss.peter@example.com",
+  email: "nagyon_hosszu_email_kiss.peter@example.com",
   isActive: true,
 };
 

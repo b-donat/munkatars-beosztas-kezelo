@@ -66,9 +66,9 @@ export default function TransportCard({
 
   return (
     <article className="card transport-card shadow-sm overflow-hidden">
-      <div className="card-body p-3">
+      <div className="card-body p-2 p-sm-3">
         {/* Státusz, időpontok */}
-        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
+        <div className="d-flex align-items-start justify-content-between gap-2 mb-1">
           <div className="min-w-0">
             <div className="small text-body-secondary text-capitalize mb-1">
               {formattedDate} - #{transport.id}
@@ -85,7 +85,7 @@ export default function TransportCard({
             </div>
 
             {garageDepartureDate && (
-              <div className="small text-body-secondary mt-2">
+              <div className="small text-body-secondary mt-1">
                 Indulás:{" "}
                 <span className="fw-bold text-body">
                   {formattedDepartureTime}
@@ -98,121 +98,133 @@ export default function TransportCard({
             <StatusBadge status={transport.status} />
           </div>
         </div>
+        {/* Fő infó*/}
+        <div className="row g-2 align-items-start">
+          {/* Útvonal: Bal oldal*/}
+          <div className="col-12 col-lg-6">
+            <div className="route-summary d-flex flex-column gap-2">
+              <RoutePoint
+                name={transport.departureAddress.name}
+                city={transport.departureAddress.city}
+                label="Indulási hely"
+                variant="start"
+              />
 
-        {/* Útvonal */}
-        <div className="route-summary position-relative d-flex flex-column gap-3 mb-3">
-          <RoutePoint
-            name={transport.departureAddress.name}
-            city={transport.departureAddress.city}
-            label="Indulási hely"
-            variant="start"
-          />
+              {visibleStops.map((stop) => (
+                <RoutePoint
+                  key={stop.id}
+                  name={stop.address.name}
+                  city={stop.address.city}
+                  label={`${stop.stopNumber}. megálló`}
+                  variant="middle"
+                />
+              ))}
 
-          {visibleStops.map((stop) => (
-            <RoutePoint
-              key={stop.id}
-              name={stop.address.name}
-              city={stop.address.city}
-              label={`${stop.stopNumber}. megálló`}
-              variant="middle"
-            />
-          ))}
+              {remainingStopCount > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-link text-primary text-decoration-none text-start p-0 ms-4"
+                  onClick={() => setDetailOpen(true)}
+                  aria-controls={`transport-details-${transport.id}`}
+                >
+                  <i className="bi bi-three-dots me-2" aria-hidden="true"></i>+
+                  {remainingStopCount} további megállók
+                </button>
+              )}
 
-          {remainingStopCount > 0 && (
-            <button
-              type="button"
-              className="btn btn-link text-primary text-decoration-none text-start p-0 ms-4"
-              onClick={() => setDetailOpen(true)}
-              aria-controls={`transport-details-${transport.id}`}
-            >
-              <i className="bi bi-three-dots me-2" aria-hidden="true"></i>+
-              {remainingStopCount} további megállók
-            </button>
-          )}
-
-          <RoutePoint
-            name={transport.arrivalAddress.name}
-            city={transport.arrivalAddress.city}
-            label="Érkezési hely"
-            variant="end"
-          />
-        </div>
-
-        <div className="border-top pt-3">
-          {/* Kiemelt adatok  */}
-          <div className="d-flex flex-wrap gap-2 mb-3">
-            <span className="badge bg-body-secondary text-body-emphasis">
-              <i className="bi bi-people me-1" aria-hidden="true"></i>
-              <span className="fw-bold">{transport.passengerCount}</span>
-              {" / "}
-              {transport.vehicle.capacity}
-            </span>
-
-            <span className="badge bg-body-secondary text-body-emphasis">
-              <i className="bi bi-bus-front me-1" aria-hidden="true"></i>
-              {vehicleTypeLabels[transport.vehicle.vehicleType]}
-            </span>
-
-            <span className="badge bg-body-secondary text-body-emphasis">
-              <i
-                className="bi bi-credit-card-2-front me-1"
-                aria-hidden="true"
-              ></i>
-              {transport.vehicle.licensePlate}
-            </span>
-          </div>
-
-          {/* Megerendelő  */}
-          <div className="mb-3">
-            <div className="small text-body-secondary">Megrendelő</div>
-
-            <div className="fw-semibold text-break">
-              {transport.customer.name}
+              <RoutePoint
+                name={transport.arrivalAddress.name}
+                city={transport.arrivalAddress.city}
+                label="Érkezési hely"
+                variant="end"
+              />
             </div>
           </div>
 
-          {/*  Kapcsolattartó */}
-          <div className="mb-3">
-            <div className="small text-body-secondary">Kapcsolattartó</div>
+          {/* Útvonal: Jobb oldal  */}
+          <div className="transport-info-column col-12 col-lg-6">
+            <div className="d-flex flex-column">
+              {/* Útvonal: kiemelt adatok  */}
+              <div className="d-flex flex-wrap gap-2 mb-2">
+                <span className="badge bg-body-secondary text-body-emphasis">
+                  <i className="bi bi-people me-1" aria-hidden="true"></i>
+                  <span className="fw-bold">{transport.passengerCount}</span>
+                  {" / "}
+                  {transport.vehicle.capacity}
+                </span>
 
-            <div className="fw-semibold text-break">
-              {transport.contact.name}
+                <span className="badge bg-body-secondary text-body-emphasis">
+                  <i className="bi bi-bus-front me-1" aria-hidden="true"></i>
+                  {vehicleTypeLabels[transport.vehicle.vehicleType]}
+                </span>
+
+                <span className="badge bg-body-secondary text-body-emphasis">
+                  <i
+                    className="bi bi-credit-card-2-front me-1"
+                    aria-hidden="true"
+                  ></i>
+                  {transport.vehicle.licensePlate}
+                </span>
+              </div>
+
+              {/* Megerendelő  */}
+              <div className="mb-2">
+                <div className="small text-body-secondary">Megrendelő</div>
+
+                <div className="fw-semibold text-break">
+                  {transport.customer.name}
+                </div>
+              </div>
+
+              {/*  Kapcsolattartó */}
+              <div className="mb-2">
+                <div className="small text-body-secondary">Kapcsolattartó</div>
+
+                <div className="fw-semibold text-break">
+                  {transport.contact.name}
+                </div>
+                <div className="d-flex flex-wrap gap-2 mt-2">
+                  {transport.contact.phone && (
+                    <a
+                      href={`tel:${transport.contact.phone.replace(/\s/g, "")}`}
+                      className="btn btn-outline-primary btn-sm"
+                      aria-label={`${transport.contact.name} hívása: ${transport.contact.phone}`}
+                    >
+                      <i
+                        className="bi bi-telephone me-2"
+                        aria-hidden="true"
+                      ></i>
+                      Hívás
+                    </a>
+                  )}
+                  {transport.contact.email && (
+                    <a
+                      href={`mailto:${transport.contact.email}`}
+                      className="btn btn-outline-primary btn-sm"
+                      aria-label={`${transport.contact.name} email írása: ${transport.contact.email}`}
+                    >
+                      <i className="bi bi-envelope me-2" aria-hidden="true"></i>
+                      Email
+                    </a>
+                  )}
+                </div>
+              </div>
+              {/*Leírás*/}
+              {transport.description && (
+                <div className="small text-body-secondary mt-1">
+                  <i className="bi bi-info-circle me-2" aria-hidden="true" />
+                  {transport.description}
+                </div>
+              )}
             </div>
-
-            {transport.contact.phone && (
-              <a
-                href={`tel:${transport.contact.phone.replace(/\s/g, "")}`}
-                className="btn btn-outline-primary btn-sm mt-2"
-                aria-label={`${transport.contact.name} hívása: ${transport.contact.phone}`}
-              >
-                <i className="bi bi-telephone me-2" aria-hidden="true"></i>
-                {transport.contact.phone}
-              </a>
-            )}
-            {transport.contact.email && (
-              <a
-                href={`mailto:${transport.contact.email}`}
-                className="btn btn-outline-primary btn-sm mt-2"
-                aria-label={`${transport.contact.name} email írása: ${transport.contact.email}`}
-              >
-                <i className="bi bi-envelope me-2" aria-hidden="true"></i>
-                {transport.contact.email}
-              </a>
-            )}
           </div>
-
-          {/*Leírás*/}
-          {transport.description && (
-            <p className="small text-body-secondary mb-3">
-              {transport.description}
-            </p>
-          )}
         </div>
-        <div className="row g-2">
+
+        <div className="row g-2 mt-2">
           <div className={cComplete ? "col-12 col-sm-6" : "col-12"}>
             <button
               type="button"
-              className="btn btn-outline-primary w-100"
+              className="btn btn-outline-primary btn w-100"
               onClick={() => setDetailOpen((c) => !c)}
               aria-expanded={detailOpen}
               aria-controls={`transport-details-${transport.id}`}
@@ -229,7 +241,7 @@ export default function TransportCard({
             <div className="col-12 col-sm-6">
               <button
                 type="button"
-                className="btn btn-primary w-100"
+                className="btn btn-primary btn w-100"
                 onClick={() => onComplete(transport.id)}
               >
                 <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
