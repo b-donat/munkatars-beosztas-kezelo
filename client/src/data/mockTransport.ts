@@ -50,12 +50,12 @@ function createWeekDate(
 
 const etoPark: TransportAddress = {
   id: 1,
-  name: "ETO Park",
+  name: "ETO Stadion",
   country: "Magyarország",
   postalCode: "9027",
   city: "Győr",
   street: "Nagysándor József utca",
-  houseNumber: "31.",
+  houseNumber: "33.",
   locationDetail: "",
   isActive: true,
 };
@@ -178,25 +178,25 @@ const largeBus: Vehicle = {
 
 const youthCustomer: TransportCustomer = {
   id: 1,
-  name: "ETO Utánpótlás Kft.",
+  name: "U16-os csapat",
   isActive: true,
 };
 
 const etoCustomer: TransportCustomer = {
   id: 2,
-  name: "ETO FC Kft.",
+  name: "Női felnőtt csapat",
   isActive: true,
 };
 
 const academyCustomer: TransportCustomer = {
   id: 3,
-  name: "ETO Akadémia",
+  name: "U15 válogatott",
   isActive: true,
 };
 
 const eventCustomer: TransportCustomer = {
   id: 4,
-  name: "ETO Rendezvényszervezés",
+  name: "Férfi felnőtt csapat",
   isActive: true,
 };
 
