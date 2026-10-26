@@ -22,26 +22,26 @@ export default function OnCallSection({ onCallDay }: OnCallSectionProps) {
 
   return (
     <aside
-      className="d-flex align-items-start gap-3 rounded border border-secondary bg-secondary-subtle p-3"
-      aria-label={`${formattedDate}: ügyeletes szolgálat, ${formattedCallPeriod}`}
+      className="d-flex align-items-center justify-content-between gap-3 rounded border border-secondary bg-secondary-subtle px-3 py-2"
+      aria-label={`${formattedDate}: ügyelet, ${formattedCallPeriod}`}
     >
-      <div
-        className="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 bg-secondary text-white p-3"
-        aria-hidden="true"
-      >
-        <i className="bi bi-telephone-forward" />
-      </div>
-      <div className="min-w-0">
-        <div className="small text-body-secondary text-capitalize">
-          {formattedDate}
-        </div>
+      <div className="d-flex align-items-center gap-2 min-w-0">
+        <i
+          className="bi bi-telephone-forward fs-4 text-secondary flex-shrink-0"
+          aria-hidden="true"
+        />
 
-        <div className="fw-bold">Ügyelet</div>
-        <div className="fw-semibold">{formattedCallPeriod}</div>
-        {onCallDay.note && (
-          <div className="small text-body-secondary mt-1">{onCallDay.note}</div>
-        )}
+        <div className="min-w-0">
+          <div className="fw-bold">Ügyelet</div>
+          <div className="small text-body-secondary text-capitalize">
+            {formattedDate}
+          </div>
+        </div>
       </div>
+
+      <span className="badge bg-secondary text-white text-nowrap">
+        {formattedCallPeriod}
+      </span>
     </aside>
   );
 }
