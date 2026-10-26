@@ -21,8 +21,7 @@ const statusConfig: Record<
   },
   PLANNED: {
     label: "Tervezett",
-    className:
-      "bg-warning-subtle text-success-emphasis border border-warning-subtle",
+    className: "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
     icon: "bi-calendar-event",
   },
 
@@ -81,7 +80,7 @@ export default function StatusBadge({
     "align-items-center",
     "justify-content-center",
     "text-nowrap",
-    "gap-2",
+    "gap-1",
     "px-2",
     variant === "driver" ? "status-badge-driver" : "py-1",
     fixedWidth ? "status-badge-fixed" : "",

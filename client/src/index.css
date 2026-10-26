@@ -112,7 +112,7 @@
   --bs-secondary-rgb: var(--etoGoldRGB);
   --bs-success: #198754;
   --bs-danger: #dc3545;
-  --bs-warning-rgb: 240, 180, 10 !important;
+  --bs-warning-rgb: 240, 172, 9 !important;
   --bs-info: #0dcaf0;
   --bs-dark: #222528;
 
@@ -317,7 +317,7 @@ body {
 }
 
 .status-badge-fixed {
-  width: 7.8rem;
+  width: 7.4rem;
 }
 
 .min-w-0 {
@@ -340,34 +340,21 @@ body {
   height: 0.8rem;
 }
 
-@media (min-width: 992px) {
-  .transport-info-column {
-    border-top: 0;
-    border-left: 1px solid var(--bs-border-color);
-    padding-left: 2rem;
-  }
-}
-@media (max-width: 991.99px) {
-  .transport-info-column {
-    border-left: 0;
-  }
-}
-
 .transport-details-button {
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: 0 0 2.25rem;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
 }
 
 .transport-details-dialog {
-  max-height: calc(100dvh-2rm);
+  max-height: calc(100dvh-2rem);
 }
 
 .transport-details-dialog .modal-content {
-  max-height: calc(100dvh-2rm);
+  max-height: calc(100dvh-2rem);
 }
 
 .status-badge-driver {
-  height: 2.5rem;
+  height: 2rem;
   flex-shrink: 0;
 }

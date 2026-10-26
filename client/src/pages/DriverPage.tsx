@@ -366,14 +366,15 @@ export default function DriverPage() {
 
         {/*Fuvarlista */}
         {visibleTransp.length > 0 ? (
-          <div className="d-flex flex-column gap-3">
+          <div className="row g-3 align-items-start">
             {visibleTransp.map((transp) => (
-              <TransportCard
-                key={transp.id}
-                transport={transp}
-                onComplete={handleRequestComplete}
-                onOpenDetails={setDetailsTransportId}
-              />
+              <div key={transp.id} className="col-12 col-xl-6">
+                <TransportCard
+                  transport={transp}
+                  onComplete={handleRequestComplete}
+                  onOpenDetails={setDetailsTransportId}
+                />
+              </div>
             ))}
           </div>
         ) : (

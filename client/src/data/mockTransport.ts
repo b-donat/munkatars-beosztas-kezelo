@@ -440,6 +440,267 @@ export const initialTransports: Transport[] = [
     status: "PLANNED",
     description: "Játékosok felvétele két találkozási ponton.",
   },
+  // Hétfő délután, személyautó a repülőtérre
+  {
+    id: 1050,
+    driverId: 12,
+
+    customer: eventCustomer,
+    contact: szaboAnna,
+    vehicle: secondCar,
+
+    departureAddress: {
+      ...etoPark,
+      locationDetail: "Recepció előtt",
+    },
+
+    arrivalAddress: airport,
+
+    departureTime: createWeekDate(0, 0, 15, 30),
+    garageDepartureTime: createWeekDate(0, 0, 15, 0),
+    expectedArrivalTime: createWeekDate(0, 0, 17, 15),
+
+    stops: [],
+
+    passengerCount: 3,
+    status: "PLANNED",
+    description: "Vendégek szállítása a repülőtérre.",
+  },
+
+  // Kedd reggel, kisbusz egy megállóval
+  {
+    id: 1051,
+    driverId: 12,
+
+    customer: academyCustomer,
+    contact: tothGabor,
+    vehicle: minibus,
+
+    departureAddress: etoPark,
+    arrivalAddress: budapestTrainingCenter,
+
+    departureTime: createWeekDate(0, 1, 8, 15),
+    garageDepartureTime: createWeekDate(0, 1, 7, 35),
+    expectedArrivalTime: createWeekDate(0, 1, 10, 20),
+
+    stops: [
+      {
+        id: 111,
+        stopNumber: 1,
+        address: {
+          id: 113,
+          name: "Tatabányai felvételi pont",
+          country: "Magyarország",
+          postalCode: "2800",
+          city: "Tatabánya",
+          street: "Győri út",
+          houseNumber: "7.",
+          locationDetail: "Vasútállomás előtti parkoló",
+          isActive: true,
+        },
+      },
+    ],
+
+    passengerCount: 12,
+    status: "PLANNED",
+    description: "Utánpótlás-játékosok szállítása az edzőközpontba.",
+  },
+
+  // Szerda délelőtt, teljesített személyautós fuvar
+  {
+    id: 1052,
+    driverId: 12,
+
+    customer: etoCustomer,
+    contact: kissPeter,
+    vehicle: companyCar,
+
+    departureAddress: gyorStation,
+
+    arrivalAddress: {
+      id: 114,
+      name: "ETO Stadion",
+      country: "Magyarország",
+      postalCode: "9027",
+      city: "Győr",
+      street: "Nagysándor József utca",
+      houseNumber: "33.",
+      locationDetail: "Főbejárat",
+      isActive: true,
+    },
+
+    departureTime: createWeekDate(0, 2, 10, 30),
+    garageDepartureTime: null,
+    expectedArrivalTime: createWeekDate(0, 2, 10, 50),
+
+    stops: [],
+
+    passengerCount: 4,
+    status: "COMPLETED",
+    description: "Vendégek felvétele a vasútállomáson.",
+  },
+
+  // Csütörtök délután, buszos fuvar két megállóval
+  {
+    id: 1053,
+    driverId: 12,
+
+    customer: youthCustomer,
+    contact: vargaAdam,
+    vehicle: teamBus,
+
+    departureAddress: {
+      ...etoPark,
+      locationDetail: "Csapatbusz parkoló",
+    },
+
+    arrivalAddress: budapestStadium,
+
+    departureTime: createWeekDate(0, 3, 13, 30),
+    garageDepartureTime: createWeekDate(0, 3, 12, 45),
+    expectedArrivalTime: createWeekDate(0, 3, 16, 15),
+
+    stops: [
+      {
+        id: 112,
+        stopNumber: 1,
+        address: {
+          id: 115,
+          name: "Komáromi találkozási pont",
+          country: "Magyarország",
+          postalCode: "2900",
+          city: "Komárom",
+          street: "Szent László utca",
+          houseNumber: "1.",
+          locationDetail: "Sportcsarnok előtti parkoló",
+          isActive: true,
+        },
+      },
+      {
+        id: 113,
+        stopNumber: 2,
+        address: {
+          id: 116,
+          name: "Budaörsi pihenő",
+          country: "Magyarország",
+          postalCode: "2040",
+          city: "Budaörs",
+          street: "Sport utca",
+          houseNumber: "2.",
+          locationDetail: "Nagy parkoló",
+          isActive: true,
+        },
+      },
+    ],
+
+    passengerCount: 38,
+    status: "PLANNED",
+    description: "Csapat és szakmai stáb szállítása bajnoki mérkőzésre.",
+  },
+
+  // Szombat délelőtt, törölt személyautós fuvar
+  {
+    id: 1054,
+    driverId: 12,
+
+    customer: eventCustomer,
+    contact: szaboAnna,
+    vehicle: secondCar,
+
+    departureAddress: etoPark,
+    arrivalAddress: gyorStation,
+
+    departureTime: createWeekDate(0, 5, 11, 0),
+    garageDepartureTime: null,
+    expectedArrivalTime: createWeekDate(0, 5, 11, 20),
+
+    stops: [],
+
+    passengerCount: 2,
+    status: "CANCELLED",
+    description: "A vendégek programváltozása miatt törölve.",
+  },
+
+  // Vasárnap délután, kisbusz három köztes megállóval
+  {
+    id: 1055,
+    driverId: 12,
+
+    customer: etoCustomer,
+    contact: nagyJanos,
+    vehicle: minibus,
+
+    departureAddress: etoPark,
+
+    arrivalAddress: {
+      id: 117,
+      name: "ZTE Aréna",
+      country: "Magyarország",
+      postalCode: "8900",
+      city: "Zalaegerszeg",
+      street: "Október 6. tér",
+      houseNumber: "16.",
+      locationDetail: "Vendégcsapat bejárata",
+      isActive: true,
+    },
+
+    departureTime: createWeekDate(0, 6, 14, 0),
+    garageDepartureTime: createWeekDate(0, 6, 13, 10),
+    expectedArrivalTime: createWeekDate(0, 6, 17, 15),
+
+    stops: [
+      {
+        id: 114,
+        stopNumber: 1,
+        address: {
+          id: 118,
+          name: "Téti találkozási pont",
+          country: "Magyarország",
+          postalCode: "9100",
+          city: "Tét",
+          street: "Fő utca",
+          houseNumber: "88.",
+          locationDetail: "Sportpálya parkolója",
+          isActive: true,
+        },
+      },
+      {
+        id: 115,
+        stopNumber: 2,
+        address: {
+          id: 119,
+          name: "Pápai felvételi pont",
+          country: "Magyarország",
+          postalCode: "8500",
+          city: "Pápa",
+          street: "Várkert út",
+          houseNumber: "5.",
+          locationDetail: "Buszmegálló",
+          isActive: true,
+        },
+      },
+      {
+        id: 116,
+        stopNumber: 3,
+        address: {
+          id: 120,
+          name: "Sümegi pihenő",
+          country: "Magyarország",
+          postalCode: "8330",
+          city: "Sümeg",
+          street: "Kossuth Lajos utca",
+          houseNumber: "15.",
+          locationDetail: "Áruház melletti parkoló",
+          isActive: true,
+        },
+      },
+    ],
+
+    passengerCount: 17,
+    status: "PLANNED",
+    description:
+      "Játékosok felvétele három találkozási ponton, majd utazás Zalaegerszegre.",
+  },
 
   /*Kövi hét*/
 
