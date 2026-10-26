@@ -354,6 +354,20 @@ body {
 }
 
 .transport-details-button {
-  width: 2.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+}
+
+.transport-details-dialog {
+  max-height: calc(100dvh-2rm);
+}
+
+.transport-details-dialog .modal-content {
+  max-height: calc(100dvh-2rm);
+}
+
+.status-badge-driver {
   height: 2.5rem;
+  flex-shrink: 0;
 }

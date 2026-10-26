@@ -19,7 +19,7 @@ export default function TransportCard({
     .slice()
     .sort((first, second) => first.stopNumber - second.stopNumber);
 
-  const visibleStops = sortedStops.slice(0, 2);
+  const visibleStops = sortedStops.slice(0, 1);
   const remainingStopCount = sortedStops.length - visibleStops.length;
 
   const garageDepartureDate = transport.garageDepartureTime
@@ -47,15 +47,18 @@ export default function TransportCard({
 
   const primaryTimeLabel = garageDepartureDate ? "Kiállási idő" : "Indulás";
 
-  const cComplete = transport.status === "PLANNED";
+  const canComplete = transport.status === "PLANNED";
+  const isCompleted = transport.status === "COMPLETED";
 
   return (
-    <article className="card transport-card shadow-sm overflow-hidden">
+    <article
+      className={`card transport-card shadow-sm overflow-hidden ${isCompleted ? "transport-card-completed" : ""}`}
+    >
       <div className="card-body p-2 p-sm-3">
         {/* Státusz, időpontok */}
         <div className="d-flex align-items-start justify-content-between gap-2 mb-1">
           <div className="min-w-0">
-            <div className="small text-body-secondary text-capitalize mb-1">
+            <div className="small text-body-secondary mb-1">
               {formattedDate} - #{transport.id}
             </div>
 
@@ -79,8 +82,8 @@ export default function TransportCard({
             )}
           </div>
 
-          <div className="d-flex align-items-center gap-3 flex-shrink-0">
-            <StatusBadge status={transport.status} />
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <StatusBadge status={transport.status} variant="driver" />
 
             <button
               type="button"
@@ -90,7 +93,7 @@ export default function TransportCard({
               aria-haspopup="dialog"
               title="Részletek"
             >
-              <i className="bi bi-info-lg fs-5" aria-hidden="true"></i>
+              <i className="bi bi-info-circle fs-5" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -210,7 +213,7 @@ export default function TransportCard({
           </div>
         </div>
 
-        {cComplete && (
+        {canComplete && (
           <div className="row justify-content-end mt-3">
             <div className="col-12 col-sm-auto">
               <button

@@ -67,6 +67,47 @@ function dateInSelectedWeek(
   return date >= selectedWeekStart && date < selectedWeekEnd;
 }
 
+const transportStatusPriority: Record<Transport["status"], number> = {
+  PLANNED: 0,
+  COMPLETED: 1,
+  CANCELLED: 2,
+};
+
+function getTransportTime(transport: Transport): number {
+  return new Date(
+    transport.garageDepartureTime ?? transport.departureTime,
+  ).getTime();
+}
+
+function compareTransports(first: Transport, second: Transport): number {
+  const statusDifference =
+    transportStatusPriority[first.status] -
+    transportStatusPriority[second.status];
+
+  if (statusDifference !== 0) {
+    return statusDifference;
+  }
+
+  const firstTime = getTransportTime(first);
+  const secondTime = getTransportTime(second);
+
+  if (first.status === "PLANNED") {
+    const now = Date.now();
+    const firstUpcoming = firstTime >= now;
+    const secondUpcoming = secondTime >= now;
+
+    if (firstUpcoming !== secondUpcoming) {
+      return firstUpcoming ? -1 : +1;
+    }
+    if (firstUpcoming) {
+      return firstTime - secondTime;
+    }
+    return secondTime - firstTime;
+  }
+
+  return secondTime - firstTime;
+}
+
 export default function DriverPage() {
   const [transports, setTransports] = useState<Transport[]>(initialTransports);
 
@@ -89,19 +130,9 @@ export default function DriverPage() {
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
-  const weekTransports = transports
-    .filter((transport) => inSelectedWeek(weekFilter, transport))
-    .sort((first, second) => {
-      const firstDate = new Date(
-        first.garageDepartureTime ?? first.departureTime,
-      );
-
-      const secondDate = new Date(
-        second.garageDepartureTime ?? second.departureTime,
-      );
-
-      return firstDate.getTime() - secondDate.getTime();
-    });
+  const weekTransports = transports.filter((transport) =>
+    inSelectedWeek(weekFilter, transport),
+  );
 
   const visibleOnCallDays = onCallDays
     .filter((onCallDay) => dateInSelectedWeek(onCallDay.date, weekFilter))
@@ -156,7 +187,14 @@ export default function DriverPage() {
       return searchValues.some((value) =>
         value?.toLocaleLowerCase("hu-HU").includes(normalizedSearch),
       );
-    });
+    })
+    .sort(compareTransports);
+
+  function handleWeekChange(newWeekFilter: WeekFilter) {
+    setWeekFilter(newWeekFilter);
+    setStatusFilter("ALL");
+    setSearch("");
+  }
 
   function handleRequestComplete(id: number) {
     setCompleteTransportId(id);
@@ -231,7 +269,7 @@ export default function DriverPage() {
           <button
             type="button"
             className={`btn ${weekFilter === "CURRENT" ? "btn-primary" : "btn-outline-primary"}`}
-            onClick={() => setWeekFilter("CURRENT")}
+            onClick={() => handleWeekChange("CURRENT")}
             aria-pressed={weekFilter === "CURRENT"}
           >
             Aktuális hét
@@ -240,7 +278,7 @@ export default function DriverPage() {
           <button
             type="button"
             className={`btn ${weekFilter === "NEXT" ? "btn-primary" : "btn-outline-primary"}`}
-            onClick={() => setWeekFilter("NEXT")}
+            onClick={() => handleWeekChange("NEXT")}
             aria-pressed={weekFilter === "NEXT"}
           >
             Következő hét

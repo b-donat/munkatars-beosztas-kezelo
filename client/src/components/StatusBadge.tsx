@@ -3,6 +3,7 @@ import type { AppStatus } from "../types/status";
 interface StatusBadgeProps {
   status: AppStatus;
   fixedWidth?: boolean;
+  variant?: "default" | "driver";
 }
 
 const statusConfig: Record<
@@ -21,7 +22,7 @@ const statusConfig: Record<
   PLANNED: {
     label: "Tervezett",
     className:
-      "bs-success-subtle text-success-emphasis border border-success-subtle",
+      "bg-warning-subtle text-success-emphasis border border-warning-subtle",
     icon: "bi-calendar-event",
   },
 
@@ -69,13 +70,29 @@ const statusConfig: Record<
 export default function StatusBadge({
   status,
   fixedWidth = false,
+  variant = "default",
 }: StatusBadgeProps) {
   const conf = statusConfig[status];
+
+  const className = [
+    "badge",
+    "rounded-1",
+    "d-inline-flex",
+    "align-items-center",
+    "justify-content-center",
+    "text-nowrap",
+    "gap-2",
+    "px-2",
+    variant === "driver" ? "status-badge-driver" : "py-1",
+    fixedWidth ? "status-badge-fixed" : "",
+    conf.className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <span
-      className={`status-badge badge rounded-1 d-inline-flex align-items-center justify-content-center py-1 px-2 gap-1 ${conf.className} ${fixedWidth ? "status-badge-fixed" : ""}`}
-    >
-      <i className={`bi ${conf.icon}`} aria-hidden="true"></i>
+    <span className={className}>
+      <i className={`bi ${conf.icon}`}></i>
       {conf.label}
     </span>
   );

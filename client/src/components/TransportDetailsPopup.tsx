@@ -96,7 +96,7 @@ export default function TransportDetailsPopup({
           }
         }}
       >
-        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable transport-detials-dialog">
           <div className="modal-content border-0 shadow">
             <div className="modal-header">
               <div className="min-w-0">

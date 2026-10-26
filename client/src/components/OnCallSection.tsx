@@ -22,19 +22,19 @@ export default function OnCallSection({ onCallDay }: OnCallSectionProps) {
 
   return (
     <aside
-      className="d-flex align-items-center justify-content-between gap-3 rounded border border-secondary bg-secondary-subtle px-3 py-2"
+      className="d-flex align-items-center justify-content-between gap-3 rounded border border-secondary bg-white px-3 py-2 shadow-sm"
       aria-label={`${formattedDate}: ügyelet, ${formattedCallPeriod}`}
     >
-      <div className="d-flex align-items-center gap-2 min-w-0">
+      <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
         <i
           className="bi bi-telephone-forward fs-4 text-secondary flex-shrink-0"
           aria-hidden="true"
         />
 
         <div className="min-w-0">
-          <div className="fw-bold">Ügyelet</div>
-          <div className="small text-body-secondary text-capitalize">
-            {formattedDate}
+          <div className="d-flex flex-wrap align-items-baseline gap-2">
+            <span className="fw-bold">Ügyelet</span>
+            <span className="small text-body-secondary">{formattedDate}</span>
           </div>
         </div>
       </div>
