@@ -6,12 +6,16 @@ import TransportCard from "../components/TransportCard";
 import ConfirmPopup from "../components/ConfirmPopup";
 import SearchInput from "../components/SearchInput";
 import TransportDetailsPopup from "../components/TransportDetailsPopup";
+import OnCallSection from "../components/OnCallSection";
 
 import { initialTransports } from "../data/mockTransport";
 
 import type { Transport } from "../types/transport";
+import { initialOnCallDays } from "../data/mockOnCall";
 
 type WeekFilter = "CURRENT" | "NEXT";
+
+type StatusFilter = "ALL" | "PLANNED" | "COMPLETED" | "CANCELLED";
 
 function getStartDayOfWeek(date: Date): Date {
   const result = new Date(date);
@@ -44,6 +48,25 @@ function inSelectedWeek(weekFilter: WeekFilter, transport: Transport): boolean {
   return transpDate >= selectedWeekStart && transpDate < selectedWeekEnd;
 }
 
+function dateInSelectedWeek(
+  dateValue: string,
+  weekFilter: WeekFilter,
+): boolean {
+  const currentWeekStart = getStartDayOfWeek(new Date());
+  const selectedWeekStart = new Date(currentWeekStart);
+
+  if (weekFilter === "NEXT") {
+    selectedWeekStart.setDate(selectedWeekStart.getDate() + 7);
+  }
+
+  const selectedWeekEnd = new Date(selectedWeekStart);
+  selectedWeekEnd.setDate(selectedWeekEnd.getDate() + 7);
+
+  const date = new Date(`${dateValue}T00:00:00`);
+
+  return date >= selectedWeekStart && date < selectedWeekEnd;
+}
+
 export default function DriverPage() {
   const [transports, setTransports] = useState<Transport[]>(initialTransports);
 
@@ -58,13 +81,54 @@ export default function DriverPage() {
     null,
   );
 
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const onCallDays = initialOnCallDays;
+
   const detailsTransport =
     transports.find((transport) => transport.id === detailsTransportId) ?? null;
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
-  const visibleTransp = transports
+  const weekTransports = transports
     .filter((transport) => inSelectedWeek(weekFilter, transport))
+    .sort((first, second) => {
+      const firstDate = new Date(
+        first.garageDepartureTime ?? first.departureTime,
+      );
+
+      const secondDate = new Date(
+        second.garageDepartureTime ?? second.departureTime,
+      );
+
+      return firstDate.getTime() - secondDate.getTime();
+    });
+
+  const visibleOnCallDays = onCallDays
+    .filter((onCallDay) => dateInSelectedWeek(onCallDay.date, weekFilter))
+    .sort(
+      (first, second) =>
+        new Date(`${first.date}T00:00:00`).getTime() -
+        new Date(`${second.date}T00:00:00`).getTime(),
+    );
+
+  const activeWeekTransports = weekTransports.filter(
+    (transport) => transport.status !== "CANCELLED",
+  );
+
+  const completedTransportCount = activeWeekTransports.filter(
+    (transport) => transport.status === "COMPLETED",
+  ).length;
+
+  const totalTransportCount = activeWeekTransports.length;
+
+  const visibleTransp = weekTransports
+    .filter((transport) => {
+      if (statusFilter === "ALL") {
+        return true;
+      }
+
+      return transport.status === statusFilter;
+    })
     .filter((transport) => {
       if (normalizedSearch === "") {
         return true;
@@ -92,17 +156,6 @@ export default function DriverPage() {
       return searchValues.some((value) =>
         value?.toLocaleLowerCase("hu-HU").includes(normalizedSearch),
       );
-    })
-    .sort((first, second) => {
-      const firstDate = new Date(
-        first.garageDepartureTime ?? first.departureTime,
-      );
-
-      const secondDate = new Date(
-        second.garageDepartureTime ?? second.departureTime,
-      );
-
-      return firstDate.getTime() - secondDate.getTime();
     });
 
   function handleRequestComplete(id: number) {
@@ -154,13 +207,24 @@ export default function DriverPage() {
       <PageContainer>
         <div className="d-flex align-items-center justify-content-between">
           <h2 className="h5 mb-0">Fuvarjaim</h2>
-          <span className="text-body-secondary fw-bold">
-            {visibleTransp.length} fuvar
-          </span>
-        </div>
 
+          <div
+            className="d-flex align-items-baseline gap-2"
+            aria-label={`${completedTransportCount} teljesített fuvar, összesen ${totalTransportCount} teljesíthető fuvar`}
+          >
+            <strong className="fs-5 text-body">
+              {completedTransportCount}
+            </strong>
+
+            <span className="text-body-secondary">/</span>
+
+            <span className="fs-5 text-body-secondary">
+              {totalTransportCount}
+            </span>
+          </div>
+        </div>
         <div
-          className="btn-group w-100"
+          className="btn-group w-100 shadow-sm"
           role="group"
           aria-label="Megjelenített hét"
         >
@@ -182,19 +246,93 @@ export default function DriverPage() {
             Következő hét
           </button>
         </div>
+        <div className="row gx-3 gy-2">
+          <div className="col-12 col-md">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Keresés..."
+            />
+          </div>
 
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Útvonal, rendszám vagy megrendelő keresése..."
-        />
+          <div className="col-12 col-md-4 col-lg-3">
+            <div className="dropdown h-100">
+              <button
+                type="button"
+                className="btn dropdown-toggle dropdown-filter w-100 h-100 d-flex align-items-center justify-content-between filter-control shadow-sm"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+                aria-label="fuvarok szűrése státusz szerint"
+              >
+                {statusFilter === "ALL"
+                  ? "Minden státusz"
+                  : statusFilter === "PLANNED"
+                    ? "Tervezett"
+                    : statusFilter === "COMPLETED"
+                      ? "Teljesítve"
+                      : "Törölve"}
+              </button>
 
+              <ul className="dropdown-menu w-100">
+                <li>
+                  <button
+                    type="button"
+                    className={`dropdown-item ${statusFilter === "ALL" ? "active" : ""}`}
+                    onClick={() => setStatusFilter("ALL")}
+                  >
+                    Minden státusz
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`dropdown-item ${statusFilter === "PLANNED" ? "active" : ""}`}
+                    onClick={() => setStatusFilter("PLANNED")}
+                  >
+                    Tervezett
+                  </button>
+                </li>
+
+                <li>
+                  <button
+                    type="button"
+                    className={`dropdown-item ${statusFilter === "COMPLETED" ? "active" : ""}`}
+                    onClick={() => setStatusFilter("COMPLETED")}
+                  >
+                    Teljesítve
+                  </button>
+                </li>
+
+                <li>
+                  <button
+                    type="button"
+                    className={`dropdown-item ${statusFilter === "CANCELLED" ? "active" : ""}`}
+                    onClick={() => setStatusFilter("CANCELLED")}
+                  >
+                    Törölve
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Ügyeletek */}
+        {visibleOnCallDays.length > 0 && (
+          <div className="d-flex flex-column gap-2">
+            {visibleOnCallDays.map((callDay) => (
+              <OnCallSection key={callDay.id} onCallDay={callDay} />
+            ))}
+          </div>
+        )}
+
+        {/*Fuvarlista */}
         {visibleTransp.length > 0 ? (
           <div className="d-flex flex-column gap-3">
-            {visibleTransp.map((transport) => (
+            {visibleTransp.map((transp) => (
               <TransportCard
-                key={transport.id}
-                transport={transport}
+                key={transp.id}
+                transport={transp}
                 onComplete={handleRequestComplete}
                 onOpenDetails={setDetailsTransportId}
               />
@@ -203,11 +341,19 @@ export default function DriverPage() {
         ) : (
           <div className="text-center text-body-secondary py-5">
             <i
-              className="bi bi-search fs-2 d-block mb-2"
+              className={`bi ${normalizedSearch ? "bi-search" : statusFilter !== "ALL" ? "bi-funnel" : visibleOnCallDays.length > 0 ? "bi-bus-front" : "bi-calendar-x"} fs-2 d-block mb-2`}
               aria-hidden="true"
             ></i>
 
-            <p className="mb-0">Nincs a keresésnek megfelelő fuvar.</p>
+            <p className="mb-0">
+              {normalizedSearch
+                ? "Nincs találat."
+                : statusFilter !== "ALL"
+                  ? "Nincs ilyen státuszú fuvar."
+                  : visibleOnCallDays.length > 0
+                    ? "Nincs fuvar, csak ügyelet."
+                    : "Nincs beosztás erre a hétre."}
+            </p>
           </div>
         )}
       </PageContainer>

@@ -251,10 +251,45 @@ body {
   cursor: pointer;
 }
 
+.form-select {
+  accent-color: var(--etoGreen);
+}
+
+.form-select option {
+  color: var(--bs-body-color);
+  background-color: var(--etoWhite);
+}
+.form-select option:checked {
+  color: var(--etoWhite);
+  background-color: var(--etoGreen);
+}
+
 .dropdown-item.active,
 .dropdown-item:active {
   background-color: var(--etoGreen) !important;
   color: var(--etoWhite) !important;
+}
+
+.dropdown-filter {
+  color: var(--bs-body-color);
+  background-color: #ffffff;
+  border: var(--bs-border-wdth) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  text-align: left;
+}
+
+.dropdown-filter:hover {
+  color: var(--bs-body-color);
+  background-color: #ffffff;
+  border-color: var(--bs-border-color);
+}
+
+.dropdown-filter:focus,
+.dropdown-filter.show {
+  color: var(--bs-body-color);
+  background-color: #ffffff;
+  border-color: var(--etoGreen) !important;
+  box-shadow: 0 0 0 0.1rem rgba(var(--etoGreenRGB), 0.8);
 }
 
 .task-section-head {

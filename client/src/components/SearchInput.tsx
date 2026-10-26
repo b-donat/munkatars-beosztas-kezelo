@@ -10,15 +10,15 @@ export default function SearchInput({
   placeholder = "Keresés...",
 }: SearchInputProps) {
   return (
-    <div className="input-group shadow-small">
+    <div className="input-group search-group shadow-sm">
       <input
-        type="text"
+        type="search"
         className="form-control"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
       />
-      <span className=" input-group-text border-end-0 bg-white">
+      <span className=" input-group-text bg-white">
         <i className="bi bi-search" aria-hidden="true" />
       </span>
     </div>

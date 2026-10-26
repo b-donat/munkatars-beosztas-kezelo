@@ -68,6 +68,15 @@ export interface Transport {
   description: string | null;
 }
 
+export interface DriverOnCallDay {
+  id: number;
+  driverId: number;
+  date: string;
+  startTime?: string;
+  endTime?: string;
+  note?: string;
+}
+
 export function formatTransportAddress(address: TransportAddress): string {
   const baseAddress =
     `${address.country} ${address.postalCode} ${address.city}, ` +
