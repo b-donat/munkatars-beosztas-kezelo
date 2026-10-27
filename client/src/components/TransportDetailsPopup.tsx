@@ -1,11 +1,6 @@
 import { useEffect } from "react";
-import StatusBadge from "./StatusBadge";
 
-import {
-  formatTransportAddress,
-  vehicleTypeLabels,
-  type Transport,
-} from "../types/transport";
+import { formatTransportAddress, type Transport } from "../types/transport";
 
 interface TransportDetailsPopupProps {
   transport: Transport | null;
@@ -17,23 +12,9 @@ interface DetailItemProps {
   value: string;
 }
 
-interface InfoBoxProps {
-  label: string;
-  value: string;
-}
-
 function DetailItem({ label, value }: DetailItemProps) {
   return (
     <div className="border-bottom pb-2">
-      <div className="small text-body-secondary">{label}</div>
-      <div className="fw-semibold text-break">{value}</div>
-    </div>
-  );
-}
-
-function InfoBox({ label, value }: InfoBoxProps) {
-  return (
-    <div className="bg-body-tertiary rounded p-3 h-100">
       <div className="small text-body-secondary">{label}</div>
       <div className="fw-semibold text-break">{value}</div>
     </div>
@@ -111,25 +92,15 @@ export default function TransportDetailsPopup({
               </div>
               <button
                 type="button"
-                className="btn-close"
+                className="btn-close p-3"
                 onClick={onClose}
                 aria-label="Bezárás"
               />
             </div>
 
-            <div className="modal-body">
-              <div className="d-flex align-items-start justify-content-between gap-3 mb-4">
-                <div>
-                  <div className="small text-body-secondary">Megrendelő</div>
-
-                  <div className="fw-bold">{transport.customer.name}</div>
-                </div>
-
-                <StatusBadge status={transport.status} />
-              </div>
-
+            <div className="modal-body pb-4">
               <section className="mb-4">
-                <h3 className="h6 fw-bold mb-4">Útvonal</h3>
+                <h3 className="h6 fw-bold mb-4">Teljes útvonal</h3>
 
                 <div className="d-flex flex-column gap-3">
                   <DetailItem
@@ -154,62 +125,16 @@ export default function TransportDetailsPopup({
                   />
                 </div>
               </section>
-              <section className="mb-4">
-                <h3 className="h6 fw-bold mb-3">Időpontok</h3>
-
-                <div className="d-flex flex-column gap-3">
-                  {transport.garageDepartureTime && (
-                    <DetailItem
-                      label="Kiállási idő"
-                      value={formatDateTime(transport.garageDepartureTime)}
-                    />
-                  )}
+              {transport.expectedArrivalTime && (
+                <section className="mb-4">
+                  <h3 className="h6 fw-bold mb-3">Várható érkezés</h3>
 
                   <DetailItem
-                    label="Indulás"
-                    value={formatDateTime(transport.departureTime)}
+                    label="Várható érkezés"
+                    value={formatDateTime(transport.expectedArrivalTime)}
                   />
-
-                  {transport.expectedArrivalTime && (
-                    <DetailItem
-                      label="Várható érkezés"
-                      value={formatDateTime(transport.expectedArrivalTime)}
-                    />
-                  )}
-                </div>
-              </section>
-
-              <section className="mb-4">
-                <h3 className="h6 fw-bold mb-3">Jármű és utasok</h3>
-                <div className="row g-2">
-                  <div className="col-12 col-sm-6">
-                    <InfoBox
-                      label="Jármű"
-                      value={vehicleTypeLabels[transport.vehicle.vehicleType]}
-                    />
-                  </div>
-                  <div className="col-12 col-sm-6">
-                    <InfoBox
-                      label="Rendszám"
-                      value={transport.vehicle.licensePlate}
-                    />
-                  </div>
-
-                  <div className="col-12 col-sm-6">
-                    <InfoBox
-                      label="Utasok"
-                      value={`${transport.passengerCount} fő`}
-                    />
-                  </div>
-                  <div className="col-12 col-sm-6">
-                    <InfoBox
-                      label="Kapacitás"
-                      value={`${transport.vehicle.capacity} fő`}
-                    />
-                  </div>
-                </div>
-              </section>
-
+                </section>
+              )}
               <section className="mb-4">
                 <h3 className="h6 fw-bold mb-3">Kapcsolattartó</h3>
                 <div className="fw-semibold">{transport.contact.name}</div>
@@ -238,25 +163,6 @@ export default function TransportDetailsPopup({
                   )}
                 </div>
               </section>
-
-              {transport.description && (
-                <section>
-                  <h3 className="h6 fw-bold mb-2">Leírás</h3>
-                  <div className="bg-body-tertiary rounded p-3">
-                    {transport.description}
-                  </div>
-                </section>
-              )}
-            </div>
-
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-primary w-100"
-                onClick={onClose}
-              >
-                Bezárás
-              </button>
             </div>
           </div>
         </div>

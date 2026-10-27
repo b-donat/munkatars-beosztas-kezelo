@@ -179,6 +179,14 @@ body {
   --bs-btn-focus-shadow-rgb: var(--etoGold);
 }
 
+.btn-close:focus {
+  box-shadow: none;
+}
+.btn-close:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 0.1rem rgba(var(--etoGreenRGB), 0.2);
+}
+
 .otp-input {
   letter-spacing: 1.4rem;
   text-align: center;
@@ -347,11 +355,19 @@ body {
 }
 
 .transport-details-dialog {
+  width: auto;
   max-height: calc(100dvh-2rem);
+  margin: 1rem;
+}
+@media (min-width: 576px) {
+  .transport-details-dialog {
+    max-width: 650px;
+    margin: 2rem auto;
+  }
 }
 
 .transport-details-dialog .modal-content {
-  max-height: calc(100dvh-2rem);
+  max-height: calc(100dvh-4rem);
 }
 
 .status-badge-driver {
