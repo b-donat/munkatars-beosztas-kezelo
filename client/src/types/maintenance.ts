@@ -1,10 +1,13 @@
-export type MaintenanceStatus =
-  | "INCOMING"
-  | "ASSIGNED"
-  | "COMPLETED"
-  | "REWORK"
-  | "APPROVED"
-  | "CANCELLED";
+import type { MaintenanceStatus } from "./status";
+
+export const maintenanceStatusLabels: Record<MaintenanceStatus, string> = {
+  INCOMING: "Beérkezett",
+  ASSIGNED: "Kiosztva",
+  COMPLETED: "Teljesítve",
+  REWORK: "Javítandó",
+  APPROVED: "Elfogadva",
+  CANCELLED: "Törölve",
+};
 
 export interface MaintenanceLocation {
   id: number;
@@ -27,7 +30,7 @@ export interface MaintenanceTask {
 
   title: string;
   status: MaintenanceStatus;
-  priority: number;
+  priority: number | null;
 
   description: string;
   workNote: string | null;
