@@ -1,7 +1,6 @@
-import { useEffect } from "react";
-
 import { formatTransportAddress, type Transport } from "../types/transport";
 import { formatDateTime } from "../utils/dateFormat";
+import useModalBehavior from "../hooks/useModalBehavior";
 
 interface TransportDetailsPopupProps {
   transport: Transport | null;
@@ -26,24 +25,7 @@ export default function TransportDetailsPopup({
   transport,
   onClose,
 }: TransportDetailsPopupProps) {
-  useEffect(() => {
-    if (!transport) {
-      return;
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    document.body.classList.add("overflow-hidden");
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.classList.remove("overflow-hidden");
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [transport, onClose]);
+  useModalBehavior(transport !== null, onClose);
 
   if (!transport) {
     return null;

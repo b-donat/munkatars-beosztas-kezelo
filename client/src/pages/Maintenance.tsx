@@ -9,6 +9,8 @@ import { initialMaintenanceTasks } from "../data/mockMaintenance";
 import type { MaintenanceStatus } from "../types/status";
 import ConfirmPopup from "../components/ConfirmPopup";
 
+import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
+
 export default function MaintenancePage() {
   const [search, setSearch] = useState("");
   const [tasks, setTasks] = useState(initialMaintenanceTasks);
@@ -161,6 +163,11 @@ export default function MaintenancePage() {
         loading={false}
         onConfirm={handleCompleteTask}
         onClose={() => setCompleteTaskId(null)}
+      />
+
+      <MaintenanceDetailsPopup
+        onClose={() => setSelectedTaskId(null)}
+        task={selectedTask}
       />
     </div>
   );

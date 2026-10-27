@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import useModalBehavior from "../hooks/useModalBehavior";
+import { useCallback, useId } from "react";
 
 interface ConfirmPopupProps {
   open: boolean;
@@ -21,28 +22,17 @@ export default function ConfirmPopup({
   onConfirm,
   onClose,
 }: ConfirmPopupProps) {
-  useEffect(() => {
-    if (!open) {
-      return;
+  const titleId = useId();
+  const handleModalClose = useCallback(() => {
+    if (!loading) {
+      onClose();
     }
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && !loading) {
-        onClose();
-      }
-    }
-    document.body.classList.add("overflow-hidden");
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.classList.remove("overflow-hidden");
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, loading, onClose]);
-
+  }, [loading, onClose]);
+  useModalBehavior(open, handleModalClose);
   if (!open) {
     return null;
   }
+
   return (
     <>
       <div
@@ -50,23 +40,23 @@ export default function ConfirmPopup({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="completed-task-title"
+        aria-labelledby={titleId}
         onMouseDown={(e) => {
           if (!loading && e.target === e.currentTarget) {
-            onClose();
+            handleModalClose();
           }
         }}
       >
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content border-0 shadow">
             <div className="modal-header">
-              <h2 className="modal-title fs-5" id="completed-task-title">
+              <h2 className="modal-title fs-5" id={titleId}>
                 {title}
               </h2>
               <button
                 type="button"
                 className="btn-close"
-                onClick={onClose}
+                onClick={handleModalClose}
                 aria-label="Bezárás"
                 disabled={loading}
               ></button>
@@ -80,7 +70,7 @@ export default function ConfirmPopup({
               <button
                 type="button"
                 className="btn btn-outline-secondary"
-                onClick={onClose}
+                onClick={handleModalClose}
                 disabled={loading}
               >
                 {cancText}
@@ -91,6 +81,7 @@ export default function ConfirmPopup({
                 className="btn btn-primary d-inline-flex align-items-center gap-2"
                 onClick={onConfirm}
                 disabled={loading}
+                aria-busy={loading}
               >
                 {loading && (
                   <span
