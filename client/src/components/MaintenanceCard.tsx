@@ -4,12 +4,12 @@ import StatusBadge from "./StatusBadge";
 
 interface MaintenanceCardProps {
   task: MaintenanceTask;
-  onOpendetails: (id: number) => void;
+  onOpenDetails: (id: number) => void;
   onComplete: (id: number) => void;
 }
 
 function formatDateTime(value: string): string {
-  return new Date(value).toLocaleDateString("hu-HU", {
+  return new Date(value).toLocaleString("hu-HU", {
     month: "long",
     day: "numeric",
     hour: "2-digit",
@@ -49,9 +49,9 @@ export default function MaintenanceCard({
           <StatusBadge status={task.status} />
         </div>
 
-        <div className="d-fley flex-wrap gap-2 mb-3">
+        <div className="d-flex flex-wrap gap-2 mb-3">
           <span className="badge bg-body-secondary text-body-emphasis">
-            <i className="bi bi-flag-me-1" aria-hidden="true"></i>
+            <i className="bi bi-flag me-1" aria-hidden="true"></i>
             Prioritás: {task.priority ?? "-"}
           </span>
 
@@ -63,7 +63,7 @@ export default function MaintenanceCard({
           )}
         </div>
         <div className="mb-3">
-          <div className="small-text-body-secondary">Helyszín</div>
+          <div className="small text-body-secondary">Helyszín</div>
           <div className="fw-semibold text-break">{locationName}</div>
         </div>
 
@@ -72,7 +72,7 @@ export default function MaintenanceCard({
           <div className="fw-semibold text-break">{maintenanceWorkerName}</div>
         </div>
 
-        <p className="small text-bofy-secondary text-break mb-3">
+        <p className="small text-body-secondary text-break mb-3">
           {task.description}
         </p>
 
@@ -101,9 +101,6 @@ export default function MaintenanceCard({
               </button>
             </div>
           )}
-        </div>
-        <div className="fw-semibold">
-          {task.location.area.name} - {task.location.name}
         </div>
       </div>
     </article>
