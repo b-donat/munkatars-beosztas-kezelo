@@ -1,17 +1,12 @@
 import type { DriverOnCallDay } from "../types/transport";
+import { formatWeekdayDate } from "../utils/dateFormat";
 
 interface OnCallSectionProps {
   onCallDay: DriverOnCallDay;
 }
 
 export default function OnCallSection({ onCallDay }: OnCallSectionProps) {
-  const formattedDate = new Date(
-    `${onCallDay.date}T00:00:00`,
-  ).toLocaleDateString("hu-HU", {
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-  });
+  const formattedDate = formatWeekdayDate(`${onCallDay.date}T00:00:00`);
 
   const formattedCallPeriod =
     onCallDay.startTime && onCallDay.endTime

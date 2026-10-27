@@ -1,8 +1,13 @@
 import { useState } from "react";
+
 import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
+import MaintenanceCard from "../components/MaintenanceCard";
+import SearchInput from "../components/SearchInput";
+
 import { initialMaintenanceTasks } from "../data/mockMaintenance";
 import type { MaintenanceStatus } from "../types/status";
+import ConfirmPopup from "../components/ConfirmPopup";
 
 export default function MaintenancePage() {
   const [search, setSearch] = useState("");
@@ -11,11 +16,15 @@ export default function MaintenancePage() {
   const [statusFilter, setStatusFilter] = useState<MaintenanceStatus | "ALL">(
     "ALL",
   );
-  const [selectableTaskIds, setSelectedTaskIds] = useState<number | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
 
-  const selectedTasks = tasks.find((t) => t.id === selectableTaskIds) ?? null;
+  const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
+
+  const [completeTaskId, setCompleteTaskId] = useState<number | null>(null);
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+
+  const taskToComplete = tasks.find((t) => t.id === completeTaskId) ?? null;
 
   const visibleTasks = tasks
     .filter((t) => {
@@ -57,12 +66,102 @@ export default function MaintenancePage() {
       );
     });
 
+  function handleCompleteTask() {
+    if (completeTaskId === null) {
+      return;
+    }
+    setTasks((currentTasks) =>
+      currentTasks.map((t) =>
+        t.id === completeTaskId
+          ? { ...t, status: "COMPLETED", completedAt: new Date().toISOString() }
+          : t,
+      ),
+    );
+
+    setCompleteTaskId(null);
+  }
+
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Karbantartói felület" />
       <PageContainer>
-        <div></div>
+        <div className="d-flex align-items-center justify-content-between">
+          <h2 className="h5 mb-0">Karbantartási feladatok</h2>
+
+          <span className="text-body-secondary fw-semibold">
+            {visibleTasks.length} feladat
+          </span>
+        </div>
+        <div className="row gx-3 gy-2">
+          <div className="col-12 col-md">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Keresés..."
+            />
+          </div>
+          <div className="col-12 col-md-4 col-lg-3">
+            <select
+              className="form-select h-100 shadow-sm"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(event.target.value as MaintenanceStatus | "ALL")
+              }
+              aria-label="Feladatok szűrése státusz alapján"
+            >
+              <option value="ALL">Minden státusz</option>
+              <option value="INCOMING">Beérkezett</option>
+              <option value="ASSIGNED">Kiosztva</option>
+              <option value="COMPLETED">Teljesítve</option>
+              <option value="REWORK">Javítandó</option>
+              <option value="APPROVED">Elfogadva</option>
+              <option value="CANCELLED">Törölve</option>
+            </select>
+          </div>
+        </div>
+        {visibleTasks.length > 0 ? (
+          <div className="d-flex flex-column gap-3">
+            {visibleTasks.map((t) => (
+              <MaintenanceCard
+                key={t.id}
+                task={t}
+                onOpenDetails={setSelectedTaskId}
+                onComplete={setCompleteTaskId}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center text-body-secondary py-5">
+            <i
+              className={`bi ${normalizedSearch ? "bi-search" : statusFilter !== "ALL" ? "bi-funnel" : "bi-tools"} fs-2 d-block mb-2`}
+              aria-hidden="true"
+            ></i>
+
+            <p className="mb-0">
+              {normalizedSearch
+                ? "Nincs találat"
+                : statusFilter !== "ALL"
+                  ? "Nincs ilyen státuszú feladat"
+                  : "Nincs karbantartási feladat"}
+            </p>
+          </div>
+        )}
       </PageContainer>
+
+      <ConfirmPopup
+        open={taskToComplete !== null}
+        title="Feladat készre jelentése"
+        message={
+          taskToComplete
+            ? `Biztosan készre jelented a(z) #${taskToComplete.id} számú feladatot?`
+            : ""
+        }
+        confText="Igen, kész"
+        cancText="Mégse"
+        loading={false}
+        onConfirm={handleCompleteTask}
+        onClose={() => setCompleteTaskId(null)}
+      />
     </div>
   );
 }

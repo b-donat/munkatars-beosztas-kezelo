@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { formatTransportAddress, type Transport } from "../types/transport";
+import { formatDateTime } from "../utils/dateFormat";
 
 interface TransportDetailsPopupProps {
   transport: Transport | null;
@@ -19,17 +20,6 @@ function DetailItem({ label, value }: DetailItemProps) {
       <div className="fw-semibold text-break">{value}</div>
     </div>
   );
-}
-
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString("hu-HU", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export default function TransportDetailsPopup({

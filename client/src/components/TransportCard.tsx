@@ -2,6 +2,7 @@ import { useState } from "react";
 import StatusBadge from "./StatusBadge";
 
 import { vehicleTypeLabels, type Transport } from "../types/transport";
+import { formatTime, formatWeekdayDate } from "../utils/dateFormat";
 
 interface TransportCardProps {
   transport: Transport;
@@ -37,21 +38,9 @@ export default function TransportCard({
   /* A kiállási idő jelenjen meg először, ha van */
   const primaryDate = garageDepartureDate ?? departureDate;
 
-  const formattedDate = primaryDate.toLocaleDateString("hu-HU", {
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-  });
-
-  const formattedPrimaryTime = primaryDate.toLocaleTimeString("hu-HU", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-  const formattedDepartureTime = departureDate.toLocaleTimeString("hu-HU", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const formattedDate = formatWeekdayDate(primaryDate);
+  const formattedPrimaryTime = formatTime(primaryDate);
+  const formattedDepartureTime = formatTime(departureDate);
 
   const primaryTimeLabel = garageDepartureDate ? "Kiállási idő" : "Indulás";
 
@@ -101,7 +90,7 @@ export default function TransportCard({
 
             <button
               type="button"
-              className="btn bg-outline-primary d-inline-flex align-items-center justify-content-center p-0 transport-details-button"
+              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 transport-details-button"
               onClick={() => onOpenDetails(transport.id)}
               aria-label={`A(z) #${transport.id} fuvar részleteinek megnyitása`}
               aria-haspopup="dialog"

@@ -1,20 +1,12 @@
 import type { MaintenanceTask } from "../types/maintenance";
 
 import StatusBadge from "./StatusBadge";
+import { formatDateTime } from "../utils/dateFormat";
 
 interface MaintenanceCardProps {
   task: MaintenanceTask;
   onOpenDetails: (id: number) => void;
   onComplete: (id: number) => void;
-}
-
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString("hu-HU", {
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export default function MaintenanceCard({
