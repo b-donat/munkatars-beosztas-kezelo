@@ -5,6 +5,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import VerifyOtpPage from "./pages/VerifyOtpPage";
 import CleanerPage from "./pages/CleanerPage";
 import DriverPage from "./pages/DriverPage";
+import MaintenancePage from "./pages/Maintenance";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
       <Route path="/verify-otp" element={<VerifyOtpPage />} />
       <Route path="/cleaner" element={<CleanerPage />} />
       <Route path="/driver" element={<DriverPage />} />
+      <Route path="/maintenance" element={<MaintenancePage />} />
     </Routes>
   );
 }
