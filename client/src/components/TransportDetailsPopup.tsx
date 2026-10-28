@@ -1,11 +1,24 @@
-import { type Transport } from "../types/transport";
+import { formatTransportAddress, type Transport } from "../types/transport";
 import { formatDateTime } from "../utils/dateFormat";
 import useModalBehavior from "../hooks/useModalBehavior";
-import { AddressItem } from "./AddressItem";
 
 interface TransportDetailsPopupProps {
   transport: Transport | null;
   onClose: () => void;
+}
+
+interface DetailItemProps {
+  label: string;
+  value: string;
+}
+
+function DetailItem({ label, value }: DetailItemProps) {
+  return (
+    <div className="border-bottom pb-2">
+      <div className="small text-body-secondary">{label}</div>
+      <div className="fw-semibold text-break">{value}</div>
+    </div>
+  );
 }
 
 export default function TransportDetailsPopup({
@@ -36,7 +49,7 @@ export default function TransportDetailsPopup({
           }
         }}
       >
-        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable transport-details-dialog">
           <div className="modal-content border-0 shadow">
             <div className="modal-header">
               <div className="min-w-0">
@@ -57,25 +70,29 @@ export default function TransportDetailsPopup({
 
             <div className="modal-body pb-3">
               <section className="mb-4">
-                <AddressItem
-                  label="Indulási hely"
-                  address={transport.departureAddress}
-                />
-
-                {sortedStops.map((stop) => (
-                  <AddressItem
-                    key={stop.id}
-                    label={`${stop.stopNumber}. köztes megálló`}
-                    address={stop.address}
+                <div className="d-flex flex-column gap-2">
+                  <DetailItem
+                    label="Indulási hely"
+                    value={`${transport.departureAddress.name}, ${formatTransportAddress(
+                      transport.departureAddress,
+                    )}`}
                   />
-                ))}
 
-                <AddressItem
-                  label="Érkezési hely"
-                  address={transport.arrivalAddress}
-                />
+                  {sortedStops.map((stop) => (
+                    <DetailItem
+                      key={stop.id}
+                      label={`${stop.stopNumber}. köztes megálló`}
+                      value={`${stop.address.name}, ${formatTransportAddress(stop.address)}`}
+                    />
+                  ))}
+                  <DetailItem
+                    label="Érkezési hely"
+                    value={`${transport.arrivalAddress.name}, ${formatTransportAddress(
+                      transport.arrivalAddress,
+                    )}`}
+                  />
+                </div>
               </section>
-
               <div className="row g-3">
                 <div className="col-12 col-md-5">
                   {transport.expectedArrivalTime && (
