@@ -142,16 +142,6 @@ export default function DriverPage() {
         new Date(`${second.date}T00:00:00`).getTime(),
     );
 
-  const activeWeekTransports = weekTransports.filter(
-    (transport) => transport.status !== "CANCELLED",
-  );
-
-  const completedTransportCount = activeWeekTransports.filter(
-    (transport) => transport.status === "COMPLETED",
-  ).length;
-
-  const totalTransportCount = activeWeekTransports.length;
-
   const visibleTransp = weekTransports
     .filter((transport) => {
       if (statusFilter === "ALL") {
@@ -243,24 +233,6 @@ export default function DriverPage() {
       <Header pageTitle="Sofőr felület"></Header>
 
       <PageContainer>
-        <div className="d-flex align-items-center justify-content-between">
-          <h2 className="h5 mb-0">Fuvarjaim</h2>
-
-          <div
-            className="d-flex align-items-baseline gap-2"
-            aria-label={`${completedTransportCount} teljesített fuvar, összesen ${totalTransportCount} teljesíthető fuvar`}
-          >
-            <strong className="fs-5 text-body">
-              {completedTransportCount}
-            </strong>
-
-            <span className="text-body-secondary">/</span>
-
-            <span className="fs-5 text-body-secondary">
-              {totalTransportCount}
-            </span>
-          </div>
-        </div>
         <div
           className="btn-group w-100 shadow-sm"
           role="group"
@@ -268,7 +240,7 @@ export default function DriverPage() {
         >
           <button
             type="button"
-            className={`btn ${weekFilter === "CURRENT" ? "btn-primary" : "btn-outline-primary"}`}
+            className={`btn w-50 ${weekFilter === "CURRENT" ? "btn-primary" : "btn-outline-primary"}`}
             onClick={() => handleWeekChange("CURRENT")}
             aria-pressed={weekFilter === "CURRENT"}
           >
@@ -277,7 +249,7 @@ export default function DriverPage() {
 
           <button
             type="button"
-            className={`btn ${weekFilter === "NEXT" ? "btn-primary" : "btn-outline-primary"}`}
+            className={`btn w-50 ${weekFilter === "NEXT" ? "btn-primary" : "btn-outline-primary"}`}
             onClick={() => handleWeekChange("NEXT")}
             aria-pressed={weekFilter === "NEXT"}
           >

@@ -3,7 +3,7 @@ import type { AppStatus } from "../types/status";
 interface StatusBadgeProps {
   status: AppStatus;
   fixedWidth?: boolean;
-  variant?: "default" | "driver";
+  variant?: "default" | "driver" | "maintenance";
 }
 
 const statusConfig: Record<
@@ -21,7 +21,8 @@ const statusConfig: Record<
   },
   PLANNED: {
     label: "Tervezett",
-    className: "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+    className:
+      "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
     icon: "bi-calendar-event",
   },
 
@@ -82,7 +83,13 @@ export default function StatusBadge({
     "text-nowrap",
     "gap-1",
     "px-2",
-    variant === "driver" ? "status-badge-driver" : "py-1",
+    variant === "maintenance" ? "gap-1" : "gap-2",
+    "px-2",
+    variant === "driver"
+      ? "status-badge-driver"
+      : variant === "maintenance"
+        ? "status-badge-maintenance"
+        : "py-1",
     fixedWidth ? "status-badge-fixed" : "",
     conf.className,
   ]

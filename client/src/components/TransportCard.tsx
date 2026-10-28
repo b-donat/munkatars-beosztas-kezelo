@@ -1,5 +1,4 @@
 import { useState } from "react";
-import StatusBadge from "./StatusBadge";
 
 import { vehicleTypeLabels, type Transport } from "../types/transport";
 import { formatTime, formatWeekdayDate } from "../utils/dateFormat";
@@ -55,7 +54,13 @@ export default function TransportCard({
 
   return (
     <article
-      className={`card transport-card shadow-sm overflow-hidden h-100 border-top`}
+      className={`card transport-card shadow-sm overflow-hidden h-100  ${
+        transport.status === "COMPLETED"
+          ? "border-success"
+          : transport.status === "CANCELLED"
+            ? "border-danger"
+            : ""
+      }`}
     >
       <div className="card-body p-3 d-flex flex-column">
         {/* Státusz, időpontok */}
@@ -86,7 +91,24 @@ export default function TransportCard({
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
-            <StatusBadge status={transport.status} variant="driver" />
+            {transport.status === "COMPLETED" && (
+              <span
+                className="d-inline-flex align-items-center justify-content-center text-success-emphasis transport-status-icon"
+                aria-label="Teljesítve"
+                title="Teljesítve"
+              >
+                <i className="bi bi-check-lg fs-4" aria-label-hidden="true"></i>
+              </span>
+            )}
+            {transport.status === "CANCELLED" && (
+              <span
+                className="d-inline-flex align-items-center justify-content-center text-danger-emphasis transport-status-icon"
+                aria-label="Törlöve"
+                title="Törölve"
+              >
+                <i className="bi bi-x-lg fs-4" aria-hidden="true"></i>
+              </span>
+            )}
 
             <button
               type="button"
@@ -102,52 +124,48 @@ export default function TransportCard({
         </div>
         {/* Fő infó*/}
 
-        {/* Útvonal: Bal oldal*/}
-        <div className="col-12">
-          <div className="route-summary d-flex flex-column gap-2">
+        <div className="route-summary d-flex flex-column gap-2 mb-2">
+          <RoutePoint
+            name={transport.departureAddress.name}
+            city={transport.departureAddress.city}
+            variant="start"
+          />
+
+          {visibleStops.map((stop) => (
             <RoutePoint
-              name={transport.departureAddress.name}
-              city={transport.departureAddress.city}
-              variant="start"
+              key={stop.id}
+              name={stop.address.name}
+              city={stop.address.city}
+              variant="middle"
             />
+          ))}
 
-            {visibleStops.map((stop) => (
-              <RoutePoint
-                key={stop.id}
-                name={stop.address.name}
-                city={stop.address.city}
-                variant="middle"
-              />
-            ))}
+          {remainingStopCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-link text-primary text-decoration-none text-start p-0 ms-4"
+              onClick={() => setEveryStopVisible((current) => !current)}
+              aria-expanded={everyStopVisible}
+              aria-controls={`transport-stops-${transport.id}`}
+            >
+              <i
+                className={`bi ${everyStopVisible ? "bi-chevron-up" : "bi-three-dots"} me-2`}
+                aria-hidden="true"
+              ></i>
+              {everyStopVisible
+                ? "Megállók elrejtése"
+                : `+${remainingStopCount} további megálló`}
+            </button>
+          )}
 
-            {remainingStopCount > 0 && (
-              <button
-                type="button"
-                className="btn btn-link text-primary text-decoration-none text-start p-0 ms-4"
-                onClick={() => setEveryStopVisible((current) => !current)}
-                aria-expanded={everyStopVisible}
-                aria-controls={`transport-stops-${transport.id}`}
-              >
-                <i
-                  className={`bi ${everyStopVisible ? "bi-chevron-up" : "bi-three-dots"} me-2`}
-                  aria-hidden="true"
-                ></i>
-                {everyStopVisible
-                  ? "Megállók elrejtése"
-                  : `+${remainingStopCount} további megálló`}
-              </button>
-            )}
-
-            <RoutePoint
-              name={transport.arrivalAddress.name}
-              city={transport.arrivalAddress.city}
-              variant="end"
-            />
-          </div>
+          <RoutePoint
+            name={transport.arrivalAddress.name}
+            city={transport.arrivalAddress.city}
+            variant="end"
+          />
         </div>
 
-        {/* Útvonal: Jobb oldal  */}
-        <div className="col-12 border-top pt-3">
+        <div className="border-top pt-2">
           <div className="d-flex flex-column">
             {/* Útvonal: kiemelt adatok  */}
             <div className="d-flex flex-wrap gap-1 mb-2">
@@ -164,7 +182,7 @@ export default function TransportCard({
                 {vehicleTypeLabels[transport.vehicle.vehicleType]}
               </span>
 
-              <span className="badge bg-body-secondary text-body-emphasis">
+              <span className="badge bg-body-secondary text-body-emphasis fw-normal">
                 <i className="bi bi-people me-1" aria-hidden="true"></i>
                 <span className="fw-bold">{transport.passengerCount}</span>
                 {" / "}
@@ -191,24 +209,22 @@ export default function TransportCard({
                 </div>
               </div>
             </div>
-            <div className="row g-2 align-items-start">
-              {transport.description && (
-                <div className="d-flex align-items-start p-1 mb-2 gap-2">
-                  <i
-                    className="bi bi-info-circle-fill text-primary fley-shrink-0 mt-1"
-                    aria-hidden="true"
-                  ></i>
-                  <div className="min-w-0">
-                    <div className="small fw-bold text-body-secondary">
-                      Megjegyzés
-                    </div>
-                    <div className="small text-break">
-                      {transport.description}
-                    </div>
+            {transport.description && (
+              <div className="d-flex align-items-start p-1 mb-2 gap-2">
+                <i
+                  className="bi bi-info-circle-fill text-primary flex-shrink-0 mt-1"
+                  aria-hidden="true"
+                ></i>
+                <div className="min-w-0">
+                  <div className="small fw-bold text-body-secondary">
+                    Megjegyzés
+                  </div>
+                  <div className="small text-break">
+                    {transport.description}
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 

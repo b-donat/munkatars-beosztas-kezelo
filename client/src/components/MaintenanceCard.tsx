@@ -16,6 +16,13 @@ export default function MaintenanceCard({
 }: MaintenanceCardProps) {
   const canComplete = task.status === "ASSIGNED" || task.status === "REWORK";
 
+  const priorityClass =
+    task.priority !== null && task.priority >= 6
+      ? "bg-danger-subtle text-danger-emphasis"
+      : task.priority !== null && task.priority >= 4
+        ? "bg-warning-subtle text-warning-emphasis"
+        : "bg-body-secondary text-body-emphasis";
+
   const locationName = [
     task.location.area.name,
     task.location.name,
@@ -34,23 +41,28 @@ export default function MaintenanceCard({
             <h2 className="h5 fw-bold text-break mb-0">{task.title}</h2>
           </div>
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
-            <StatusBadge status={task.status} />
+            {task.status === "REWORK" && (
+              <StatusBadge status={task.status} variant="maintenance" />
+            )}
 
             <button
               type="button"
-              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 details-icon-button"
+              className="btn btn-light border d-inline-flex align-items-center justify-content-center p-0 details-icon-button"
               onClick={() => onOpenDetails(task.id)}
               aria-label={`A(z) #${task.id} karbantartási feladat részleteinek megnyitása`}
               aria-haspopup="dialog"
               title="Részletek"
             >
-              <i className="bi bi-info-circle fs-5" aria-hidden="true"></i>
+              <i
+                className="bi bi-info-circle fs-5 text-primary"
+                aria-hidden="true"
+              ></i>
             </button>
           </div>
         </div>
 
         <div className="d-flex flex-wrap gap-2 mb-2">
-          <span className="badge bg-body-secondary text-body-emphasis">
+          <span className={`badge ${priorityClass}`}>
             <i className="bi bi-flag me-1" aria-hidden="true"></i>
             Prioritás: {task.priority ?? "-"}
           </span>
@@ -62,7 +74,7 @@ export default function MaintenanceCard({
             </span>
           )}
         </div>
-        <div className="rmb-2">
+        <div className="mb-2">
           <div className="small text-body-secondary">Helyszín</div>
           <div className="fw-semibold text-break">{locationName}</div>
         </div>

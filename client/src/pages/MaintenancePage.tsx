@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
@@ -13,6 +13,8 @@ import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
 
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
 
+const TASKS_PER_PAGE = 12;
+
 export default function MaintenancePage() {
   const [search, setSearch] = useState("");
   const [tasks, setTasks] = useState(initialMaintenanceTasks);
@@ -25,6 +27,8 @@ export default function MaintenancePage() {
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
 
   const [completeTaskId, setCompleteTaskId] = useState<number | null>(null);
+
+  const [visibleTaskCount, setVisibleTaskCount] = useState(TASKS_PER_PAGE);
 
   //Ideiglenes
   const currentWorkerId = 18;
@@ -58,8 +62,6 @@ export default function MaintenancePage() {
         t.location.name,
         t.location.roomNumber,
         t.location.area.name,
-        t.maintenanceWorker?.firstName,
-        t.maintenanceWorker?.lastName,
       ];
 
       return values.some((value) =>
@@ -67,16 +69,23 @@ export default function MaintenancePage() {
       );
     })
     .sort((first, second) => {
-      const priortyDiff = (second.priority ?? 0) - (first.priority ?? 0);
+      const priorityDiff = (second.priority ?? 0) - (first.priority ?? 0);
 
-      if (priortyDiff !== 0) {
-        return priortyDiff;
+      if (priorityDiff !== 0) {
+        return priorityDiff;
       }
       return (
         new Date(first.createdAt).getTime() -
         new Date(second.createdAt).getTime()
       );
     });
+  useEffect(() => {
+    setVisibleTaskCount(TASKS_PER_PAGE);
+  }, [normalizedSearch, statusFilter]);
+
+  const displayTasks = visibleTasks.slice(0, visibleTaskCount);
+
+  const moreTaskExists = visibleTaskCount < visibleTasks.length;
 
   function handleCompleteTask() {
     if (completeTaskId === null) {
@@ -123,17 +132,31 @@ export default function MaintenancePage() {
           </div>
         </div>
         {visibleTasks.length > 0 ? (
-          <div className="row g-3 align-items-stretch">
-            {visibleTasks.map((t) => (
-              <div className="col-12 col-xl-6 d-flex" key={t.id}>
-                <MaintenanceCard
-                  task={t}
-                  onOpenDetails={setSelectedTaskId}
-                  onComplete={setCompleteTaskId}
-                />
+          <>
+            <div className="row g-3 align-items-stretch">
+              {displayTasks.map((t) => (
+                <div className="col-12 col-xl-6 d-flex" key={t.id}>
+                  <MaintenanceCard
+                    task={t}
+                    onOpenDetails={setSelectedTaskId}
+                    onComplete={setCompleteTaskId}
+                  />
+                </div>
+              ))}
+            </div>
+            {moreTaskExists && (
+              <div className="d-flex justify-content-center mt-4">
+                <button
+                  type="button"
+                  className="btn btn-outline-primary px-4"
+                  onClick={() => setVisibleTaskCount((c) => c + TASKS_PER_PAGE)}
+                >
+                  <i className="bi bi-chevron-down me-2" aria-hidden="true"></i>
+                  További feladatok
+                </button>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         ) : (
           <div className="text-center text-body-secondary py-5">
             <i

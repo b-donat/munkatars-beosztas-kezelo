@@ -348,7 +348,8 @@ body {
   height: 0.8rem;
 }
 
-.details-icon-button {
+.details-icon-button,
+.transport-status-icon {
   width: 2rem;
   height: 2rem;
   flex: 0 0 2rem;
@@ -371,6 +372,16 @@ body {
 }
 
 .status-badge-driver {
-  height: 2rem;
+  height: 2.5rem;
   flex-shrink: 0;
+}
+
+/* Karbantartó */
+.status-badge-maintenance,
+.details-icon-button {
+  height: 2.5rem;
+}
+.details-icon-button {
+  width: 2.5rem;
+  flex: 0 0 2.5rem;
 }
