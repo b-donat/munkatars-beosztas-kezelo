@@ -1,24 +1,11 @@
-import { formatTransportAddress, type Transport } from "../types/transport";
+import { type Transport } from "../types/transport";
 import { formatDateTime } from "../utils/dateFormat";
 import useModalBehavior from "../hooks/useModalBehavior";
+import { AddressItem } from "./AddressItem";
 
 interface TransportDetailsPopupProps {
   transport: Transport | null;
   onClose: () => void;
-}
-
-interface DetailItemProps {
-  label: string;
-  value: string;
-}
-
-function DetailItem({ label, value }: DetailItemProps) {
-  return (
-    <div className="border-bottom pb-2">
-      <div className="small text-body-secondary">{label}</div>
-      <div className="fw-semibold text-break">{value}</div>
-    </div>
-  );
 }
 
 export default function TransportDetailsPopup({
@@ -49,7 +36,7 @@ export default function TransportDetailsPopup({
           }
         }}
       >
-        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable transport-detials-dialog">
+        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
           <div className="modal-content border-0 shadow">
             <div className="modal-header">
               <div className="min-w-0">
@@ -57,10 +44,8 @@ export default function TransportDetailsPopup({
                   id={`transport-details-title-${transport.id}`}
                   className="modal-title fs-5"
                 >
-                  Fuvar részletei
+                  #{transport.id} - Fuvar részletei
                 </h2>
-
-                <div className="small text-body-secondary">#{transport.id}</div>
               </div>
               <button
                 type="button"
@@ -70,71 +55,74 @@ export default function TransportDetailsPopup({
               />
             </div>
 
-            <div className="modal-body pb-4">
+            <div className="modal-body pb-3">
               <section className="mb-4">
-                <h3 className="h6 fw-bold mb-4">Teljes útvonal</h3>
+                <AddressItem
+                  label="Indulási hely"
+                  address={transport.departureAddress}
+                />
 
-                <div className="d-flex flex-column gap-3">
-                  <DetailItem
-                    label="Indulási hely"
-                    value={`${transport.departureAddress.name}, ${formatTransportAddress(
-                      transport.departureAddress,
-                    )}`}
+                {sortedStops.map((stop) => (
+                  <AddressItem
+                    key={stop.id}
+                    label={`${stop.stopNumber}. köztes megálló`}
+                    address={stop.address}
                   />
+                ))}
 
-                  {sortedStops.map((stop) => (
-                    <DetailItem
-                      key={stop.id}
-                      label={`${stop.stopNumber}. köztes megálló`}
-                      value={`${stop.address.name}, ${formatTransportAddress(stop.address)}`}
-                    />
-                  ))}
-                  <DetailItem
-                    label="Érkezési hely"
-                    value={`${transport.arrivalAddress.name}, ${formatTransportAddress(
-                      transport.arrivalAddress,
-                    )}`}
-                  />
-                </div>
+                <AddressItem
+                  label="Érkezési hely"
+                  address={transport.arrivalAddress}
+                />
               </section>
-              {transport.expectedArrivalTime && (
-                <section className="mb-4">
-                  <h3 className="h6 fw-bold mb-3">Várható érkezés</h3>
 
-                  <DetailItem
-                    label="Várható érkezés"
-                    value={formatDateTime(transport.expectedArrivalTime)}
-                  />
-                </section>
-              )}
-              <section className="mb-4">
-                <h3 className="h6 fw-bold mb-3">Kapcsolattartó</h3>
-                <div className="fw-semibold">{transport.contact.name}</div>
+              <div className="row g-3">
+                <div className="col-12 col-md-5">
+                  {transport.expectedArrivalTime && (
+                    <section className="mb-2">
+                      <h3 className="h6 fw-bold mb-2">Várható érkezés</h3>
 
-                <div className="d-flex flex-wrap gap-2 mt-2">
-                  {transport.contact.phone && (
-                    <a
-                      href={`tel:${transport.contact.phone.replace(/\s/g, "")}`}
-                      className="btn btn-outline-primary btn-sm"
-                      aria-label={`${transport.contact.name} hívása: ${transport.contact.phone}`}
-                    >
-                      <i className="bi bi-telephone me-2" aria-hidden="true" />
-                      {transport.contact.phone}
-                    </a>
-                  )}
-
-                  {transport.contact.email && (
-                    <a
-                      href={`mailto:${transport.contact.email}`}
-                      className="btn btn-outline-primary btn-sm"
-                      aria-label={`${transport.contact.name} e-mail írása: ${transport.contact.email}`}
-                    >
-                      <i className="bi bi-envelope me-2" aria-hidden="true"></i>
-                      Email
-                    </a>
+                      <div className="fw-semibold">
+                        {formatDateTime(transport.expectedArrivalTime)}
+                      </div>
+                    </section>
                   )}
                 </div>
-              </section>
+
+                <div className="col-12 col-md-7">
+                  <h3 className="h6 fw-bold mb-2">Kapcsolattartó</h3>
+                  <div className="fw-semibold">{transport.contact.name}</div>
+                  <div className="d-flex flex-wrap gap-2 mt-2">
+                    {transport.contact.phone && (
+                      <a
+                        href={`tel:${transport.contact.phone.replace(/\s/g, "")}`}
+                        className="btn btn-outline-primary btn-sm"
+                        aria-label={`${transport.contact.name} hívása: ${transport.contact.phone}`}
+                      >
+                        <i
+                          className="bi bi-telephone me-2"
+                          aria-hidden="true"
+                        />
+                        {transport.contact.phone}
+                      </a>
+                    )}
+
+                    {transport.contact.email && (
+                      <a
+                        href={`mailto:${transport.contact.email}`}
+                        className="btn btn-outline-primary btn-sm"
+                        aria-label={`${transport.contact.name} e-mail írása: ${transport.contact.email}`}
+                      >
+                        <i
+                          className="bi bi-envelope me-2"
+                          aria-hidden="true"
+                        ></i>
+                        Email
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

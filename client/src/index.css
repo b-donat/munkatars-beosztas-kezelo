@@ -355,11 +355,6 @@ body {
   flex: 0 0 2rem;
 }
 
-.transport-details-dialog {
-  width: auto;
-  max-height: calc(100dvh-2rem);
-  margin: 1rem;
-}
 @media (min-width: 576px) {
   .transport-details-dialog {
     max-width: 650px;
@@ -367,7 +362,7 @@ body {
   }
 }
 
-.transport-details-dialog .modal-content {
+.modal-content {
   max-height: calc(100dvh-4rem);
 }
 
