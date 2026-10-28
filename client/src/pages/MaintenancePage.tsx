@@ -11,27 +11,37 @@ import ConfirmPopup from "../components/ConfirmPopup";
 
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
 
+type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
+
 export default function MaintenancePage() {
   const [search, setSearch] = useState("");
   const [tasks, setTasks] = useState(initialMaintenanceTasks);
 
-  const [statusFilter, setStatusFilter] = useState<MaintenanceStatus | "ALL">(
-    "ALL",
-  );
+  const [statusFilter, setStatusFilter] =
+    useState<MaintenanceViewFilter>("ACTIVE");
+
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
 
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
 
   const [completeTaskId, setCompleteTaskId] = useState<number | null>(null);
 
+  //Ideiglenes
+  const currentWorkerId = 18;
+
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
   const taskToComplete = tasks.find((t) => t.id === completeTaskId) ?? null;
 
   const visibleTasks = tasks
+    .filter((t) => t.maintenanceWorker?.id === currentWorkerId)
     .filter((t) => {
       if (statusFilter === "ALL") {
         return true;
+      }
+
+      if (statusFilter === "ACTIVE") {
+        return t.status === "ASSIGNED" || t.status === "REWORK";
       }
 
       return t.status === statusFilter;
@@ -87,13 +97,6 @@ export default function MaintenancePage() {
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Karbantartói felület" />
       <PageContainer>
-        <div className="d-flex align-items-center justify-content-between">
-          <h2 className="h5 mb-0">Karbantartási feladatok</h2>
-
-          <span className="text-body-secondary fw-semibold">
-            {visibleTasks.length} feladat
-          </span>
-        </div>
         <div className="row gx-3 gy-2">
           <div className="col-12 col-md">
             <SearchInput
@@ -107,29 +110,28 @@ export default function MaintenancePage() {
               className="form-select h-100 shadow-sm"
               value={statusFilter}
               onChange={(event) =>
-                setStatusFilter(event.target.value as MaintenanceStatus | "ALL")
+                setStatusFilter(event.target.value as MaintenanceViewFilter)
               }
               aria-label="Feladatok szűrése státusz alapján"
             >
-              <option value="ALL">Minden státusz</option>
-              <option value="INCOMING">Beérkezett</option>
-              <option value="ASSIGNED">Kiosztva</option>
-              <option value="COMPLETED">Teljesítve</option>
+              <option value="ACTIVE">Aktív feladatok</option>
               <option value="REWORK">Javítandó</option>
+              <option value="COMPLETED">Teljesítve</option>
               <option value="APPROVED">Elfogadva</option>
-              <option value="CANCELLED">Törölve</option>
+              <option value="ALL">Minden feladat</option>
             </select>
           </div>
         </div>
         {visibleTasks.length > 0 ? (
-          <div className="d-flex flex-column gap-3">
+          <div className="row g-3 align-items-stretch">
             {visibleTasks.map((t) => (
-              <MaintenanceCard
-                key={t.id}
-                task={t}
-                onOpenDetails={setSelectedTaskId}
-                onComplete={setCompleteTaskId}
-              />
+              <div className="col-12 col-xl-6 d-flex" key={t.id}>
+                <MaintenanceCard
+                  task={t}
+                  onOpenDetails={setSelectedTaskId}
+                  onComplete={setCompleteTaskId}
+                />
+              </div>
             ))}
           </div>
         ) : (
@@ -142,9 +144,11 @@ export default function MaintenancePage() {
             <p className="mb-0">
               {normalizedSearch
                 ? "Nincs találat"
-                : statusFilter !== "ALL"
-                  ? "Nincs ilyen státuszú feladat"
-                  : "Nincs karbantartási feladat"}
+                : statusFilter === "ACTIVE"
+                  ? "Nincs aktív feladat."
+                  : statusFilter !== "ALL"
+                    ? "Nincs ilyen státuszú feladat"
+                    : "Nincs karbantartási feladat"}
             </p>
           </div>
         )}

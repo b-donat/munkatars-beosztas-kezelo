@@ -90,7 +90,7 @@ export default function TransportCard({
 
             <button
               type="button"
-              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 transport-details-button"
+              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 details-icon-button"
               onClick={() => onOpenDetails(transport.id)}
               aria-label={`A(z) #${transport.id} fuvar részleteinek megnyitása`}
               aria-haspopup="dialog"

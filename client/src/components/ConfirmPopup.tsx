@@ -42,7 +42,7 @@ export default function ConfirmPopup({
         aria-modal="true"
         aria-labelledby={titleId}
         onMouseDown={(e) => {
-          if (!loading && e.target === e.currentTarget) {
+          if (e.target === e.currentTarget) {
             handleModalClose();
           }
         }}

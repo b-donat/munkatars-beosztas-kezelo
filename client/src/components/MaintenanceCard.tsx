@@ -16,10 +16,6 @@ export default function MaintenanceCard({
 }: MaintenanceCardProps) {
   const canComplete = task.status === "ASSIGNED" || task.status === "REWORK";
 
-  const maintenanceWorkerName = task.maintenanceWorker
-    ? `${task.maintenanceWorker.lastName} ${task.maintenanceWorker.firstName}`
-    : "-";
-
   const locationName = [
     task.location.area.name,
     task.location.name,
@@ -29,19 +25,31 @@ export default function MaintenanceCard({
     .join(" - ");
 
   return (
-    <article className="card shadow-sm overflow-hidden">
-      <div className="card-body p-3">
-        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
+    <article className="card shadow-sm overflow-hidden h-100 w-100">
+      <div className="card-body p-3 d-flex flex-column">
+        <div className="d-flex align-items-start justify-content-between gap-2 mb-2">
           <div className="min-w-0">
             <div className="small text-body-secondary">#{task.id}</div>
 
             <h2 className="h5 fw-bold text-break mb-0">{task.title}</h2>
           </div>
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <StatusBadge status={task.status} />
 
-          <StatusBadge status={task.status} />
+            <button
+              type="button"
+              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 details-icon-button"
+              onClick={() => onOpenDetails(task.id)}
+              aria-label={`A(z) #${task.id} karbantartási feladat részleteinek megnyitása`}
+              aria-haspopup="dialog"
+              title="Részletek"
+            >
+              <i className="bi bi-info-circle fs-5" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
 
-        <div className="d-flex flex-wrap gap-2 mb-3">
+        <div className="d-flex flex-wrap gap-2 mb-2">
           <span className="badge bg-body-secondary text-body-emphasis">
             <i className="bi bi-flag me-1" aria-hidden="true"></i>
             Prioritás: {task.priority ?? "-"}
@@ -54,46 +62,28 @@ export default function MaintenanceCard({
             </span>
           )}
         </div>
-        <div className="mb-3">
+        <div className="rmb-2">
           <div className="small text-body-secondary">Helyszín</div>
           <div className="fw-semibold text-break">{locationName}</div>
         </div>
-
-        <div className="mb-3">
-          <div className="small text-body-secondary">Karbantartó</div>
-          <div className="fw-semibold text-break">{maintenanceWorkerName}</div>
-        </div>
-
-        <p className="small text-body-secondary text-break mb-3">
+        <p className="small text-body-secondary text-break mb-2 text-truncate">
           {task.description}
         </p>
 
-        <div className="row g-2">
-          <div className={canComplete ? "col-12 col-sm-6" : "col-12"}>
-            <button
-              type="button"
-              className="btn btn-outline-primary w-100"
-              onClick={() => onOpenDetails(task.id)}
-              aria-haspopup="dialog"
-            >
-              <i className="bi bi-info-circle me-2" aria-hidden="true"></i>
-              Részletek
-            </button>
-          </div>
-
-          {canComplete && (
-            <div className="col-12 col-sm-6">
+        {canComplete && (
+          <div className="row justify-content-end mt-auto pt-3">
+            <div className="col-12 col-sm-auto">
               <button
                 type="button"
-                className="btn btn-primary w-100"
+                className="btn btn-primary w-100 px-sm-4"
                 onClick={() => onComplete(task.id)}
               >
                 <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
-                Készre jelentés
+                Teljesítés
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </article>
   );
