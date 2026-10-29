@@ -31,7 +31,7 @@ export default function TaskRow({
 
   return (
     <div
-      className={`list-group-item task-row border-0 border-bottom px-3 py-2 ${
+      className={`list-group-item task-row border-2 border-bottom px-3 py-2 ${
         isDone
           ? "task-row-done bg-body-secondary opacity-50"
           : selected

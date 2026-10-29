@@ -2,7 +2,7 @@ import { useState } from "react";
 import PageContainer from "../components/PageContainer";
 import Header from "../components/Header";
 import type { Area } from "../types/area";
-import TaskSection from "../components/TaskSection";
+import TaskSection from "../components/CleanerTaskSection";
 import SearchInput from "../components/SearchInput";
 import ConfirmPopup from "../components/ConfirmPopup";
 import RecleanNotePopup from "../components/RecleanNotePopup";
@@ -189,7 +189,6 @@ export default function CleanerPage() {
               aria-label="Feladatok szűrése státsz szerint"
             >
               <option value="ACTIVE">Aktív feladatok</option>
-              <option value="PENDING">Takarítandó</option>
               <option value="COMPLETED">Teljesítve</option>
               <option value="APPROVED">Elfogadva</option>
               <option value="RECLEAN">Újratakarítandó</option>

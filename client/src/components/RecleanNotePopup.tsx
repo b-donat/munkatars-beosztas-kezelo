@@ -122,7 +122,7 @@ export default function RecleanNotePopup({
                     onClick={onClose}
                     disabled={loading}
                   >
-                    Bezárás
+                    Mégse
                   </button>
                 </div>
                 <div className="col-12 col-sm">

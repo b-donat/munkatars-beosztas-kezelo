@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import TaskRow from "./TaskRow";
+import TaskRow from "./CleanerTaskRow";
 import type { Area } from "../types/area";
 
 interface TaskSectionProps {
