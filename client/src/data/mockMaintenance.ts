@@ -103,7 +103,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
       "Ellenőrzéskor továbbra is mozgott, ismételt javítás szükséges.",
 
     createdAt: createRelativeDate(-4, 10),
-    dueAt: createRelativeDate(0, 16),
+    dueAt: null,
     assignedAt: createRelativeDate(-3, 8),
     completedAt: createRelativeDate(-1, 13),
     inspectedAt: createRelativeDate(-1, 16),
@@ -171,7 +171,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     managerNote: "A következő mérkőzés előtt szükséges kijavítani.",
 
     createdAt: createRelativeDate(-2, 13),
-    dueAt: createRelativeDate(0, 17),
+    dueAt: null,
     assignedAt: createRelativeDate(-1, 10),
     completedAt: null,
     inspectedAt: null,
@@ -205,7 +205,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     managerNote: null,
 
     createdAt: createRelativeDate(-1, 15),
-    dueAt: createRelativeDate(1, 11),
+    dueAt: null,
     assignedAt: createRelativeDate(0, 8),
     completedAt: null,
     inspectedAt: null,
@@ -232,7 +232,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     title: "Sérült ajtózár",
     status: "REWORK",
-    priority: 7,
+    priority: 3,
 
     description:
       "A raktár ajtózárja nehezen fordul, az ajtó időnként nem zárható be. A raktár ajtózárja nehezen fordul, az ajtó időnként nem zárható be.",
@@ -309,7 +309,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     managerNote: "A javítást a következő edzés előtt el kell végezni.",
 
     createdAt: createRelativeDate(-2, 10),
-    dueAt: createRelativeDate(0, 15),
+    dueAt: null,
     assignedAt: createRelativeDate(-1, 8),
     completedAt: null,
     inspectedAt: null,
@@ -371,7 +371,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     title: "Lassan folyik le a mosdó",
     status: "REWORK",
-    priority: 6,
+    priority: 5,
 
     description:
       "A jobb oldali mosdókagylóban lassan folyik le a víz, használat közben gyorsan megtelik.",
@@ -515,7 +515,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     title: "Akadozó garázskapu",
     status: "REWORK",
-    priority: 7,
+    priority: 5,
 
     description:
       "A garázskapu nyitás közben többször megakad, majd csak újabb indításra folytatja a mozgást.",
@@ -552,7 +552,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     title: "Törött padlólap",
     status: "ASSIGNED",
-    priority: 6,
+    priority: 5,
 
     description:
       "Az öltöző bejáratánál az egyik padlólap megrepedt, a széle kissé kiemelkedik.",
@@ -624,7 +624,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     title: "Villogó vészvilágítás",
     status: "ASSIGNED",
-    priority: 7,
+    priority: 5,
 
     description:
       "A második emeleti lépcsőfordulóban a vészvilágítás lámpája folyamatosan villog.",
@@ -695,7 +695,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     title: "Szivárgó vízcsatlakozás",
     status: "ASSIGNED",
-    priority: 6,
+    priority: 5,
 
     description:
       "Az egyik mosógép mögötti vízcsatlakozásnál lassú szivárgás észlelhető.",

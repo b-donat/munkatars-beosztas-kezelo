@@ -1,7 +1,6 @@
 import type { MaintenanceTask } from "../types/maintenance";
-
-import StatusBadge from "./StatusBadge";
 import { formatDateTime } from "../utils/dateFormat";
+import { useState } from "react";
 
 interface MaintenanceCardProps {
   task: MaintenanceTask;
@@ -14,7 +13,15 @@ export default function MaintenanceCard({
   onOpenDetails,
   onComplete,
 }: MaintenanceCardProps) {
+  const [currentTime] = useState(() => Date.now());
   const canComplete = task.status === "ASSIGNED" || task.status === "REWORK";
+
+  const overdue =
+    task.dueAt !== null &&
+    new Date(task.dueAt).getTime() < currentTime &&
+    task.status !== "CANCELLED" &&
+    task.status !== "COMPLETED" &&
+    task.status !== "APPROVED";
 
   const priorityClass =
     task.priority !== null && task.priority >= 6
@@ -39,10 +46,21 @@ export default function MaintenanceCard({
             <div className="small text-body-secondary">#{task.id}</div>
 
             <h2 className="h5 fw-bold text-break mb-0">{task.title}</h2>
+
+            <div className="text-body-secondary text-break small">
+              <i className="bi bi-geo-alt me-1" aria-hidden="true"></i>
+              {locationName}
+            </div>
           </div>
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
             {task.status === "REWORK" && (
-              <StatusBadge status={task.status} variant="maintenance" />
+              <span
+                className="status-badge-maintenance d-inline-flex align-items-center justify-content-center"
+                aria-label="Javítandó"
+                title="Javítandó"
+              >
+                <i className="bi bi-tools" aria-hidden="true"></i>
+              </span>
             )}
 
             <button
@@ -62,28 +80,31 @@ export default function MaintenanceCard({
         </div>
 
         <div className="d-flex flex-wrap gap-2 mb-2">
-          <span className={`badge ${priorityClass}`}>
-            <i className="bi bi-flag me-1" aria-hidden="true"></i>
-            Prioritás: {task.priority ?? "-"}
-          </span>
-
+          {task.priority !== null && (
+            <span className={`badge ${priorityClass}`}>
+              <i
+                className="bi bi-exclamation-diamond fw-bold me-1"
+                aria-hidden="true"
+              ></i>
+              Prioritás: {task.priority ?? "-"}
+            </span>
+          )}
           {task.dueAt && (
-            <span className="badge bg-body-secondary text-body-emphasis">
-              <i className="bi bi-calendar-event me-1" aria-hidden="true" />
+            <span
+              className={`badge ${overdue ? "bg-danger-subtle text-danger-emphasis" : "bg-body-secondary fw-normal text-body-emphasis"}`}
+            >
+              {overdue && <i className="bi bi-exclamation-square-fill me-1" />}
               {formatDateTime(task.dueAt)}
             </span>
           )}
         </div>
-        <div className="mb-2">
-          <div className="small text-body-secondary">Helyszín</div>
-          <div className="fw-semibold text-break">{locationName}</div>
-        </div>
-        <p className="small text-body-secondary text-break mb-2 text-truncate">
+
+        <p className="small text-body-secondary text-break mb-2">
           {task.description}
         </p>
 
         {canComplete && (
-          <div className="row justify-content-end mt-auto pt-3">
+          <div className="row justify-content-end mt-auto">
             <div className="col-12 col-sm-auto">
               <button
                 type="button"
@@ -91,7 +112,7 @@ export default function MaintenanceCard({
                 onClick={() => onComplete(task.id)}
               >
                 <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
-                Teljesítés
+                Elvégeztem
               </button>
             </div>
           </div>

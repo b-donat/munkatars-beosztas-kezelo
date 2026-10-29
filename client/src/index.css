@@ -372,11 +372,21 @@ body {
 }
 
 /* Karbantartó */
-.status-badge-maintenance,
 .details-icon-button {
   height: 2.5rem;
 }
 .details-icon-button {
   width: 2.5rem;
   flex: 0 0 2.5rem;
+}
+
+.status-badge-maintenance {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
+  color: var(--bs-warning-text-emphasis);
+  background-color: var(--bs-warning-bg-subtle);
+  border: 2px solid var(--bs-warning-border-subtle);
+  border-radius: var(--bs-border-radius);
+  font-size: 1.1rem;
 }

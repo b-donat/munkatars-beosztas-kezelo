@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
@@ -10,7 +10,6 @@ import type { MaintenanceStatus } from "../types/status";
 import ConfirmPopup from "../components/ConfirmPopup";
 
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
-
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
 
 const TASKS_PER_PAGE = 12;
@@ -29,6 +28,8 @@ export default function MaintenancePage() {
   const [completeTaskId, setCompleteTaskId] = useState<number | null>(null);
 
   const [visibleTaskCount, setVisibleTaskCount] = useState(TASKS_PER_PAGE);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   //Ideiglenes
   const currentWorkerId = 18;
@@ -79,27 +80,47 @@ export default function MaintenancePage() {
         new Date(second.createdAt).getTime()
       );
     });
-  useEffect(() => {
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
     setVisibleTaskCount(TASKS_PER_PAGE);
-  }, [normalizedSearch, statusFilter]);
+  }
+
+  function handleStatusFilterChange(value: MaintenanceViewFilter) {
+    setStatusFilter(value);
+    setVisibleTaskCount(TASKS_PER_PAGE);
+  }
 
   const displayTasks = visibleTasks.slice(0, visibleTaskCount);
 
-  const moreTaskExists = visibleTaskCount < visibleTasks.length;
+  const moreTasksExists = visibleTaskCount < visibleTasks.length;
 
-  function handleCompleteTask() {
-    if (completeTaskId === null) {
+  async function handleCompleteTask() {
+    if (completeTaskId === null || isSubmitting) {
       return;
     }
-    setTasks((currentTasks) =>
-      currentTasks.map((t) =>
-        t.id === completeTaskId
-          ? { ...t, status: "COMPLETED", completedAt: new Date().toISOString() }
-          : t,
-      ),
-    );
+    setIsSubmitting(true);
 
-    setCompleteTaskId(null);
+    try {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2500);
+      });
+
+      setTasks((currentTasks) =>
+        currentTasks.map((t) =>
+          t.id === completeTaskId
+            ? {
+                ...t,
+                status: "COMPLETED",
+                completedAt: new Date().toISOString(),
+              }
+            : t,
+        ),
+      );
+      setCompleteTaskId(null);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -110,7 +131,7 @@ export default function MaintenancePage() {
           <div className="col-12 col-md">
             <SearchInput
               value={search}
-              onChange={setSearch}
+              onChange={handleSearchChange}
               placeholder="Keresés..."
             />
           </div>
@@ -118,8 +139,10 @@ export default function MaintenancePage() {
             <select
               className="form-select h-100 shadow-sm"
               value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value as MaintenanceViewFilter)
+              onChange={(e) =>
+                handleStatusFilterChange(
+                  e.target.value as MaintenanceViewFilter,
+                )
               }
               aria-label="Feladatok szűrése státusz alapján"
             >
@@ -144,7 +167,7 @@ export default function MaintenancePage() {
                 </div>
               ))}
             </div>
-            {moreTaskExists && (
+            {moreTasksExists && (
               <div className="d-flex justify-content-center mt-4">
                 <button
                   type="button"
@@ -189,7 +212,11 @@ export default function MaintenancePage() {
         cancText="Mégse"
         loading={false}
         onConfirm={handleCompleteTask}
-        onClose={() => setCompleteTaskId(null)}
+        onClose={() => {
+          if (!isSubmitting) {
+            setCompleteTaskId(null);
+          }
+        }}
       />
 
       <MaintenanceDetailsPopup
