@@ -28,15 +28,28 @@ export default function CleanerPage() {
     name: a.name,
   }));
 
+  const cleaningStatusOrder = {
+    RECLEAN: 0,
+    PENDING: 1,
+    COMPLETED: 2,
+    APPROVED: 3,
+  } as const;
+
+  const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+
   const visibleAreas = areas
     .filter((a) => selectedAreaId === "" || String(a.id) === selectedAreaId)
     .map((a) => ({
       ...a,
-      tasks: a.tasks.filter((t) =>
-        t.name
-          .toLocaleLowerCase("hu")
-          .includes(search.trim().toLocaleLowerCase("hu")),
-      ),
+      tasks: a.tasks
+        .filter((t) =>
+          t.name.toLocaleLowerCase("hu-HU").includes(normalizedSearch),
+        )
+        .sort(
+          (first, second) =>
+            cleaningStatusOrder[first.status] -
+            cleaningStatusOrder[second.status],
+        ),
     }))
     .filter((a) => a.tasks.length > 0);
 

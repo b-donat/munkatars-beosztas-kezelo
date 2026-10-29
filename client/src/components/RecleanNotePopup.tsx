@@ -72,7 +72,7 @@ export default function RecleanNotePopup({
                   Visszaküldött feladat
                 </h2>
                 <div className="text-warning-emphasis fw-semibold mt-2">
-                  {areaName} . {taskName}
+                  {areaName} - {taskName}
                 </div>
               </div>
               <button
