@@ -3,16 +3,19 @@ import PageContainer from "../components/PageContainer";
 import Header from "../components/Header";
 import type { Area } from "../types/area";
 import TaskSection from "../components/TaskSection";
-import AreaSelect from "../components/AreaSelect";
 import SearchInput from "../components/SearchInput";
 import ConfirmPopup from "../components/ConfirmPopup";
 import RecleanNotePopup from "../components/RecleanNotePopup";
 import { initialCleaningTasks } from "../data/mockCleaning";
+import type { CleaningTaskStatus } from "../types/status";
 
 const initialAreas: Area[] = initialCleaningTasks;
 
+type CleaningStatusFilter = "ALL" | "ACTIVE" | CleaningTaskStatus;
+
 export default function CleanerPage() {
-  const [selectedAreaId, setSelectedAreaId] = useState("");
+  const [statusFilter, setStatusFilter] =
+    useState<CleaningStatusFilter>("ACTIVE");
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
   const [search, setSearch] = useState("");
   const [areas, setAreas] = useState<Area[]>(initialAreas);
@@ -23,10 +26,6 @@ export default function CleanerPage() {
     null,
   );
   const [isSavingNote, setIsSavingNote] = useState(false);
-  const areaOptions = areas.map((a) => ({
-    id: String(a.id),
-    name: a.name,
-  }));
 
   const cleaningStatusOrder = {
     RECLEAN: 0,
@@ -38,20 +37,45 @@ export default function CleanerPage() {
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
   const visibleAreas = areas
-    .filter((a) => selectedAreaId === "" || String(a.id) === selectedAreaId)
-    .map((a) => ({
-      ...a,
-      tasks: a.tasks
-        .filter((t) =>
-          t.name.toLocaleLowerCase("hu-HU").includes(normalizedSearch),
-        )
+    .map((area) => {
+      const areaMatchSearch = area.name
+        .toLocaleLowerCase("hu-HU")
+        .includes(normalizedSearch);
+
+      const visibleTasks = area.tasks
+        .filter((task) => {
+          if (statusFilter === "ALL") {
+            return true;
+          }
+          if (statusFilter === "ACTIVE") {
+            return task.status === "PENDING" || task.status === "RECLEAN";
+          }
+          return task.status === statusFilter;
+        })
+        .filter((task) => {
+          if (normalizedSearch === "") {
+            return true;
+          }
+
+          return (
+            areaMatchSearch ||
+            task.name.toLocaleLowerCase("hu-HU").includes(normalizedSearch)
+          );
+        })
         .sort(
           (first, second) =>
             cleaningStatusOrder[first.status] -
             cleaningStatusOrder[second.status],
-        ),
-    }))
-    .filter((a) => a.tasks.length > 0);
+        );
+
+      return { ...area, tasks: visibleTasks };
+    })
+    .filter((area) => area.tasks.length > 0);
+
+  function handleStatusFilterChange(next: CleaningStatusFilter) {
+    setStatusFilter(next);
+    setSelectedTaskIds([]);
+  }
 
   function handleSelectedChange(id: number, selected: boolean) {
     setSelectedTaskIds((c) => {
@@ -152,15 +176,25 @@ export default function CleanerPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Szoba keresése..."
+              placeholder="Terület vagy helyiség keresése..."
             />
           </div>
           <div className="col-12 col-md-4">
-            <AreaSelect
-              value={selectedAreaId}
-              onChange={setSelectedAreaId}
-              areas={areaOptions}
-            />
+            <select
+              className="form-select h-100 shadow-sm"
+              value={statusFilter}
+              onChange={(e) =>
+                handleStatusFilterChange(e.target.value as CleaningStatusFilter)
+              }
+              aria-label="Feladatok szűrése státsz szerint"
+            >
+              <option value="ACTIVE">Aktív feladatok</option>
+              <option value="PENDING">Takarítandó</option>
+              <option value="COMPLETED">Teljesítve</option>
+              <option value="APPROVED">Elfogadva</option>
+              <option value="RECLEAN">Újratakarítandó</option>
+              <option value="ALL">Minden feladat</option>
+            </select>
           </div>
         </div>
 
@@ -190,7 +224,15 @@ export default function CleanerPage() {
               className="bi bi-search fs-2 d-block mb-2"
               aria-hidden="true"
             ></i>
-            <p className="mb-0">Nincs a keresésnek megfelelő helyiség!</p>
+            <p className="mb-0">
+              {normalizedSearch
+                ? "Nincs találat."
+                : statusFilter === "ACTIVE"
+                  ? "Nincs aktív feladat."
+                  : statusFilter !== "ALL"
+                    ? "Nincs ilyen státuszú feladat."
+                    : "Nincs takarítási feladat."}
+            </p>
           </div>
         )}
       </PageContainer>
