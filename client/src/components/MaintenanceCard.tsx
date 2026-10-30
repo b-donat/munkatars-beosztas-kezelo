@@ -99,7 +99,7 @@ export default function MaintenanceCard({
           )}
         </div>
 
-        <p className="small text-body-secondary text-break mb-2">
+        <p className="small text-body-secondary text-break mb-2 limit-description-length">
           {task.description}
         </p>
 

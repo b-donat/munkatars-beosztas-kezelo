@@ -390,3 +390,10 @@ body {
   border-radius: var(--bs-border-radius);
   font-size: 1.1rem;
 }
+
+.limit-description-length {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  line-clamp: 2;
+}

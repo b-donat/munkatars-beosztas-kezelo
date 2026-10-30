@@ -7,7 +7,7 @@ import SearchInput from "../components/SearchInput";
 
 import { initialMaintenanceTasks } from "../data/mockMaintenance";
 import type { MaintenanceStatus } from "../types/status";
-import ConfirmPopup from "../components/ConfirmPopup";
+import MaintenanceCompletePopup from "../components/MaintenanceCompletePopup";
 
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
@@ -17,6 +17,7 @@ const TASKS_PER_PAGE = 12;
 export default function MaintenancePage() {
   const [search, setSearch] = useState("");
   const [tasks, setTasks] = useState(initialMaintenanceTasks);
+  const [completing, setCompleting] = useState(false);
 
   const [statusFilter, setStatusFilter] =
     useState<MaintenanceViewFilter>("ACTIVE");
@@ -28,8 +29,6 @@ export default function MaintenancePage() {
   const [completeTaskId, setCompleteTaskId] = useState<number | null>(null);
 
   const [visibleTaskCount, setVisibleTaskCount] = useState(TASKS_PER_PAGE);
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   //Ideiglenes
   const currentWorkerId = 18;
@@ -95,13 +94,14 @@ export default function MaintenancePage() {
 
   const moreTasksExists = visibleTaskCount < visibleTasks.length;
 
-  async function handleCompleteTask() {
-    if (completeTaskId === null || isSubmitting) {
+  async function handleCompleteTask(workNote: string) {
+    if (completeTaskId === null || completing) {
       return;
     }
-    setIsSubmitting(true);
+    setCompleting(true);
 
     try {
+      //ideiglenes api eely
       await new Promise<void>((resolve) => {
         setTimeout(resolve, 2500);
       });
@@ -112,6 +112,7 @@ export default function MaintenancePage() {
             ? {
                 ...t,
                 status: "COMPLETED",
+                workNote,
                 completedAt: new Date().toISOString(),
               }
             : t,
@@ -119,7 +120,7 @@ export default function MaintenancePage() {
       );
       setCompleteTaskId(null);
     } finally {
-      setIsSubmitting(false);
+      setCompleting(false);
     }
   }
 
@@ -200,20 +201,13 @@ export default function MaintenancePage() {
         )}
       </PageContainer>
 
-      <ConfirmPopup
-        open={taskToComplete !== null}
-        title="Feladat készre jelentése"
-        message={
-          taskToComplete
-            ? `Biztosan készre jelented a(z) #${taskToComplete.id} számú feladatot?`
-            : ""
-        }
-        confText="Igen, kész"
-        cancText="Mégse"
-        loading={false}
+      <MaintenanceCompletePopup
+        key={taskToComplete?.id ?? "closed"}
+        task={taskToComplete}
+        loading={completing}
         onConfirm={handleCompleteTask}
         onClose={() => {
-          if (!isSubmitting) {
+          if (!completing) {
             setCompleteTaskId(null);
           }
         }}

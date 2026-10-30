@@ -184,16 +184,6 @@ export default function MaintenanceDetailsPopup({
                 </section>
               )}
             </div>
-
-            <div className="modal-footer">
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn btn-primary w-100"
-              >
-                Bezárás
-              </button>
-            </div>
           </div>
         </div>
       </div>

@@ -98,7 +98,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     priority: 6,
 
     description: "A hátsó kijárat kilincse mozog és időnként megszorul.",
-    workNote: "A kilincs rögzítése megtörtént.",
+    workNote: null,
     managerNote:
       "Ellenőrzéskor továbbra is mozgott, ismételt javítás szükséges.",
 
@@ -133,7 +133,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     priority: 2,
 
     description: "A falra szerelt polc egyik rögzítése meglazult.",
-    workNote: "A polcot új tiplikkel és csavarokkal rögzítettem.",
+    workNote: null,
     managerNote: null,
 
     createdAt: createRelativeDate(-5, 9),
@@ -168,7 +168,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     description:
       "A játékoskijáró melletti korlát egyik rögzítési pontja meglazult.",
     workNote: null,
-    managerNote: "A következő mérkőzés előtt szükséges kijavítani.",
+    managerNote: null,
 
     createdAt: createRelativeDate(-2, 13),
     dueAt: null,
@@ -236,7 +236,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     description:
       "A raktár ajtózárja nehezen fordul, az ajtó időnként nem zárható be. A raktár ajtózárja nehezen fordul, az ajtó időnként nem zárható be.",
-    workNote: "A zárbetét tisztítása és kenése megtörtént.",
+    workNote: null,
     managerNote: "A zár továbbra is akad, a zárbetét cseréje szükséges.",
 
     createdAt: createRelativeDate(-5, 8),
@@ -271,7 +271,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     description:
       "A recepció mellett található információs tábla alsó rögzítése meglazult. A recepció mellett található információs tábla alsó rögzítése meglazult.",
-    workNote: "A tábla új csavarokkal rögzítve, a stabilitása ellenőrizve.",
+    workNote: null,
     managerNote: "A javítás ellenőrizve és elfogadva.",
 
     createdAt: createRelativeDate(-7, 10),
@@ -375,7 +375,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     description:
       "A jobb oldali mosdókagylóban lassan folyik le a víz, használat közben gyorsan megtelik.",
-    workNote: "A lefolyó tisztítása megtörtént.",
+    workNote: null,
     managerNote:
       "A lefolyó továbbra is lassú, a szifon teljes szétszerelése szükséges.",
 
@@ -411,8 +411,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     description:
       "Az ablak melletti konnektor fedele megrepedt és részben elvált a faltól.",
-    workNote:
-      "A sérült konnektorfedelet új fedélre cseréltem és a rögzítést ellenőriztem.",
+    workNote: null,
     managerNote: null,
 
     createdAt: createRelativeDate(-5, 10),
@@ -483,8 +482,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     description:
       "A mosogató melletti felső szekrény ajtaja megsüllyedt és nehezen záródott.",
-    workNote:
-      "A pántokat beállítottam, a meglazult rögzítőcsavarokat kicseréltem.",
+    workNote: null,
     managerNote: "A javítás ellenőrizve és elfogadva.",
 
     createdAt: createRelativeDate(-8, 9),
@@ -519,8 +517,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     description:
       "A garázskapu nyitás közben többször megakad, majd csak újabb indításra folytatja a mozgást.",
-    workNote:
-      "A vezetősínek tisztítása és kenése megtörtént, a kapu működését ellenőriztem.",
+    workNote: null,
     managerNote:
       "A hiba ismét jelentkezett, a meghajtómotor és a végálláskapcsoló ellenőrzése szükséges.",
 
@@ -592,8 +589,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     description:
       "Az orvosi eszközöket tartó fali polc jobb oldali rögzítése meglazult.",
-    workNote:
-      "A polcot új tiplikkel és nagyobb teherbírású csavarokkal rögzítettem.",
+    workNote: null,
     managerNote: null,
 
     createdAt: createRelativeDate(-6, 11),
