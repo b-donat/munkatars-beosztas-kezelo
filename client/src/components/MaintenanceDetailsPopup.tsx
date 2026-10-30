@@ -1,24 +1,26 @@
 import StatusBadge from "./StatusBadge";
 
 import type { MaintenanceTask } from "../types/maintenance";
-import { formatDateTime } from "../utils/dateFormat";
+
 import useModalBehavior from "../hooks/useModalBehavior";
+import { formatDateTime } from "../utils/dateFormat";
 
 interface MaintenanceDetailsPopupProps {
   task: MaintenanceTask | null;
   onClose: () => void;
 }
 
-interface DetailItemProps {
+interface MaintenanceDateItemProps {
   label: string;
   value: string;
 }
 
-function DetailItem({ label, value }: DetailItemProps) {
+function MaintenanceDateItem({ label, value }: MaintenanceDateItemProps) {
   return (
-    <div>
-      <div className="small text-body-secondary">{label}</div>
-      <div className="fw-semibold text-break">{value} </div>
+    <div className="bg-body-tertiary rounded p-3 h-100">
+      <div className="small text-body-secondary mb-1">{label}</div>
+
+      <div className="fw-semibold text-break">{value}</div>
     </div>
   );
 }
@@ -32,10 +34,6 @@ export default function MaintenanceDetailsPopup({
     return null;
   }
 
-  const workerName = task.maintenanceWorker
-    ? `${task.maintenanceWorker.lastName} ${task.maintenanceWorker.firstName}`
-    : "Nincsen";
-
   const locationName = [
     task.location.area.name,
     task.location.name,
@@ -43,6 +41,13 @@ export default function MaintenanceDetailsPopup({
   ]
     .filter(Boolean)
     .join(" - ");
+
+  const priorityClass =
+    task.priority !== null && task.priority >= 6
+      ? "bg-danger-subtle text-danger-emphasis"
+      : task.priority !== null && task.priority >= 4
+        ? "bg-warning-subtle text-warning-emphasis"
+        : "bg-body-secondary text-body-emphasis";
 
   return (
     <>
@@ -58,19 +63,17 @@ export default function MaintenanceDetailsPopup({
           }
         }}
       >
-        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
           <div className="modal-content border-0 shadow-sm">
             <div className="modal-header">
               <div className="min-w-0">
+                <div className="small text-body-secondary">#{task.id}</div>
                 <h2
                   className="modal-title h5 fw-bold text-break"
                   id={`maintenance-details-title-${task.id}`}
                 >
                   {task.title}
                 </h2>
-                <div className="small text-body-secondary">
-                  Karbantartási feladat - #{task.id}
-                </div>
               </div>
               <button
                 type="button"
@@ -81,113 +84,88 @@ export default function MaintenanceDetailsPopup({
             </div>
 
             <div className="modal-body">
-              <div className="d-flex align-items-center justify-content-between gap-3 mb-3">
-                <div className="d-flex flex-wrap align-items-center gap-2">
-                  <span className="badge bg-body-secondary text-body-emphasis">
-                    <i className="bi bi-flag me-1" aria-hidden="true" />
+              <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+                {task.priority !== null && (
+                  <span className={`badge ${priorityClass}`}>
+                    <i
+                      className="bi bi-exclamation-diamond fw-bold me-1"
+                      aria-hidden="true"
+                    ></i>
                     Prioritás: {task.priority ?? "-"}
                   </span>
-                  <span className="badge bg-body-secondary text-body-emphasis">
-                    <i className="bi bi-geo-alt me-1" aria-hidden="true" />
-                    {task.location.area.name}
-                  </span>
-                </div>
+                )}
                 <StatusBadge status={task.status} />
               </div>
-              <div className="row g-3 mb-4">
-                <div className="col-12 col-md-7">
-                  <div className="bg-body-tertiary rounded p-3 h-100">
-                    <div className="d-flex align-items-center gap-2 mb-1">
-                      <i
-                        className="bi bi-geo-alt text-primary"
-                        aria-hidden="true"
-                      />
-                      <div className="small text-body-secondary">Helyszín</div>
-                      <div className="fw-semibold text-break">
-                        {locationName}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+
+              <div className="bg-body-tertiary rounded p-3 mb-2">
+                <div className="small mb-1 text-body-secondary">Helyszín</div>
+                <div className="fw-semibold text-break">{locationName}</div>
               </div>
 
-              <section className="mb-4">
-                <h2 className="h6 fw-bold mb-3">Leírás</h2>
-
-                <div className="bg-body-tertiary rounded p-3 text-break">
-                  {task.description}
+              <div className="bg-body-tertiary rounded p-3 mb-2">
+                <div className="small mb-1 text-body-secondary">Leírás</div>
+                <div className="fw-semibold text-break">{task.description}</div>
+              </div>
+              {task.managerNote && (
+                <div className="bg-body-tertiary rounded p-3 mb-2">
+                  <div className="small mb-1 text-body-secondary">
+                    Vezetői megjegyzés
+                  </div>
+                  <div className="fw-semibold text-break">
+                    {task.managerNote}
+                  </div>
                 </div>
-              </section>
+              )}
+              {task.workNote && (
+                <div className="bg-body-tertiary rounded p-3 mb-2">
+                  <div className="small mb-1 text-body-secondary">
+                    Karbantartói megjegyzés
+                  </div>
+                  <div className="fw-semibold text-break">{task.workNote}</div>
+                </div>
+              )}
 
-              <section className="mb-4">
-                <h2 className="h6 fw-bold mb-3">Kijelölés</h2>
-                <DetailItem value={workerName} label="Karbantartó" />
-              </section>
-
-              <section className="mb-4">
+              <div className="mt-3">
                 <h3 className="h6 fw-bold mb-3">Időpontok</h3>
-                <div className="d-flex flex-column gap-3">
-                  <DetailItem
-                    value={formatDateTime(task.createdAt)}
-                    label="Létrehozva"
-                  />
-
+                <div className="row g-2">
+                  <div className="col-12 col-sm-6">
+                    <MaintenanceDateItem
+                      label="Létrehozva"
+                      value={formatDateTime(task.createdAt)}
+                    />
+                  </div>
                   {task.dueAt && (
-                    <DetailItem
-                      value={formatDateTime(task.dueAt)}
-                      label="Határidő"
-                    />
-                  )}
-
-                  {task.assignedAt && (
-                    <DetailItem
-                      value={formatDateTime(task.assignedAt)}
-                      label="Kiosztva"
-                    />
+                    <div className="col-12 col-sm-6">
+                      <MaintenanceDateItem
+                        label="Határidő"
+                        value={formatDateTime(task.dueAt)}
+                      />
+                    </div>
                   )}
 
                   {task.completedAt && (
-                    <DetailItem
-                      value={formatDateTime(task.completedAt)}
-                      label="Teljesítve"
-                    />
+                    <div className="col-12 col-sm-6">
+                      <MaintenanceDateItem
+                        label="Teljesítve"
+                        value={formatDateTime(task.completedAt)}
+                      />
+                    </div>
                   )}
-
                   {task.inspectedAt && (
-                    <DetailItem
-                      value={formatDateTime(task.inspectedAt)}
-                      label="Ellenőrizve"
-                    />
+                    <div className="col-12 col-sm-6">
+                      <MaintenanceDateItem
+                        label="Ellenőrizve"
+                        value={formatDateTime(task.inspectedAt)}
+                      />
+                    </div>
                   )}
                 </div>
-              </section>
-
-              {task.workNote && (
-                <section className="mb-4">
-                  <h3 className="h6 fw-bold mb-2">Karbantartói megjegyzés</h3>
-
-                  <div className="bg-body-tertiary rounded p-3 text-break">
-                    {task.workNote}
-                  </div>
-                </section>
-              )}
-
-              {task.managerNote && (
-                <section className="mb-4">
-                  <h3 className="h6 fw-bold mb-2">
-                    Karbantartás vezetői megjegyzés
-                  </h3>
-
-                  <div className="bg-body-tertiary rounded p-3 text-break">
-                    {task.managerNote}
-                  </div>
-                </section>
-              )}
+              </div>
             </div>
           </div>
         </div>
       </div>
-      <div className="modal-backdrop fade show"></div>
+      <div className="modal-backdrop fade show" aria-hidden="true"></div>
     </>
   );
 }

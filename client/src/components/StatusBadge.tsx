@@ -56,7 +56,8 @@ const statusConfig: Record<
 
   REWORK: {
     label: "Javítandó",
-    className: "bg-warning text-warning-emphasis",
+    className:
+      "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
     icon: "bi-tools",
   },
   CANCELLED: {
