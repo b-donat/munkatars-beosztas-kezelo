@@ -55,8 +55,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Kiégett mennyezeti lámpa",
@@ -89,8 +89,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Laza ajtókilincs",
@@ -124,8 +124,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Polc rögzítése",
@@ -157,8 +157,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Laza korlátrögzítés",
@@ -192,8 +192,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Nem működő konnektor",
@@ -226,8 +226,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Sérült ajtózár",
@@ -261,8 +261,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Információs tábla rögzítése",
@@ -295,8 +295,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Laza fali kapaszkodó",
@@ -330,8 +330,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Nem működő mennyezeti lámpa",
@@ -365,8 +365,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Lassan folyik le a mosdó",
@@ -401,8 +401,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Sérült konnektorfedél",
@@ -436,8 +436,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Zajos szellőzőventilátor",
@@ -472,8 +472,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Laza szekrényajtó",
@@ -507,8 +507,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Akadozó garázskapu",
@@ -543,8 +543,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Törött padlólap",
@@ -579,8 +579,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Kilazult fali polc",
@@ -614,8 +614,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Villogó vészvilágítás",
@@ -649,8 +649,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Nem záródó ablak",
@@ -685,8 +685,8 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
 
     maintenanceWorker: {
       id: 18,
-      firstName: "Kovács",
-      lastName: "András",
+      firstName: "András",
+      lastName: "Kovács",
     },
 
     title: "Szivárgó vízcsatlakozás",

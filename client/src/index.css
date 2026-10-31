@@ -397,3 +397,8 @@ body {
   -webkit-box-orient: vertical;
   line-clamp: 2;
 }
+
+.location-search-results {
+  max-height: min(20rem, 40vh);
+  z-index: 1000;
+}

@@ -40,6 +40,8 @@ export default function MaintenanceTaskCreatePopup({
     locationId: locations[0]?.id ?? 0,
   }));
 
+  const [locationSearch, setLocationSearch] = useState("");
+  const [locationListOpen, setLocationListOpen] = useState(false);
   const [selectedAreaId, setSelectedAreaId] = useState<number>(
     () => locations[0]?.area.id ?? 0,
   );
@@ -62,9 +64,28 @@ export default function MaintenanceTaskCreatePopup({
     ).values(),
   );
 
-  const filteredLocations = locations.filter(
+  const normalizedLocationSearch = locationSearch
+    .trim()
+    .toLocaleLowerCase("hu-HU");
+
+  const areaLocations = locations.filter(
     (location) => location.area.id === selectedAreaId,
   );
+
+  const matchingLocations = areaLocations.filter((location) => {
+    if (normalizedLocationSearch === "") {
+      return true;
+    }
+
+    const searchableValues = [location.name, location.roomNumber];
+
+    return searchableValues.some((value) =>
+      value?.toLocaleLowerCase("hu-HU").includes(normalizedLocationSearch),
+    );
+  });
+
+  const selectedLocation =
+    locations.find((location) => location.id === values.locationId) ?? null;
 
   const isFormValid =
     values.title.trim() !== "" &&
@@ -156,15 +177,17 @@ export default function MaintenanceTaskCreatePopup({
                     onChange={(e) => {
                       const nextAreaId = Number(e.target.value);
 
-                      const firsLocationInArea = locations.find(
+                      const firstLocationInArea = locations.find(
                         (location) => location.area.id === nextAreaId,
                       );
 
                       setSelectedAreaId(nextAreaId);
+                      setLocationSearch("");
+                      setLocationListOpen(false);
 
                       setValues((c) => ({
                         ...c,
-                        locationId: firsLocationInArea?.id ?? 0,
+                        locationId: firstLocationInArea?.id ?? 0,
                       }));
                     }}
                     disabled={loading}
@@ -180,41 +203,87 @@ export default function MaintenanceTaskCreatePopup({
 
                 <div className="col-12 col-sm-6">
                   <label
-                    htmlFor="maintenance-create-location"
+                    htmlFor="maintenance-create-location-search"
                     className="form-label fw-semibold"
                   >
                     Helyiség
                   </label>
 
-                  <select
-                    id="maintenance-create-location"
-                    className="form-select"
-                    value={values.locationId}
-                    onChange={(e) =>
-                      setValues((c) => ({
-                        ...c,
-                        locationId: Number(e.target.value),
-                      }))
-                    }
-                    disabled={loading || filteredLocations.length === 0}
-                    required
-                  >
-                    {filteredLocations.length === 0 ? (
-                      <option value={0}>Nincs elérhető helyiség</option>
-                    ) : (
-                      filteredLocations.map((location) => (
-                        <option value={location.id} key={location.id}>
-                          {location.name}
-                          {location.roomNumber
-                            ? ` - ${location.roomNumber}. helyiség`
-                            : ""}
-                        </option>
-                      ))
+                  <div className="position-relative">
+                    <input
+                      id="maintenance-create-location-search"
+                      type="search"
+                      className="form-control"
+                      value={locationSearch}
+                      onChange={(e) => {
+                        setLocationSearch(e.target.value);
+                        setLocationListOpen(true);
+                      }}
+                      onFocus={() => setLocationListOpen(true)}
+                      placeholder={
+                        selectedLocation
+                          ? [selectedLocation.roomNumber, selectedLocation.name]
+                              .filter(Boolean)
+                              .join(" - ")
+                          : "Helyiség keresése..."
+                      }
+                      autoComplete="off"
+                      disabled={loading || areaLocations.length === 0}
+                      aria-expanded={locationListOpen}
+                      aria-controls="maintenance-location-results"
+                    />
+
+                    {locationListOpen && (
+                      <div
+                        className="location-search-results list-group position-absolute start-0 end-0 mt-1 shadow-sm overflow-auto"
+                        id="maintenance-location-results"
+                      >
+                        {matchingLocations.length > 0 ? (
+                          matchingLocations.map((location) => {
+                            const isSelected =
+                              location.id === values.locationId;
+
+                            return (
+                              <button
+                                key={location.id}
+                                type="button"
+                                className={`list-group-item list-group-item-action ${isSelected ? "bg-primary text-white" : ""}`}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  setValues((c) => ({
+                                    ...c,
+                                    locationId: location.id,
+                                  }));
+                                  setLocationSearch("");
+                                  setLocationListOpen(false);
+                                }}
+                              >
+                                <div className="d-flex align-items-center gap-2">
+                                  <span
+                                    className={
+                                      isSelected
+                                        ? "text-white-75 flex-shrink-0"
+                                        : "small text-body-secondary flex-shrink-0"
+                                    }
+                                  >
+                                    {location.roomNumber &&
+                                      `${location.roomNumber} - `}
+                                    {location.name}
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })
+                        ) : (
+                          <div className="list-group-item text-body-secondary">
+                            Nincs találat
+                          </div>
+                        )}
+                      </div>
                     )}
-                  </select>
+                  </div>
                 </div>
               </div>
-
               <div className="row g-3 mb-3">
                 <div className="col-12 col-sm-6">
                   <label
