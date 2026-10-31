@@ -4,11 +4,18 @@ import SearchInput from "../components/SearchInput";
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
 
 import MaintenanceCard from "../components/MaintenanceCard";
+import MaintenanceTaskCreatePopup from "../components/MaintenanceTaskCreatePopup";
+
 import { formatMaintenanceWorker } from "../utils/maintenanceFormat";
 
 import { useState } from "react";
 import { initialMaintenanceTasks } from "../data/mockMaintenance";
 import type { MaintenanceStatus } from "../types/status";
+import type {
+  CreateMaintenanceTaskValues,
+  MaintenanceLocation,
+  MaintenanceWorker,
+} from "../types/maintenance";
 
 type MaintenanceManagerStatusFilter = "ALL" | MaintenanceStatus;
 
@@ -23,7 +30,10 @@ const maintenanceManagerStatusOrder: Record<MaintenanceStatus, number> = {
 
 export default function MaintenanceManagerPage() {
   const [search, setSearch] = useState("");
-  const [tasks] = useState(initialMaintenanceTasks);
+  const [tasks, setTasks] = useState(initialMaintenanceTasks);
+  const [createTaskPopupOpen, setCreateTaskPopupOpen] = useState(false);
+
+  const [creating, setCreating] = useState(false);
 
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] =
@@ -32,6 +42,19 @@ export default function MaintenanceManagerPage() {
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
+
+  const locations: MaintenanceLocation[] = Array.from(
+    new Map(tasks.map((t) => [t.location.id, t.location])).values(),
+  );
+
+  const workers: MaintenanceWorker[] = Array.from(
+    new Map(
+      tasks
+        .map((t) => t.maintenanceWorker)
+        .filter((w): w is MaintenanceWorker => w !== null)
+        .map((w) => [w.id, w]),
+    ).values(),
+  );
 
   const visibleTasks = tasks
     .filter((t) => {
@@ -72,6 +95,69 @@ export default function MaintenanceManagerPage() {
       return (second.priority ?? 0) - (first.priority ?? 0);
     });
 
+  async function handleCreateTask(values: CreateMaintenanceTaskValues) {
+    if (creating) {
+      return;
+    }
+    const selectedLocation = locations.find((l) => l.id === values.locationId);
+
+    if (!selectedLocation) {
+      return;
+    }
+    const selectedWorker =
+      values.maintenanceWorkerId === null
+        ? null
+        : (workers.find((worker) => worker.id === values.maintenanceWorkerId) ??
+          null);
+
+    setCreating(true);
+
+    try {
+      //Ide jön az api
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2500);
+      });
+
+      setTasks((currentTasks) => {
+        const nextId =
+          currentTasks.length > 0
+            ? Math.max(...currentTasks.map((t) => t.id)) + 1
+            : 1;
+
+        const now = new Date().toISOString();
+
+        return [
+          {
+            id: nextId,
+            title: values.title,
+            location: selectedLocation,
+            maintenanceWorker: selectedWorker,
+            status: selectedWorker === null ? "INCOMING" : "ASSIGNED",
+
+            priority: values.priority,
+            description: values.description,
+            managerNote: values.managerNote,
+            workNote: null,
+
+            createdAt: now,
+            dueAt:
+              values.dueAt === null
+                ? null
+                : new Date(values.dueAt).toISOString(),
+            assignedAt: selectedWorker ? now : null,
+            completedAt: null,
+            inspectedAt: null,
+          },
+          ...currentTasks,
+        ];
+      });
+
+      setCreateTaskPopupOpen(false);
+    } finally {
+      setCreating(false);
+    }
+  }
+
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Karbantartásvezetői felület" />
@@ -81,7 +167,7 @@ export default function MaintenanceManagerPage() {
             type="button"
             className="btn btn-primary"
             onClick={() => {
-              console.log("popup");
+              setCreateTaskPopupOpen(true);
             }}
           >
             <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>
@@ -156,6 +242,21 @@ export default function MaintenanceManagerPage() {
           </div>
         )}
       </PageContainer>
+
+      {createTaskPopupOpen && (
+        <MaintenanceTaskCreatePopup
+          open
+          loading={creating}
+          locations={locations}
+          workers={workers}
+          onCreate={handleCreateTask}
+          onClose={() => {
+            if (!creating) {
+              setCreateTaskPopupOpen(false);
+            }
+          }}
+        />
+      )}
 
       <MaintenanceDetailsPopup
         task={selectedTask}

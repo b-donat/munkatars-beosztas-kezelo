@@ -42,3 +42,13 @@ export interface MaintenanceTask {
   completedAt: string | null;
   inspectedAt: string | null;
 }
+
+export interface CreateMaintenanceTaskValues {
+  title: string;
+  locationId: number;
+  maintenanceWorkerId: number | null;
+  priority: number | null;
+  description: string;
+  managerNote: string | null;
+  dueAt: string | null;
+}
