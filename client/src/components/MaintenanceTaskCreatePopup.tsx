@@ -40,6 +40,10 @@ export default function MaintenanceTaskCreatePopup({
     locationId: locations[0]?.id ?? 0,
   }));
 
+  const [selectedAreaId, setSelectedAreaId] = useState<number>(
+    () => locations[0]?.area.id ?? 0,
+  );
+
   function handleClose() {
     if (!loading) {
       onClose();
@@ -51,6 +55,16 @@ export default function MaintenanceTaskCreatePopup({
   if (!open) {
     return null;
   }
+
+  const areas = Array.from(
+    new Map(
+      locations.map((location) => [location.area.id, location.area]),
+    ).values(),
+  );
+
+  const filteredLocations = locations.filter(
+    (location) => location.area.id === selectedAreaId,
+  );
 
   const isFormValid =
     values.title.trim() !== "" &&
@@ -126,39 +140,79 @@ export default function MaintenanceTaskCreatePopup({
                 ></input>
               </div>
 
-              <div className="mb-3">
-                <label
-                  htmlFor="maintenance-create-location"
-                  className="form-label fw-semibold"
-                >
-                  Helyszín
-                </label>
+              <div className="row g-3 mb-3">
+                <div className="col-12 col-sm-6">
+                  <label
+                    htmlFor="maintenance-create-area"
+                    className="form-label fw-semibold"
+                  >
+                    Terület
+                  </label>
 
-                <select
-                  id="maintenance-create-location"
-                  className="form-select"
-                  value={values.locationId}
-                  onChange={(e) =>
-                    setValues((c) => ({
-                      ...c,
-                      locationId: Number(e.target.value),
-                    }))
-                  }
-                  disabled={loading}
-                  required
-                >
-                  <option value={0} disabled>
-                    Válassz helyszínt
-                  </option>
-                  {locations.map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {location.area.name} - {location.name}{" "}
-                      {location.roomNumber
-                        ? `- ${location.roomNumber}. helyiség`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
+                  <select
+                    id="maintenance-create-area"
+                    className="form-select"
+                    value={selectedAreaId}
+                    onChange={(e) => {
+                      const nextAreaId = Number(e.target.value);
+
+                      const firsLocationInArea = locations.find(
+                        (location) => location.area.id === nextAreaId,
+                      );
+
+                      setSelectedAreaId(nextAreaId);
+
+                      setValues((c) => ({
+                        ...c,
+                        locationId: firsLocationInArea?.id ?? 0,
+                      }));
+                    }}
+                    disabled={loading}
+                    required
+                  >
+                    {areas.map((area) => (
+                      <option value={area.id} key={area.id}>
+                        {area.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="col-12 col-sm-6">
+                  <label
+                    htmlFor="maintenance-create-location"
+                    className="form-label fw-semibold"
+                  >
+                    Helyiség
+                  </label>
+
+                  <select
+                    id="maintenance-create-location"
+                    className="form-select"
+                    value={values.locationId}
+                    onChange={(e) =>
+                      setValues((c) => ({
+                        ...c,
+                        locationId: Number(e.target.value),
+                      }))
+                    }
+                    disabled={loading || filteredLocations.length === 0}
+                    required
+                  >
+                    {filteredLocations.length === 0 ? (
+                      <option value={0}>Nincs elérhető helyiség</option>
+                    ) : (
+                      filteredLocations.map((location) => (
+                        <option value={location.id} key={location.id}>
+                          {location.name}
+                          {location.roomNumber
+                            ? ` - ${location.roomNumber}. helyiség`
+                            : ""}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
               </div>
 
               <div className="row g-3 mb-3">
@@ -266,29 +320,29 @@ export default function MaintenanceTaskCreatePopup({
                   required
                 />
               </div>
+            </div>
 
-              <div>
-                <label
-                  htmlFor="maintenance-create-manager-note"
-                  className="form-label fw-semibold"
-                >
-                  Vezetői megjegyzés
-                </label>
-
-                <textarea
-                  className="form-control"
-                  id="maintenance-create-manager-note"
-                  rows={3}
-                  value={values.managerNote ?? ""}
-                  onChange={(e) =>
-                    setValues((c) => ({
-                      ...c,
-                      managerNote: e.target.value || null,
-                    }))
-                  }
-                  disabled={loading}
-                  placeholder="Karbantartói megjegyzés"
-                />
+            <div className="modal-footer">
+              <div className="row g-2 w-100">
+                <div className="col-6">
+                  <button
+                    className="btn btn-outline-secondary w-100"
+                    type="button"
+                    onClick={handleClose}
+                    disabled={loading}
+                  >
+                    Mégse
+                  </button>
+                </div>
+                <div className="col-6">
+                  <button
+                    className="btn btn-primary w-100"
+                    type="submit"
+                    disabled={loading || !isFormValid}
+                  >
+                    {!loading ? "Létrehozás" : "Mentés..."}
+                  </button>
+                </div>
               </div>
             </div>
           </form>
