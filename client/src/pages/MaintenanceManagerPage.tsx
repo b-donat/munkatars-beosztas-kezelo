@@ -12,6 +12,15 @@ import type { MaintenanceStatus } from "../types/status";
 
 type MaintenanceManagerStatusFilter = "ALL" | MaintenanceStatus;
 
+const maintenanceManagerStatusOrder: Record<MaintenanceStatus, number> = {
+  COMPLETED: 0,
+  INCOMING: 1,
+  REWORK: 2,
+  ASSIGNED: 3,
+  APPROVED: 4,
+  CANCELLED: 5,
+};
+
 export default function MaintenanceManagerPage() {
   const [search, setSearch] = useState("");
   const [tasks] = useState(initialMaintenanceTasks);
@@ -53,16 +62,9 @@ export default function MaintenanceManagerPage() {
       );
     })
     .sort((first, second) => {
-      const statusOrder: Record<MaintenanceStatus, number> = {
-        COMPLETED: 0,
-        INCOMING: 1,
-        REWORK: 2,
-        ASSIGNED: 3,
-        APPROVED: 4,
-        CANCELLED: 5,
-      };
-
-      const statusDiff = statusOrder[first.status] - statusOrder[second.status];
+      const statusDiff =
+        maintenanceManagerStatusOrder[first.status] -
+        maintenanceManagerStatusOrder[second.status];
 
       if (statusDiff !== 0) {
         return statusDiff;
@@ -77,12 +79,12 @@ export default function MaintenanceManagerPage() {
         <div className="d-flex justify-content-end">
           <button
             type="button"
-            className="btn btn-priamry"
+            className="btn btn-primary"
             onClick={() => {
               console.log("popup");
             }}
           >
-            <i className="bi bi-plus-lg me-1"></i>
+            <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>
             Új feladat
           </button>
         </div>
@@ -92,7 +94,7 @@ export default function MaintenanceManagerPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Keresés feladat, helyszín vagy a karbantartó neve alapján"
+              placeholder="Feladat, helyszín vagy a karbantartó keresése..."
             />
           </div>
 
@@ -126,7 +128,7 @@ export default function MaintenanceManagerPage() {
         </div>
 
         {visibleTasks.length > 0 ? (
-          <div className="row g-3 align-items-strech">
+          <div className="row g-3 align-items-stretch">
             {visibleTasks.map((t) => (
               <div className="col-12 col-xl-6 d-flex" key={t.id}>
                 <MaintenanceCard
@@ -140,14 +142,16 @@ export default function MaintenanceManagerPage() {
         ) : (
           <div className="text-center text-body-secondary py-5">
             <i
-              className={` bi ${normalizedSearch ? "bi-search" : "bi-funnel"} fs-2 d-block mb-2`}
+              className={` bi ${normalizedSearch ? "bi-search" : statusFilter !== "ALL" ? "bi-funnel" : "bi-tools"} fs-2 d-block mb-2`}
               aria-hidden="true"
             />
 
             <p className="mb-0">
               {normalizedSearch
                 ? "Nincs találat."
-                : "Nincs ilyen státuszú feladat."}
+                : statusFilter !== "ALL"
+                  ? "Nincs ilyen státuszú feladat."
+                  : "Nincs karbantartási feladat."}
             </p>
           </div>
         )}
