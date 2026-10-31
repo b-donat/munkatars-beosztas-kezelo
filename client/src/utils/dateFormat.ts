@@ -36,3 +36,12 @@ export function formatWeekdayDate(value: string | Date): string {
     weekday: "long",
   });
 }
+
+export function formatDateWeekday(value: string | Date): string {
+  return toDate(value).toLocaleString(huLocale, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+  });
+}

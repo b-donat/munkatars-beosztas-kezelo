@@ -1,20 +1,28 @@
 import type { MaintenanceTask } from "../types/maintenance";
 import { formatDateTime } from "../utils/dateFormat";
 import { useState } from "react";
+import StatusBadge from "./StatusBadge";
+
+import {
+  formatMaintenanceLocation,
+  formatMaintenanceWorker,
+  getMaintenancePriorityClass,
+} from "../utils/maintenanceFormat";
 
 interface MaintenanceCardProps {
   task: MaintenanceTask;
   onOpenDetails: (id: number) => void;
-  onComplete: (id: number) => void;
+  onComplete?: (id: number) => void;
+  variant?: "worker" | "manager";
 }
 
 export default function MaintenanceCard({
   task,
   onOpenDetails,
   onComplete,
+  variant = "worker",
 }: MaintenanceCardProps) {
   const [currentTime] = useState(() => Date.now());
-  const canComplete = task.status === "ASSIGNED" || task.status === "REWORK";
 
   const overdue =
     task.dueAt !== null &&
@@ -23,20 +31,18 @@ export default function MaintenanceCard({
     task.status !== "COMPLETED" &&
     task.status !== "APPROVED";
 
-  const priorityClass =
-    task.priority !== null && task.priority >= 6
-      ? "bg-danger-subtle text-danger-emphasis"
-      : task.priority !== null && task.priority >= 4
-        ? "bg-warning-subtle text-warning-emphasis"
-        : "bg-body-secondary text-body-emphasis";
+  const priorityClass = getMaintenancePriorityClass(task.priority);
 
-  const locationName = [
-    task.location.area.name,
-    task.location.name,
-    task.location.roomNumber ? `${task.location.roomNumber}. szoba` : null,
-  ]
-    .filter(Boolean)
-    .join(" - ");
+  const locationName = formatMaintenanceLocation(task.location);
+
+  const roleManager = variant === "manager";
+
+  const workerName = formatMaintenanceWorker(task.maintenanceWorker);
+
+  const canComplete =
+    !roleManager &&
+    onComplete !== undefined &&
+    (task.status === "ASSIGNED" || task.status === "REWORK");
 
   return (
     <article className="card shadow-sm overflow-hidden h-100 w-100">
@@ -53,14 +59,18 @@ export default function MaintenanceCard({
             </div>
           </div>
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
-            {task.status === "REWORK" && (
-              <span
-                className="status-badge-maintenance d-inline-flex align-items-center justify-content-center"
-                aria-label="Javítandó"
-                title="Javítandó"
-              >
-                <i className="bi bi-tools" aria-hidden="true"></i>
-              </span>
+            {roleManager ? (
+              <StatusBadge status={task.status} />
+            ) : (
+              task.status === "REWORK" && (
+                <span
+                  className="status-badge-maintenance d-inline-flex align-items-center justify-content-center"
+                  aria-label="Javítandó"
+                  title="Javítandó"
+                >
+                  <i className="bi bi-tools" aria-hidden="true"></i>
+                </span>
+              )
             )}
 
             <button
@@ -86,14 +96,20 @@ export default function MaintenanceCard({
                 className="bi bi-exclamation-diamond fw-bold me-1"
                 aria-hidden="true"
               ></i>
-              Prioritás: {task.priority ?? "-"}
+              Prioritás: {task.priority}
             </span>
           )}
+
           {task.dueAt && (
             <span
               className={`badge ${overdue ? "bg-danger-subtle text-danger-emphasis" : "bg-body-secondary fw-normal text-body-emphasis"}`}
             >
-              {overdue && <i className="bi bi-exclamation-square-fill me-1" />}
+              {overdue && (
+                <i
+                  className="bi bi-exclamation-square-fill me-1"
+                  aria-hidden="true"
+                />
+              )}
               {formatDateTime(task.dueAt)}
             </span>
           )}
@@ -103,13 +119,20 @@ export default function MaintenanceCard({
           {task.description}
         </p>
 
+        {roleManager && (
+          <div className="border-top pt-2 mt-1">
+            <div className="small text-body-secondary">Karbantartó</div>
+            <div className="fw-semibold text-break">{workerName}</div>
+          </div>
+        )}
+
         {canComplete && (
           <div className="row justify-content-end mt-auto">
             <div className="col-12 col-sm-auto">
               <button
                 type="button"
                 className="btn btn-primary w-100 px-sm-4"
-                onClick={() => onComplete(task.id)}
+                onClick={() => onComplete?.(task.id)}
               >
                 <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
                 Elvégeztem

@@ -6,6 +6,8 @@ import VerifyOtpPage from "./pages/VerifyOtpPage";
 import CleanerPage from "./pages/CleanerPage";
 import DriverPage from "./pages/DriverPage";
 import MaintenancePage from "./pages/MaintenancePage";
+import CleanerManagerPage from "./pages/CleanerManagerPage";
+import MaintenanceManagerPage from "./pages/MaintenanceManagerPage";
 
 function App() {
   return (
@@ -18,6 +20,8 @@ function App() {
       <Route path="/cleaner" element={<CleanerPage />} />
       <Route path="/driver" element={<DriverPage />} />
       <Route path="/maintenance" element={<MaintenancePage />} />
+      <Route path="/cleaner-manager" element={<CleanerManagerPage />} />
+      <Route path="/maintenance-manager" element={<MaintenanceManagerPage />} />
     </Routes>
   );
 }

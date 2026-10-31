@@ -2,6 +2,7 @@ import type { MaintenanceTask } from "../types/maintenance";
 import useModalBehavior from "../hooks/useModalBehavior";
 
 import { useState, type SubmitEvent } from "react";
+import { formatMaintenanceLocation } from "../utils/maintenanceFormat";
 
 interface MaintenanceCompletePopupProps {
   task: MaintenanceTask | null;
@@ -32,13 +33,7 @@ export default function MaintenanceCompletePopup({
 
   const bodyExist = task.status === "REWORK";
 
-  const locationName = [
-    task.location.area.name,
-    task.location.name,
-    task.location.roomNumber ? `${task.location.roomNumber}. szoba` : null,
-  ]
-    .filter(Boolean)
-    .join(" - ");
+  const locationName = formatMaintenanceLocation(task.location);
 
   function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();

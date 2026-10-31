@@ -5,6 +5,11 @@ import type { MaintenanceTask } from "../types/maintenance";
 import useModalBehavior from "../hooks/useModalBehavior";
 import { formatDateTime } from "../utils/dateFormat";
 
+import {
+  getMaintenancePriorityClass,
+  formatMaintenanceLocation,
+} from "../utils/maintenanceFormat";
+
 interface MaintenanceDetailsPopupProps {
   task: MaintenanceTask | null;
   onClose: () => void;
@@ -34,20 +39,9 @@ export default function MaintenanceDetailsPopup({
     return null;
   }
 
-  const locationName = [
-    task.location.area.name,
-    task.location.name,
-    task.location.roomNumber ? `${task.location.roomNumber}. helyiség` : null,
-  ]
-    .filter(Boolean)
-    .join(" - ");
+  const locationName = formatMaintenanceLocation(task.location);
 
-  const priorityClass =
-    task.priority !== null && task.priority >= 6
-      ? "bg-danger-subtle text-danger-emphasis"
-      : task.priority !== null && task.priority >= 4
-        ? "bg-warning-subtle text-warning-emphasis"
-        : "bg-body-secondary text-body-emphasis";
+  const priorityClass = getMaintenancePriorityClass(task.priority);
 
   return (
     <>
