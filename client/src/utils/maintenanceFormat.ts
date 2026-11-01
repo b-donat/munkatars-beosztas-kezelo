@@ -1,10 +1,40 @@
-import type { MaintenanceTask } from "../types/maintenance";
+import type {
+  MaintenanceAssignment,
+  MaintenanceLocation,
+  MaintenanceWorker,
+} from "../types/maintenance";
 
-type MaintenanceLocation = MaintenanceTask["location"];
-type MaintenanceWorker = MaintenanceTask["maintenanceWorker"];
+export function getPrimaryMaintenanceWorker(
+  assignments: MaintenanceAssignment[],
+): MaintenanceWorker | null {
+  return (
+    assignments.find((assignment) => assignment.role === "PRIMARY")
+      ?.worker ?? null
+  );
+}
 
-export function formatMaintenanceWorker(worker: MaintenanceWorker): string {
-  return worker ? `${worker.lastName} ${worker.lastName}` : "Nincs kisztva";
+export function getSecondaryMaintenanceWorkers(
+  assignments: MaintenanceAssignment[],
+): MaintenanceWorker[] {
+  return assignments
+    .filter((assignment) => assignment.role === "SECONDARY")
+    .map((assignment) => assignment.worker);
+}
+
+export function formatMaintenanceWorker(
+  worker: MaintenanceWorker | null,
+): string {
+  return worker ? `${worker.lastName} ${worker.firstName}` : "Nincs kiosztva";
+}
+
+export function formatMaintenanceWorkers(workers: MaintenanceWorker[]): string {
+  if (workers.length === 0) {
+    return "Nincs további karbantartó";
+  }
+
+  return workers
+    .map((worker) => `${worker.lastName} ${worker.firstName}`)
+    .join(", ");
 }
 
 export function formatMaintenanceLocation(
@@ -25,7 +55,7 @@ export function getMaintenancePriorityClass(priority: number | null): string {
   }
 
   if (priority !== null && priority >= 4) {
-    return "bg-warning-suubtle text-warning-emphasis";
+    return "bg-warning-subtle text-warning-emphasis";
   }
   return "bg-body-secondary text-body-emphasis";
 }

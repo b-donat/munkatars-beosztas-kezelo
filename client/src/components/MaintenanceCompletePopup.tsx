@@ -3,6 +3,7 @@ import useModalBehavior from "../hooks/useModalBehavior";
 
 import { useState, type SubmitEvent } from "react";
 import { formatMaintenanceLocation } from "../utils/maintenanceFormat";
+import SubmitButton from "./SubmitButton";
 
 interface MaintenanceCompletePopupProps {
   task: MaintenanceTask | null;
@@ -129,22 +130,12 @@ export default function MaintenanceCompletePopup({
                   </button>
                 </div>
                 <div className="col-6">
-                  <button type="submit" className="btn btn-primary w-100">
-                    {loading ? (
-                      <>
-                        <span
-                          className="spinner-border spinner-border-sm me-2"
-                          aria-hidden="true"
-                        ></span>
-                        Mentés...
-                      </>
-                    ) : (
-                      <>
-                        <i className="bi bi-check-circle me-2"></i>
-                        Mentés
-                      </>
-                    )}
-                  </button>
+                  <SubmitButton
+                    loading={loading}
+                    text={bodyExist ? "Mentés" : "Igen, elvégeztem"}
+                    loadingText="Mentés"
+                    icon="bi-check-circle"
+                  />
                 </div>
               </div>
             </div>

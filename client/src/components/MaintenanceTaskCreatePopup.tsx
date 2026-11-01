@@ -7,6 +7,9 @@ import type {
 import { useState, type SubmitEvent } from "react";
 
 import useModalBehavior from "../hooks/useModalBehavior";
+import SubmitButton from "./SubmitButton";
+import FormLabel from "./FormLabel";
+import type { title } from "process";
 
 interface MaintenanceTaskCreatePopupProps {
   open: boolean;
@@ -20,7 +23,8 @@ interface MaintenanceTaskCreatePopupProps {
 const initValues: CreateMaintenanceTaskValues = {
   title: "",
   locationId: 0,
-  maintenanceWorkerId: null,
+  primaryWorkerId: null,
+  secondaryWorkerIds: [],
   priority: null,
   description: "",
   managerNote: null,
@@ -87,6 +91,12 @@ export default function MaintenanceTaskCreatePopup({
   const selectedLocation =
     locations.find((location) => location.id === values.locationId) ?? null;
 
+  const availableSecondaryWorkers = workers.filter(
+    (worker) =>
+      worker.id !== values.primaryWorkerId &&
+      !values.secondaryWorkerIds.includes(worker.id),
+  );
+
   const isFormValid =
     values.title.trim() !== "" &&
     values.description.trim() !== "" &&
@@ -141,12 +151,9 @@ export default function MaintenanceTaskCreatePopup({
             </div>
             <div className="modal-body">
               <div className="mb-3">
-                <label
-                  htmlFor="maintenance-create-task-title"
-                  className="form-label fw-semibold"
-                >
+                <FormLabel htmlFor="maintenance-create-task-title" required>
                   Feladat címe
-                </label>
+                </FormLabel>
 
                 <input
                   id="maintenance-create-task-title"
@@ -163,12 +170,9 @@ export default function MaintenanceTaskCreatePopup({
 
               <div className="row g-3 mb-3">
                 <div className="col-12 col-sm-6">
-                  <label
-                    htmlFor="maintenance-create-area"
-                    className="form-label fw-semibold"
-                  >
+                  <FormLabel htmlFor="maintenance-create-area" required>
                     Terület
-                  </label>
+                  </FormLabel>
 
                   <select
                     id="maintenance-create-area"
@@ -202,12 +206,12 @@ export default function MaintenanceTaskCreatePopup({
                 </div>
 
                 <div className="col-12 col-sm-6">
-                  <label
+                  <FormLabel
                     htmlFor="maintenance-create-location-search"
-                    className="form-label fw-semibold"
+                    required
                   >
                     Helyiség
-                  </label>
+                  </FormLabel>
 
                   <div className="position-relative">
                     <input
@@ -286,30 +290,37 @@ export default function MaintenanceTaskCreatePopup({
               </div>
               <div className="row g-3 mb-3">
                 <div className="col-12 col-sm-6">
-                  <label
-                    htmlFor="maintenance-create-worker"
-                    className="form-label fw-semibold"
-                  >
-                    Karbantartó
-                  </label>
+                  <FormLabel htmlFor="maintenance-create-worker">
+                    Felelős karbantartó
+                  </FormLabel>
 
                   <select
-                    id="maintenance-create-worker"
                     className="form-select"
-                    value={values.maintenanceWorkerId ?? ""}
-                    onChange={(e) =>
+                    id="maintenance-create-worker"
+                    value={values.primaryWorkerId ?? ""}
+                    onChange={(e) => {
+                      const primaryWorkerId =
+                        e.target.value === "" ? null : Number(e.target.value);
+
                       setValues((c) => ({
                         ...c,
-                        maintenanceWorkerId:
-                          e.target.value === "" ? null : Number(e.target.value),
-                      }))
-                    }
+                        primaryWorkerId,
+
+                        secondaryWorkerIds:
+                          primaryWorkerId === null
+                            ? []
+                            : c.secondaryWorkerIds.filter(
+                                (workerId) => workerId !== primaryWorkerId,
+                              ),
+                      }));
+                    }}
                     disabled={loading}
                   >
                     <option value="">Nincs kiosztva</option>
 
                     {workers.map((worker) => (
-                      <option key={worker.id} value={worker.id}>
+                      <option value={worker.id} key={worker.id}>
+                        {" "}
                         {worker.lastName} {worker.firstName}
                       </option>
                     ))}
@@ -317,12 +328,9 @@ export default function MaintenanceTaskCreatePopup({
                 </div>
 
                 <div className="col-12 col-sm-6">
-                  <label
-                    htmlFor="maintenance-create-priority"
-                    className="form-label fw-semibold"
-                  >
+                  <FormLabel htmlFor="maintenance-create-priority">
                     Prioritás
-                  </label>
+                  </FormLabel>
 
                   <select
                     className="form-select"
@@ -346,13 +354,111 @@ export default function MaintenanceTaskCreatePopup({
                   </select>
                 </div>
               </div>
+
               <div className="mb-3">
-                <label
-                  className="form-label fw-semibold"
-                  htmlFor="maintenance-create-due-at"
+                <FormLabel htmlFor="maintenance-create-secondary-worker">
+                  További karbantartók
+                </FormLabel>
+
+                {values.secondaryWorkerIds.length > 0 && (
+                  <div className="d-flex flex-wrap gap-2 mb-2">
+                    {values.secondaryWorkerIds.map((workerId) => {
+                      const worker = workers.find(
+                        (item) => item.id === workerId,
+                      );
+
+                      if (!worker) {
+                        return null;
+                      }
+
+                      return (
+                        <span
+                          key={worker.id}
+                          className="badge border rounded d-inline flex align-items-center gap-2 p-2 shadow-sm"
+                        >
+                          <span className="fw-normal">
+                            {worker.lastName} {worker.firstName}
+                          </span>
+
+                          <button
+                            type="button"
+                            className="btn btn-sm border-0 p-0 1h-1 text-body-secondary"
+                            disabled={loading}
+                            aria-label={`${worker.lastName} ${worker.firstName} eltávolítása`}
+                            title="Eltávolítás"
+                            onClick={() =>
+                              setValues((c) => ({
+                                ...c,
+                                secondaryWorkerIds: c.secondaryWorkerIds.filter(
+                                  (id) => id !== worker.id,
+                                ),
+                              }))
+                            }
+                          >
+                            <i className="bi bi-xl-lg"></i>
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <select
+                  id="maintenance-create-secondary-worker"
+                  className="form-select"
+                  value=""
+                  disabled={
+                    loading ||
+                    values.primaryWorkerId === null ||
+                    availableSecondaryWorkers.length === 0
+                  }
+                  onChange={(e) => {
+                    if (e.target.value === "") {
+                      return;
+                    }
+                    const workerId = Number(e.target.value);
+
+                    setValues((c) => {
+                      if (
+                        workerId === c.primaryWorkerId ||
+                        c.secondaryWorkerIds.includes(workerId)
+                      ) {
+                        return c;
+                      }
+
+                      return {
+                        ...c,
+                        secondaryWorkerIds: [...c.secondaryWorkerIds, workerId],
+                      };
+                    });
+                  }}
                 >
+                  <option value="">Válassz további karbantartót</option>
+
+                  {availableSecondaryWorkers.map((worker) => (
+                    <option value={worker.id} key={worker.id}>
+                      {worker.lastName} {worker.firstName}
+                    </option>
+                  ))}
+                </select>
+
+                {values.primaryWorkerId === null && (
+                  <div className="form-text">
+                    Előbb válassz felelős karbantartót.
+                  </div>
+                )}
+                {values.primaryWorkerId !== null &&
+                  availableSecondaryWorkers.length === 0 && (
+                    <div className="form-text">
+                      Nincs több hozzáadható karbantartó
+                    </div>
+                  )}
+              </div>
+
+              <div className="mb-3">
+                <FormLabel htmlFor="maintenance-create-due-at">
                   Határidő
-                </label>
+                </FormLabel>
                 <input
                   className="form-control"
                   id="maintenance-create-due-at"
@@ -369,12 +475,9 @@ export default function MaintenanceTaskCreatePopup({
               </div>
 
               <div className="mb-3">
-                <label
-                  htmlFor="maintenance-create-description"
-                  className="form-label fw-semibold"
-                >
+                <FormLabel htmlFor="maintenance-create-description">
                   Leírás
-                </label>
+                </FormLabel>
 
                 <textarea
                   id="maintenance-create-description"
@@ -404,13 +507,12 @@ export default function MaintenanceTaskCreatePopup({
                   </button>
                 </div>
                 <div className="col-6">
-                  <button
-                    className="btn btn-primary w-100"
-                    type="submit"
-                    disabled={loading || !isFormValid}
-                  >
-                    {!loading ? "Létrehozás" : "Mentés..."}
-                  </button>
+                  <SubmitButton
+                    loading={loading}
+                    disabled={!isFormValid}
+                    text="Létrehozás"
+                    loadingText="Létrehozás..."
+                  />
                 </div>
               </div>
             </div>

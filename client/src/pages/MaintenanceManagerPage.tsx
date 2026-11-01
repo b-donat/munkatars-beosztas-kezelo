@@ -50,9 +50,10 @@ export default function MaintenanceManagerPage() {
   const workers: MaintenanceWorker[] = Array.from(
     new Map(
       tasks
-        .map((t) => t.maintenanceWorker)
-        .filter((w): w is MaintenanceWorker => w !== null)
-        .map((w) => [w.id, w]),
+        .flatMap((task) =>
+          task.assignments.map((assignment) => assignment.worker),
+        )
+        .map((worker) => [worker.id, worker]),
     ).values(),
   );
 
@@ -68,7 +69,9 @@ export default function MaintenanceManagerPage() {
       if (normalizedSearch === "") {
         return true;
       }
-      const workerName = formatMaintenanceWorker(t.maintenanceWorker);
+      const workerNames = t.assignments
+        .map((assignment) => formatMaintenanceWorker(assignment.worker))
+        .join(" ");
 
       const values = [
         String(t.id),
@@ -77,7 +80,7 @@ export default function MaintenanceManagerPage() {
         t.location.name,
         t.description,
         t.location.roomNumber,
-        workerName,
+        workerNames,
       ];
 
       return values.some((v) =>
@@ -104,12 +107,25 @@ export default function MaintenanceManagerPage() {
     if (!selectedLocation) {
       return;
     }
-    const selectedWorker =
-      values.maintenanceWorkerId === null
+    const selectedPrimaryWorker =
+      values.primaryWorkerId === null
         ? null
-        : (workers.find((worker) => worker.id === values.maintenanceWorkerId) ??
+        : (workers.find((worker) => worker.id === values.primaryWorkerId) ??
           null);
 
+    const selectedSecondaryWorkers = workers.filter(
+      (worker) =>
+        values.secondaryWorkerIds.includes(worker.id) &&
+        worker.id !== values.primaryWorkerId,
+    );
+
+    if (values.primaryWorkerId !== null && selectedPrimaryWorker === null) {
+      return;
+    }
+
+    if (selectedPrimaryWorker === null && selectedSecondaryWorkers.length > 0) {
+      return;
+    }
     setCreating(true);
 
     try {
@@ -126,13 +142,29 @@ export default function MaintenanceManagerPage() {
 
         const now = new Date().toISOString();
 
+        const assignments =
+          selectedPrimaryWorker === null
+            ? []
+            : [
+                {
+                  worker: selectedPrimaryWorker,
+                  role: "PRIMARY" as const,
+                  assignedAt: now,
+                },
+                ...selectedSecondaryWorkers.map((worker) => ({
+                  worker,
+                  role: "SECONDARY" as const,
+                  assignedAt: now,
+                })),
+              ];
+
         return [
           {
             id: nextId,
             title: values.title,
             location: selectedLocation,
-            maintenanceWorker: selectedWorker,
-            status: selectedWorker === null ? "INCOMING" : "ASSIGNED",
+            assignments,
+            status: selectedPrimaryWorker === null ? "INCOMING" : "ASSIGNED",
 
             priority: values.priority,
             description: values.description,
@@ -144,7 +176,7 @@ export default function MaintenanceManagerPage() {
               values.dueAt === null
                 ? null
                 : new Date(values.dueAt).toISOString(),
-            assignedAt: selectedWorker ? now : null,
+            assignedAt: selectedPrimaryWorker === null ? null : now,
             completedAt: null,
             inspectedAt: null,
           },

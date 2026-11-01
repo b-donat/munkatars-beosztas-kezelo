@@ -10,6 +10,7 @@ import type { MaintenanceStatus } from "../types/status";
 import MaintenanceCompletePopup from "../components/MaintenanceCompletePopup";
 
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
+import { getPrimaryMaintenanceWorker } from "../utils/maintenanceFormat";
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
 
 const TASKS_PER_PAGE = 12;
@@ -38,7 +39,11 @@ export default function MaintenancePage() {
   const taskToComplete = tasks.find((t) => t.id === completeTaskId) ?? null;
 
   const visibleTasks = tasks
-    .filter((t) => t.maintenanceWorker?.id === currentWorkerId)
+    .filter((t) =>
+      t.assignments.some(
+        (assignement) => assignement.worker.id === currentWorkerId,
+      ),
+    )
     .filter((t) => {
       if (statusFilter === "ALL") {
         return true;
@@ -98,6 +103,18 @@ export default function MaintenancePage() {
     if (completeTaskId === null || completing) {
       return;
     }
+
+    const taskToUpdate = tasks.find((task) => task.id === completeTaskId);
+    if (!taskToUpdate) {
+      return;
+    }
+
+    const primaryWorker = getPrimaryMaintenanceWorker(taskToUpdate.assignments);
+
+    if (primaryWorker?.id !== currentWorkerId) {
+      return;
+    }
+
     setCompleting(true);
 
     try {
@@ -112,8 +129,8 @@ export default function MaintenancePage() {
             ? {
                 ...t,
                 status: "COMPLETED",
-                workNote,
                 completedAt: new Date().toISOString(),
+                workNote: workNote.trim() === "" ? null : workNote.trim(),
               }
             : t,
         ),
@@ -162,6 +179,7 @@ export default function MaintenancePage() {
                 <div className="col-12 col-xl-6 d-flex" key={t.id}>
                   <MaintenanceCard
                     task={t}
+                    currentWorkerId={currentWorkerId}
                     onOpenDetails={setSelectedTaskId}
                     onComplete={setCompleteTaskId}
                   />

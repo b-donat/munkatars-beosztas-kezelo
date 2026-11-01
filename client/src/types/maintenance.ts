@@ -3,7 +3,7 @@ import type { MaintenanceStatus } from "./status";
 export const maintenanceStatusLabels: Record<MaintenanceStatus, string> = {
   INCOMING: "Beérkezett",
   ASSIGNED: "Kiosztva",
-  COMPLETED: "Teljesítve",
+  COMPLETED: "Ellenőrzésre vár",
   REWORK: "Javítandó",
   APPROVED: "Elfogadva",
   CANCELLED: "Törölve",
@@ -22,11 +22,19 @@ export interface MaintenanceWorker {
   lastName: string;
 }
 
+export type MaintenanceAssignmentRole = "PRIMARY" | "SECONDARY";
+
+export interface MaintenanceAssignment {
+  worker: MaintenanceWorker;
+  role: MaintenanceAssignmentRole;
+  assignedAt: string;
+}
+
 export interface MaintenanceTask {
   id: number;
 
   location: MaintenanceLocation;
-  maintenanceWorker: MaintenanceWorker | null;
+  assignments: MaintenanceAssignment[];
 
   title: string;
   status: MaintenanceStatus;
@@ -46,7 +54,10 @@ export interface MaintenanceTask {
 export interface CreateMaintenanceTaskValues {
   title: string;
   locationId: number;
-  maintenanceWorkerId: number | null;
+
+  primaryWorkerId: number | null;
+  secondaryWorkerIds: number[];
+
   priority: number | null;
   description: string;
   managerNote: string | null;

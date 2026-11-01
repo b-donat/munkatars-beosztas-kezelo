@@ -6,7 +6,10 @@ import StatusBadge from "./StatusBadge";
 import {
   formatMaintenanceLocation,
   formatMaintenanceWorker,
+  formatMaintenanceWorkers,
   getMaintenancePriorityClass,
+  getPrimaryMaintenanceWorker,
+  getSecondaryMaintenanceWorkers,
 } from "../utils/maintenanceFormat";
 
 interface MaintenanceCardProps {
@@ -14,6 +17,7 @@ interface MaintenanceCardProps {
   onOpenDetails: (id: number) => void;
   onComplete?: (id: number) => void;
   variant?: "worker" | "manager";
+  currentWorkerId?: number;
 }
 
 export default function MaintenanceCard({
@@ -21,6 +25,7 @@ export default function MaintenanceCard({
   onOpenDetails,
   onComplete,
   variant = "worker",
+  currentWorkerId,
 }: MaintenanceCardProps) {
   const [currentTime] = useState(() => Date.now());
 
@@ -37,10 +42,17 @@ export default function MaintenanceCard({
 
   const roleManager = variant === "manager";
 
-  const workerName = formatMaintenanceWorker(task.maintenanceWorker);
+  const primaryWorker = getPrimaryMaintenanceWorker(task.assignments);
+  const primaryWorkerName = formatMaintenanceWorker(primaryWorker);
+  const secondaryWorkers = getSecondaryMaintenanceWorkers(task.assignments);
+  const secondaryWorkerNames = formatMaintenanceWorkers(secondaryWorkers);
+
+  const isPrimaryWorker =
+    primaryWorker !== null && primaryWorker.id === currentWorkerId;
 
   const canComplete =
     !roleManager &&
+    isPrimaryWorker &&
     onComplete !== undefined &&
     (task.status === "ASSIGNED" || task.status === "REWORK");
 
@@ -120,9 +132,18 @@ export default function MaintenanceCard({
         </p>
 
         {roleManager && (
-          <div className="border-top pt-2 mt-1">
-            <div className="small text-body-secondary">Karbantartó</div>
-            <div className="fw-semibold text-break">{workerName}</div>
+          <div className="border-top pt-2 mt-auto">
+            <div className="small text-body-secondary">Felelős karbantartó</div>
+            <div className="fw-semibold text-break">{primaryWorkerName}</div>
+
+            {secondaryWorkers.length > 0 && (
+              <>
+                <div className="small text-body-secondary mt-2">
+                  További karbantartók
+                </div>
+                <div className="small text-break">{secondaryWorkerNames}</div>
+              </>
+            )}
           </div>
         )}
 
