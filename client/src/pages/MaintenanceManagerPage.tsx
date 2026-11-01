@@ -2,6 +2,7 @@ import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
 import SearchInput from "../components/SearchInput";
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
+import MaintenanceAssignPopup from "../components/MaintenanceAssignPopup";
 
 import MaintenanceCard from "../components/MaintenanceCard";
 import MaintenanceTaskCreatePopup from "../components/MaintenanceTaskCreatePopup";
@@ -46,10 +47,16 @@ export default function MaintenanceManagerPage() {
   const [creating, setCreating] = useState(false);
 
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
+
+  const [assignTaskId, setAssignTaskId] = useState<number | null>(null);
+
+  const [assigning, setAssigning] = useState(false);
+
   const [statusFilter, setStatusFilter] =
     useState<MaintenanceManagerStatusFilter>("ALL");
   const [inspecting, setInspecting] = useState(false);
 
+  const taskToAssign = tasks.find((t) => t.id === assignTaskId) ?? null;
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
@@ -218,6 +225,71 @@ export default function MaintenanceManagerPage() {
     }
   }
 
+  async function handleAssignTask(
+    taskId: number,
+    primaryWorkerId: number,
+    secondaryWorkerIds: number[],
+  ) {
+    if (assigning) {
+      return;
+    }
+
+    const task = tasks.find((item) => item.id === taskId);
+
+    if (!task || task.status !== "INCOMING") {
+      return;
+    }
+
+    const primaryWorker =
+      workers.find((worker) => worker.id === primaryWorkerId) ?? null;
+
+    if (!primaryWorker) {
+      return;
+    }
+
+    const secondaryWorkers = workers.filter(
+      (worker) =>
+        secondaryWorkerIds.includes(worker.id) && worker.id !== primaryWorkerId,
+    );
+    setAssigning(true);
+
+    try {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2500);
+      });
+
+      const now = new Date().toISOString();
+
+      setTasks((currentTasks) =>
+        currentTasks.map((item) =>
+          item.id === taskId
+            ? {
+                ...item,
+                status: "ASSIGNED",
+                assignedAt: now,
+                assignments: [
+                  {
+                    worker: primaryWorker,
+                    role: "PRIMARY" as const,
+                    assignedAt: now,
+                  },
+                  ...secondaryWorkers.map((worker) => ({
+                    worker,
+                    role: "SECONDARY" as const,
+                    assignedAt: now,
+                  })),
+                ],
+              }
+            : item,
+        ),
+      );
+
+      setAssignTaskId(null);
+    } finally {
+      setAssigning(false);
+    }
+  }
+
   async function handleCreateTask(values: CreateMaintenanceTaskValues) {
     if (creating) {
       return;
@@ -376,6 +448,10 @@ export default function MaintenanceManagerPage() {
                   task={t}
                   variant="manager"
                   onOpenDetails={setSelectedTaskId}
+                  onAssign={(taskId) => {
+                    setSelectedTaskId(null);
+                    setAssignTaskId(taskId);
+                  }}
                 />
               </div>
             ))}
@@ -412,6 +488,19 @@ export default function MaintenanceManagerPage() {
           }}
         />
       )}
+
+      <MaintenanceAssignPopup
+        key={taskToAssign?.id ?? "closed"}
+        task={taskToAssign}
+        workers={workers}
+        loading={assigning}
+        onAssign={handleAssignTask}
+        onClose={() => {
+          if (!assigning) {
+            setAssignTaskId(null);
+          }
+        }}
+      />
 
       <MaintenanceDetailsPopup
         key={selectedTask?.id ?? "closed"}
