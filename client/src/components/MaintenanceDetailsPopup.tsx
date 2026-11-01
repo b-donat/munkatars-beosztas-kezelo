@@ -18,7 +18,6 @@ interface MaintenanceDetailsPopupProps {
   task: MaintenanceTask | null;
   loading?: boolean;
   variant?: "worker" | "manager";
-  inspecting?: boolean;
   onClose: () => void;
   onApprove?: (taskId: number) => void;
   onReturnToRework?: (taskId: number, managerNote: string) => void;
@@ -43,20 +42,28 @@ export default function MaintenanceDetailsPopup({
   task,
   variant = "worker",
   loading = false,
-  inspecting = false,
   onClose,
   onApprove,
   onReturnToRework,
 }: MaintenanceDetailsPopupProps) {
-  const roleManager = variant === "manager";
-
   const showInspection =
-    roleManager && task?.status === "COMPLETED" && task.requiresApproval;
+    variant === "manager" &&
+    task?.status === "COMPLETED" &&
+    task.requiresApproval &&
+    onApprove !== undefined &&
+    onReturnToRework !== undefined;
 
-  const inUse = loading || inspecting;
   const [managerNote, setManagerNote] = useState(task?.managerNote ?? "");
 
-  useModalBehavior(task !== null, onClose);
+  const [managerNoteInvalid, setManagerNoteInvalid] = useState(false);
+
+  function handleClose() {
+    if (!loading) {
+      onClose();
+    }
+  }
+
+  useModalBehavior(task !== null, handleClose);
   if (!task) {
     return null;
   }
@@ -75,7 +82,7 @@ export default function MaintenanceDetailsPopup({
         aria-labelledby={`maintenance-details-title-${task.id}`}
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) {
-            onClose();
+            handleClose();
           }
         }}
       >
@@ -106,7 +113,8 @@ export default function MaintenanceDetailsPopup({
                 type="button"
                 className="btn-close"
                 aria-label="Bezárás"
-                onClick={onClose}
+                onClick={handleClose}
+                disabled={loading}
               ></button>
             </div>
 
@@ -160,13 +168,24 @@ export default function MaintenanceDetailsPopup({
 
                   <textarea
                     id="maintenance-review-note"
-                    className="form-control"
-                    rows={3}
+                    className={`form-control ${managerNoteInvalid ? "is-invalid" : ""}`}
+                    rows={2}
                     value={managerNote}
-                    onChange={(e) => setManagerNote(e.target.value)}
+                    onChange={(e) => {
+                      const nextValue = e.target.value;
+                      setManagerNote(nextValue);
+                      if (nextValue.trim() !== "") {
+                        setManagerNoteInvalid(false);
+                      }
+                    }}
                     placeholder="Javításra visszaküldéskor kötelező..."
-                    disabled={inUse}
-                  ></textarea>
+                    disabled={loading}
+                  />
+                  {managerNoteInvalid && (
+                    <div className="invalid-feedback">
+                      A javításra visszaküldéshez vezetői megjegyzés szükséges.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -207,17 +226,25 @@ export default function MaintenanceDetailsPopup({
                 </div>
               </div>
             </div>
-            <div className="modal-footer">
-              {showInspection ? (
+            {showInspection && (
+              <div className="modal-footer">
                 <div className="row g-2 w-100">
                   <div className="col-12 col-sm-6">
                     <button
                       type="button"
-                      className="btn btn-outline-warning w-100"
-                      disabled={inUse || managerNote.trim() === ""}
-                      onClick={() =>
-                        onReturnToRework?.(task.id, managerNote.trim())
-                      }
+                      className="btn btn-outline-eto-gold w-100"
+                      disabled={loading}
+                      onClick={() => {
+                        const normalizedManagerNote = managerNote.trim();
+                        if (normalizedManagerNote === "") {
+                          setManagerNoteInvalid(true);
+                          document
+                            .getElementById("maintenance-review-note")
+                            ?.focus();
+                          return;
+                        }
+                        onReturnToRework?.(task.id, normalizedManagerNote);
+                      }}
                     >
                       <i
                         className="bi bi-arrow-counterclockwise me-2"
@@ -237,17 +264,8 @@ export default function MaintenanceDetailsPopup({
                     />
                   </div>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary"
-                  onClick={onClose}
-                  disabled={loading}
-                >
-                  Bezárás
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </form>
         </div>
       </div>

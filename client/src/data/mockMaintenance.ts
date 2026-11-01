@@ -357,7 +357,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Sérült konnektorfedél",
     status: "COMPLETED",
     priority: 4,
-    requiresApproval: false,
+    requiresApproval: true,
     description:
       "Az ablak melletti konnektor fedele megrepedt és részben elvált a faltól.",
     workNote: "A sérült fedelet új, megfelelő méretű fedélre cseréltem.",

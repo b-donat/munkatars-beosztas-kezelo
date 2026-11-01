@@ -179,6 +179,26 @@ body {
   --bs-btn-focus-shadow-rgb: var(--etoGold);
 }
 
+.btn-outline-eto-gold {
+  --bs-btn-color: var(--etoGold);
+  --bs-btn-border-color: var(--etoGold);
+
+  --bs-btn-hover-color: var(--etoWhite);
+  --bs-btn-hover-bg: var(--etoGold);
+  --bs-btn-hover-border-color: var(--etoGold);
+
+  --bs-btn-focus-shadow-rgb: var(--etoGoldRGB);
+
+  --bs-btn-active-color: var(--etoWhite);
+  --bs-btn-active-bg: var(--etoGold);
+  --bs-btn-active-border-color: var(--etoGold);
+
+  --bs-btn-disabled-color: var(--etoGold);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: var(--etoGold);
+  --bs-gradinet: none;
+}
+
 .btn-close:focus {
   box-shadow: none;
 }

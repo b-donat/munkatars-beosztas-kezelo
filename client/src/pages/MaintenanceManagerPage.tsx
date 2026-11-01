@@ -14,10 +14,18 @@ import type { MaintenanceStatus } from "../types/status";
 import type {
   CreateMaintenanceTaskValues,
   MaintenanceLocation,
+  MaintenanceTask,
   MaintenanceWorker,
 } from "../types/maintenance";
 
-type MaintenanceManagerStatusFilter = "ALL" | MaintenanceStatus;
+type MaintenanceManagerStatusFilter =
+  | "ALL"
+  | "REVIEW_REQUIRED"
+  | "CLOSED"
+  | "CANCELLED"
+  | "INCOMING"
+  | "ASSIGNED"
+  | "REWORK";
 
 const maintenanceManagerStatusOrder: Record<MaintenanceStatus, number> = {
   COMPLETED: 0,
@@ -30,7 +38,9 @@ const maintenanceManagerStatusOrder: Record<MaintenanceStatus, number> = {
 
 export default function MaintenanceManagerPage() {
   const [search, setSearch] = useState("");
-  const [tasks, setTasks] = useState(initialMaintenanceTasks);
+  const [tasks, setTasks] = useState<MaintenanceTask[]>(
+    initialMaintenanceTasks,
+  );
   const [createTaskPopupOpen, setCreateTaskPopupOpen] = useState(false);
 
   const [creating, setCreating] = useState(false);
@@ -60,12 +70,32 @@ export default function MaintenanceManagerPage() {
 
   const visibleTasks = tasks
     .filter((t) => {
-      if (statusFilter === "ALL") {
-        return true;
-      }
+      switch (statusFilter) {
+        case "ALL":
+          return true;
 
-      return t.status === statusFilter;
+        case "REVIEW_REQUIRED":
+          return t.status === "COMPLETED" && t.requiresApproval;
+
+        case "INCOMING":
+          return t.status === "INCOMING";
+
+        case "ASSIGNED":
+          return t.status === "ASSIGNED";
+
+        case "REWORK":
+          return t.status === "REWORK";
+
+        case "CLOSED":
+          return (
+            t.status === "APPROVED" ||
+            (t.status === "COMPLETED" && !t.requiresApproval)
+          );
+        case "CANCELLED":
+          return t.status === "CANCELLED";
+      }
     })
+
     .filter((t) => {
       if (normalizedSearch === "") {
         return true;
@@ -289,7 +319,9 @@ export default function MaintenanceManagerPage() {
           <button
             type="button"
             className="btn btn-primary"
+            disabled={inspecting || creating}
             onClick={() => {
+              setSelectedTaskId(null);
               setCreateTaskPopupOpen(true);
             }}
           >
@@ -319,11 +351,11 @@ export default function MaintenanceManagerPage() {
               aria-label="Szűrés karbantartási feladatra státusz alapján"
             >
               <option value="ALL">Minden feladat</option>
+              <option value="REVIEW_REQUIRED">Ellenőrzésre vár</option>
               <option value="INCOMING">Beérkezett</option>
               <option value="ASSIGNED">Kiosztva</option>
-              <option value="COMPLETED">Teljesítve / Ellenőrzésre vár</option>
               <option value="REWORK">Javítandó</option>
-              <option value="APPROVED">Elfogadva</option>
+              <option value="CLOSED">Lezárt</option>
               <option value="CANCELLED">Törölve</option>
             </select>
           </div>
