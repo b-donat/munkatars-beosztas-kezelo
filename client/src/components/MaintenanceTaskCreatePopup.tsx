@@ -25,6 +25,7 @@ const initValues: CreateMaintenanceTaskValues = {
   primaryWorkerId: null,
   secondaryWorkerIds: [],
   priority: null,
+  requiresApproval: false,
   description: "",
   managerNote: null,
   dueAt: null,
@@ -116,7 +117,7 @@ export default function MaintenanceTaskCreatePopup({
     }
 
     const secondaryWorkerIds = [...new Set(values.secondaryWorkerIds)].filter(
-      (worekerId) => worekerId !== values.primaryWorkerId,
+      (workerId) => workerId !== values.primaryWorkerId,
     );
 
     const dueAt = dueDate === "" ? null : `${dueDate}T${dueTime || "23:59"}`;
@@ -515,6 +516,29 @@ export default function MaintenanceTaskCreatePopup({
                   disabled={loading}
                   required
                 />
+              </div>
+              <div className="form-check mt-3">
+                <input
+                  type="checkbox"
+                  id="maintenance-create-requires-approval"
+                  className="form-check-input"
+                  checked={values.requiresApproval}
+                  onChange={(e) =>
+                    setValues((c) => ({
+                      ...c,
+                      requiresApproval: e.target.checked,
+                    }))
+                  }
+                  disabled={loading}
+                />
+                <label
+                  htmlFor="maintenance-create-requires-approval"
+                  className="form-check-label"
+                >
+                  <div className="form-text ms-2">
+                    Vezetői jóváhagyás szükséges
+                  </div>
+                </label>
               </div>
             </div>
 

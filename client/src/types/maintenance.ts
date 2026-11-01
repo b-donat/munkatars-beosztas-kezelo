@@ -3,7 +3,7 @@ import type { MaintenanceStatus } from "./status";
 export const maintenanceStatusLabels: Record<MaintenanceStatus, string> = {
   INCOMING: "Beérkezett",
   ASSIGNED: "Kiosztva",
-  COMPLETED: "Ellenőrzésre vár",
+  COMPLETED: "Teljesítve",
   REWORK: "Javítandó",
   APPROVED: "Elfogadva",
   CANCELLED: "Törölve",
@@ -39,6 +39,7 @@ export interface MaintenanceTask {
   title: string;
   status: MaintenanceStatus;
   priority: number | null;
+  requiresApproval: boolean;
 
   description: string;
   workNote: string | null;
@@ -59,7 +60,15 @@ export interface CreateMaintenanceTaskValues {
   secondaryWorkerIds: number[];
 
   priority: number | null;
+  requiresApproval: boolean;
   description: string;
   managerNote: string | null;
   dueAt: string | null;
+}
+
+export function getMaintenanceStatusLabel(task: MaintenanceTask): string {
+  if (task.status === "COMPLETED" && task.requiresApproval) {
+    return "Ellenőrzésre vár";
+  }
+  return maintenanceStatusLabels[task.status];
 }

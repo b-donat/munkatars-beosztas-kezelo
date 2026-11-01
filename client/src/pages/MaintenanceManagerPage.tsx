@@ -167,6 +167,7 @@ export default function MaintenanceManagerPage() {
             status: selectedPrimaryWorker === null ? "INCOMING" : "ASSIGNED",
 
             priority: values.priority,
+            requiresApproval: values.requiresApproval,
             description: values.description,
             managerNote: values.managerNote,
             workNote: null,

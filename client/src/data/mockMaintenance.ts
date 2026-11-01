@@ -67,6 +67,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Csöpögő mosdócsap",
     status: "INCOMING",
     priority: 7,
+    requiresApproval: false,
     description: "A második mosdónál folyamatosan csöpög a hidegvizes csap.",
     workNote: null,
     managerNote: "Lehetőleg még a délutáni edzés előtt készüljön el.",
@@ -91,6 +92,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Kiégett mennyezeti lámpa",
     status: "ASSIGNED",
     priority: 3,
+    requiresApproval: false,
     description: "A bejárat melletti első mennyezeti lámpa nem működik.",
     workNote: null,
     managerNote: null,
@@ -117,6 +119,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Laza ajtókilincs",
     status: "REWORK",
     priority: 6,
+    requiresApproval: false,
     description: "A hátsó kijárat kilincse mozog és időnként megszorul.",
     workNote: "A kilincset meghúztam és megolajoztam.",
     managerNote:
@@ -142,6 +145,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Polc rögzítése",
     status: "COMPLETED",
     priority: 2,
+    requiresApproval: false,
     description: "A falra szerelt polc egyik rögzítése meglazult.",
     workNote: "A meglazult rögzítést kicseréltem és a polcot ellenőriztem.",
     managerNote: null,
@@ -169,6 +173,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Laza korlátrögzítés",
     status: "ASSIGNED",
     priority: 5,
+    requiresApproval: false,
     description:
       "A játékoskijáró melletti korlát egyik rögzítési pontja meglazult.",
     workNote: null,
@@ -194,6 +199,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Nem működő konnektor",
     status: "ASSIGNED",
     priority: 4,
+    requiresApproval: true,
     description: "Az ablak melletti dupla konnektor egyik aljzata nem működik.",
     workNote: null,
     managerNote: null,
@@ -218,6 +224,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Sérült ajtózár",
     status: "REWORK",
     priority: 3,
+    requiresApproval: false,
     description:
       "A raktár ajtózárja nehezen fordul, az ajtó időnként nem zárható be.",
     workNote: "A zárat megtisztítottam és megolajoztam.",
@@ -243,6 +250,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Információs tábla rögzítése",
     status: "APPROVED",
     priority: 1,
+    requiresApproval: true,
     description:
       "A recepció mellett található információs tábla alsó rögzítése meglazult.",
     workNote: "Az alsó rögzítést új csavarral és tiplikkel megerősítettem.",
@@ -270,6 +278,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Laza fali kapaszkodó",
     status: "ASSIGNED",
     priority: 5,
+    requiresApproval: false,
     description:
       "A konditerem bejárata melletti fali kapaszkodó egyik rögzítése meglazult.",
     workNote: null,
@@ -295,6 +304,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Nem működő mennyezeti lámpa",
     status: "ASSIGNED",
     priority: 3,
+    requiresApproval: false,
     description:
       "A sajtóterem hátsó részén található két mennyezeti lámpa közül az egyik nem kapcsol be.",
     workNote: null,
@@ -320,6 +330,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Lassan folyik le a mosdó",
     status: "REWORK",
     priority: 5,
+    requiresApproval: false,
     description:
       "A jobb oldali mosdókagylóban lassan folyik le a víz, használat közben gyorsan megtelik.",
     workNote: "A lefolyót kitisztítottam és folyó vízzel ellenőriztem.",
@@ -346,6 +357,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Sérült konnektorfedél",
     status: "COMPLETED",
     priority: 4,
+    requiresApproval: false,
     description:
       "Az ablak melletti konnektor fedele megrepedt és részben elvált a faltól.",
     workNote: "A sérült fedelet új, megfelelő méretű fedélre cseréltem.",
@@ -373,6 +385,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Zajos szellőzőventilátor",
     status: "ASSIGNED",
     priority: 4,
+    requiresApproval: false,
     description:
       "A helyiség szellőzőventilátora működés közben erős, szabálytalan zajt ad.",
     workNote: null,
@@ -399,6 +412,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Laza szekrényajtó",
     status: "APPROVED",
     priority: 2,
+    requiresApproval: true,
     description:
       "A mosogató melletti felső szekrény ajtaja megsüllyedt és nehezen záródott.",
     workNote: "A pántokat beállítottam, a meglazult csavarokat kicseréltem.",
@@ -427,6 +441,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Akadozó garázskapu",
     status: "REWORK",
     priority: 5,
+    requiresApproval: false,
     description:
       "A garázskapu nyitás közben többször megakad, majd csak újabb indításra folytatja a mozgást.",
     workNote:
@@ -456,6 +471,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Törött padlólap",
     status: "ASSIGNED",
     priority: 5,
+    requiresApproval: false,
     description:
       "Az öltöző bejáratánál az egyik padlólap megrepedt, a széle kissé kiemelkedik.",
     workNote: null,
@@ -482,6 +498,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Kilazult fali polc",
     status: "COMPLETED",
     priority: 5,
+    requiresApproval: false,
     description:
       "Az orvosi eszközöket tartó fali polc jobb oldali rögzítése meglazult.",
     workNote:
@@ -508,6 +525,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Villogó vészvilágítás",
     status: "ASSIGNED",
     priority: 5,
+    requiresApproval: true,
     description:
       "A második emeleti lépcsőfordulóban a vészvilágítás lámpája folyamatosan villog.",
     workNote: null,
@@ -533,6 +551,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Nem záródó ablak",
     status: "CANCELLED",
     priority: 3,
+    requiresApproval: false,
     description:
       "A jegypénztár oldalsó ablaka nem záródik megfelelően, a kilincs nehezen mozdul.",
     workNote: null,
@@ -561,6 +580,7 @@ export const initialMaintenanceTasks: MaintenanceTask[] = [
     title: "Szivárgó vízcsatlakozás",
     status: "ASSIGNED",
     priority: 5,
+    requiresApproval: false,
     description:
       "Az egyik mosógép mögötti vízcsatlakozásnál lassú szivárgás észlelhető.",
     workNote: null,
