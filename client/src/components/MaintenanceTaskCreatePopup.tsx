@@ -9,7 +9,6 @@ import { useState, type SubmitEvent } from "react";
 import useModalBehavior from "../hooks/useModalBehavior";
 import SubmitButton from "./SubmitButton";
 import FormLabel from "./FormLabel";
-import type { title } from "process";
 
 interface MaintenanceTaskCreatePopupProps {
   open: boolean;
@@ -43,6 +42,9 @@ export default function MaintenanceTaskCreatePopup({
     ...initValues,
     locationId: locations[0]?.id ?? 0,
   }));
+
+  const [dueDate, setDueDate] = useState("");
+  const [dueTime, setDueTime] = useState("");
 
   const [locationSearch, setLocationSearch] = useState("");
   const [locationListOpen, setLocationListOpen] = useState(false);
@@ -97,10 +99,14 @@ export default function MaintenanceTaskCreatePopup({
       !values.secondaryWorkerIds.includes(worker.id),
   );
 
+  const assignmentValid =
+    values.primaryWorkerId !== null || values.secondaryWorkerIds.length === 0;
+
   const isFormValid =
     values.title.trim() !== "" &&
     values.description.trim() !== "" &&
-    values.locationId !== 0;
+    values.locationId !== 0 &&
+    assignmentValid;
 
   function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -109,11 +115,20 @@ export default function MaintenanceTaskCreatePopup({
       return;
     }
 
+    const secondaryWorkerIds = [...new Set(values.secondaryWorkerIds)].filter(
+      (worekerId) => worekerId !== values.primaryWorkerId,
+    );
+
+    const dueAt = dueDate === "" ? null : `${dueDate}T${dueTime || "23:59"}`;
+
     onCreate({
       ...values,
       title: values.title.trim(),
       description: values.description.trim(),
       managerNote: values.managerNote?.trim() || null,
+      secondaryWorkerIds:
+        values.primaryWorkerId === null ? [] : secondaryWorkerIds,
+      dueAt,
     });
   }
 
@@ -266,7 +281,7 @@ export default function MaintenanceTaskCreatePopup({
                                   <span
                                     className={
                                       isSelected
-                                        ? "text-white-75 flex-shrink-0"
+                                        ? "text-white flex-shrink-0"
                                         : "small text-body-secondary flex-shrink-0"
                                     }
                                   >
@@ -320,7 +335,6 @@ export default function MaintenanceTaskCreatePopup({
 
                     {workers.map((worker) => (
                       <option value={worker.id} key={worker.id}>
-                        {" "}
                         {worker.lastName} {worker.firstName}
                       </option>
                     ))}
@@ -355,127 +369,137 @@ export default function MaintenanceTaskCreatePopup({
                 </div>
               </div>
 
-              <div className="mb-3">
-                <FormLabel htmlFor="maintenance-create-secondary-worker">
-                  További karbantartók
-                </FormLabel>
+              <div className="row g-2">
+                <div className="col-6">
+                  <FormLabel htmlFor="maintenance-create-secondary-worker">
+                    További karbantartók
+                  </FormLabel>
 
-                {values.secondaryWorkerIds.length > 0 && (
-                  <div className="d-flex flex-wrap gap-2 mb-2">
-                    {values.secondaryWorkerIds.map((workerId) => {
-                      const worker = workers.find(
-                        (item) => item.id === workerId,
-                      );
-
-                      if (!worker) {
-                        return null;
-                      }
-
-                      return (
-                        <span
-                          key={worker.id}
-                          className="badge border rounded d-inline flex align-items-center gap-2 p-2 shadow-sm"
-                        >
-                          <span className="fw-normal">
-                            {worker.lastName} {worker.firstName}
-                          </span>
-
-                          <button
-                            type="button"
-                            className="btn btn-sm border-0 p-0 1h-1 text-body-secondary"
-                            disabled={loading}
-                            aria-label={`${worker.lastName} ${worker.firstName} eltávolítása`}
-                            title="Eltávolítás"
-                            onClick={() =>
-                              setValues((c) => ({
-                                ...c,
-                                secondaryWorkerIds: c.secondaryWorkerIds.filter(
-                                  (id) => id !== worker.id,
-                                ),
-                              }))
-                            }
-                          >
-                            <i className="bi bi-xl-lg"></i>
-                          </button>
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <select
-                  id="maintenance-create-secondary-worker"
-                  className="form-select"
-                  value=""
-                  disabled={
-                    loading ||
-                    values.primaryWorkerId === null ||
-                    availableSecondaryWorkers.length === 0
-                  }
-                  onChange={(e) => {
-                    if (e.target.value === "") {
-                      return;
+                  <select
+                    id="maintenance-create-secondary-worker"
+                    className="form-select"
+                    value=""
+                    disabled={
+                      loading ||
+                      values.primaryWorkerId === null ||
+                      availableSecondaryWorkers.length === 0
                     }
-                    const workerId = Number(e.target.value);
-
-                    setValues((c) => {
-                      if (
-                        workerId === c.primaryWorkerId ||
-                        c.secondaryWorkerIds.includes(workerId)
-                      ) {
-                        return c;
+                    onChange={(e) => {
+                      if (e.target.value === "") {
+                        return;
                       }
+                      const workerId = Number(e.target.value);
 
-                      return {
-                        ...c,
-                        secondaryWorkerIds: [...c.secondaryWorkerIds, workerId],
-                      };
-                    });
-                  }}
-                >
-                  <option value="">Válassz további karbantartót</option>
+                      setValues((c) => {
+                        if (
+                          workerId === c.primaryWorkerId ||
+                          c.secondaryWorkerIds.includes(workerId)
+                        ) {
+                          return c;
+                        }
 
-                  {availableSecondaryWorkers.map((worker) => (
-                    <option value={worker.id} key={worker.id}>
-                      {worker.lastName} {worker.firstName}
+                        return {
+                          ...c,
+                          secondaryWorkerIds: [
+                            ...c.secondaryWorkerIds,
+                            workerId,
+                          ],
+                        };
+                      });
+                    }}
+                  >
+                    <option value="">
+                      {values.primaryWorkerId === null
+                        ? "Előbb válassz felelős karbantartót"
+                        : availableSecondaryWorkers.length === 0
+                          ? "-"
+                          : "Karbantartó hozzáadása"}
                     </option>
-                  ))}
-                </select>
 
-                {values.primaryWorkerId === null && (
-                  <div className="form-text">
-                    Előbb válassz felelős karbantartót.
-                  </div>
-                )}
-                {values.primaryWorkerId !== null &&
-                  availableSecondaryWorkers.length === 0 && (
-                    <div className="form-text">
-                      Nincs több hozzáadható karbantartó
+                    {availableSecondaryWorkers.map((worker) => (
+                      <option value={worker.id} key={worker.id}>
+                        {worker.lastName} {worker.firstName}
+                      </option>
+                    ))}
+                  </select>
+
+                  {values.secondaryWorkerIds.length > 0 && (
+                    <div className="d-flex flex-wrap gap-2 mt-2">
+                      {values.secondaryWorkerIds.map((workerId) => {
+                        const worker = workers.find(
+                          (item) => item.id === workerId,
+                        );
+
+                        if (!worker) {
+                          return null;
+                        }
+
+                        return (
+                          <span
+                            key={worker.id}
+                            className="badge text-bg-light border rounded d-inline-flex align-items-center gap-2 p-2"
+                          >
+                            <span className="fw-normal">
+                              {worker.lastName} {worker.firstName}
+                            </span>
+
+                            <button
+                              type="button"
+                              className="btn btn-sm border-0 p-0 lh-1 text-body-secondary"
+                              disabled={loading}
+                              aria-label={`${worker.lastName} ${worker.firstName} eltávolítása`}
+                              title="Eltávolítás"
+                              onClick={() =>
+                                setValues((c) => ({
+                                  ...c,
+                                  secondaryWorkerIds:
+                                    c.secondaryWorkerIds.filter(
+                                      (id) => id !== worker.id,
+                                    ),
+                                }))
+                              }
+                            >
+                              <i className="bi bi-x-lg" aria-hidden="true" />
+                            </button>
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
-              </div>
+                </div>
 
-              <div className="mb-3">
-                <FormLabel htmlFor="maintenance-create-due-at">
-                  Határidő
-                </FormLabel>
-                <input
-                  className="form-control"
-                  id="maintenance-create-due-at"
-                  type="datetime-local"
-                  value={values.dueAt ?? ""}
-                  onChange={(e) =>
-                    setValues((c) => ({
-                      ...c,
-                      dueAt: e.target.value || null,
-                    }))
-                  }
-                  disabled={loading}
-                />
+                <div className="col-6">
+                  <FormLabel htmlFor="maintenance-create-due-date">
+                    Határidő
+                  </FormLabel>
+                  <div className="row g-1">
+                    <div className="col-7">
+                      <input
+                        id="maintenance-create-due-date"
+                        type="date"
+                        className="form-control"
+                        disabled={loading}
+                        aria-label="Határidő dátum"
+                        onChange={(e) => setDueDate(e.target.value)}
+                        value={dueDate}
+                      />
+                    </div>
+                    <div className="col-5">
+                      <input
+                        type="time"
+                        id="maintenance-create-due-time"
+                        className="form-control"
+                        value={dueTime}
+                        onChange={(e) => setDueTime(e.target.value)}
+                        disabled={loading || dueDate === ""}
+                        aria-label="Határidő időpontja"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
-
-              <div className="mb-3">
-                <FormLabel htmlFor="maintenance-create-description">
+              <div className="mt-3">
+                <FormLabel htmlFor="maintenance-create-description" required>
                   Leírás
                 </FormLabel>
 
