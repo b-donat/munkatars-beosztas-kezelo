@@ -11,13 +11,17 @@ import MaintenanceCompletePopup from "../components/MaintenanceCompletePopup";
 
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
 import { getPrimaryMaintenanceWorker } from "../utils/maintenanceFormat";
+import type { MaintenanceTask } from "../types/maintenance";
+
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
 
 const TASKS_PER_PAGE = 12;
 
 export default function MaintenancePage() {
   const [search, setSearch] = useState("");
-  const [tasks, setTasks] = useState(initialMaintenanceTasks);
+  const [tasks, setTasks] = useState<MaintenanceTask[]>(
+    initialMaintenanceTasks,
+  );
   const [completing, setCompleting] = useState(false);
 
   const [statusFilter, setStatusFilter] =
@@ -41,7 +45,7 @@ export default function MaintenancePage() {
   const visibleTasks = tasks
     .filter((t) =>
       t.assignments.some(
-        (assignement) => assignement.worker.id === currentWorkerId,
+        (assignment) => assignment.worker.id === currentWorkerId,
       ),
     )
     .filter((t) => {
@@ -105,7 +109,15 @@ export default function MaintenancePage() {
     }
 
     const taskToUpdate = tasks.find((task) => task.id === completeTaskId);
+
     if (!taskToUpdate) {
+      return;
+    }
+
+    if (
+      taskToUpdate.status !== "ASSIGNED" &&
+      taskToUpdate.status !== "REWORK"
+    ) {
       return;
     }
 
@@ -114,7 +126,6 @@ export default function MaintenancePage() {
     if (primaryWorker?.id !== currentWorkerId) {
       return;
     }
-
     setCompleting(true);
 
     try {
@@ -165,6 +176,7 @@ export default function MaintenancePage() {
               aria-label="Feladatok szűrése státusz alapján"
             >
               <option value="ACTIVE">Aktív feladatok</option>
+              <option value="ASSIGNED">Kiosztva</option>
               <option value="REWORK">Javítandó</option>
               <option value="COMPLETED">Teljesítve</option>
               <option value="APPROVED">Elfogadva</option>
@@ -208,12 +220,12 @@ export default function MaintenancePage() {
 
             <p className="mb-0">
               {normalizedSearch
-                ? "Nincs találat"
+                ? "Nincs találat."
                 : statusFilter === "ACTIVE"
                   ? "Nincs aktív feladat."
                   : statusFilter !== "ALL"
-                    ? "Nincs ilyen státuszú feladat"
-                    : "Nincs karbantartási feladat"}
+                    ? "Nincs ilyen státuszú feladat."
+                    : "Nincs karbantartási feladat."}
             </p>
           </div>
         )}
@@ -232,8 +244,10 @@ export default function MaintenancePage() {
       />
 
       <MaintenanceDetailsPopup
-        onClose={() => setSelectedTaskId(null)}
+        key={selectedTask?.id ?? "closed"}
         task={selectedTask}
+        variant="worker"
+        onClose={() => setSelectedTaskId(null)}
       />
     </div>
   );

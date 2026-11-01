@@ -4,15 +4,24 @@ import type { MaintenanceTask } from "../types/maintenance";
 
 import useModalBehavior from "../hooks/useModalBehavior";
 import { formatDateTime } from "../utils/dateFormat";
+import SubmitButton from "./SubmitButton";
 
 import {
   getMaintenancePriorityClass,
   formatMaintenanceLocation,
 } from "../utils/maintenanceFormat";
 
+import { useState } from "react";
+import FormLabel from "./FormLabel";
+
 interface MaintenanceDetailsPopupProps {
   task: MaintenanceTask | null;
+  loading?: boolean;
+  variant?: "worker" | "manager";
+  inspecting?: boolean;
   onClose: () => void;
+  onApprove?: (taskId: number) => void;
+  onReturnToRework?: (taskId: number, managerNote: string) => void;
 }
 
 interface MaintenanceDateItemProps {
@@ -32,8 +41,21 @@ function MaintenanceDateItem({ label, value }: MaintenanceDateItemProps) {
 
 export default function MaintenanceDetailsPopup({
   task,
+  variant = "worker",
+  loading = false,
+  inspecting = false,
   onClose,
+  onApprove,
+  onReturnToRework,
 }: MaintenanceDetailsPopupProps) {
+  const roleManager = variant === "manager";
+
+  const showInspection =
+    roleManager && task?.status === "COMPLETED" && task.requiresApproval;
+
+  const inUse = loading || inspecting;
+  const [managerNote, setManagerNote] = useState(task?.managerNote ?? "");
+
   useModalBehavior(task !== null, onClose);
   if (!task) {
     return null;
@@ -58,7 +80,18 @@ export default function MaintenanceDetailsPopup({
         }}
       >
         <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-          <div className="modal-content border-0 shadow-sm">
+          <form
+            className="modal-content border-0 shadow-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+
+              if (!showInspection || loading) {
+                return;
+              }
+
+              onApprove?.(task.id);
+            }}
+          >
             <div className="modal-header">
               <div className="min-w-0">
                 <div className="small text-body-secondary">#{task.id}</div>
@@ -100,7 +133,7 @@ export default function MaintenanceDetailsPopup({
                 <div className="small mb-1 text-body-secondary">Leírás</div>
                 <div className="fw-semibold text-break">{task.description}</div>
               </div>
-              {task.managerNote && (
+              {task.managerNote && !showInspection && (
                 <div className="bg-body-tertiary rounded p-3 mb-2">
                   <div className="small mb-1 text-body-secondary">
                     Vezetői megjegyzés
@@ -116,6 +149,24 @@ export default function MaintenanceDetailsPopup({
                     Karbantartói megjegyzés
                   </div>
                   <div className="fw-semibold text-break">{task.workNote}</div>
+                </div>
+              )}
+
+              {showInspection && (
+                <div className="mt-3 mb-3">
+                  <FormLabel htmlFor="maintenance-review-note">
+                    Vezetői megjegyzés
+                  </FormLabel>
+
+                  <textarea
+                    id="maintenance-review-note"
+                    className="form-control"
+                    rows={3}
+                    value={managerNote}
+                    onChange={(e) => setManagerNote(e.target.value)}
+                    placeholder="Javításra visszaküldéskor kötelező..."
+                    disabled={inUse}
+                  ></textarea>
                 </div>
               )}
 
@@ -156,7 +207,48 @@ export default function MaintenanceDetailsPopup({
                 </div>
               </div>
             </div>
-          </div>
+            <div className="modal-footer">
+              {showInspection ? (
+                <div className="row g-2 w-100">
+                  <div className="col-12 col-sm-6">
+                    <button
+                      type="button"
+                      className="btn btn-outline-warning w-100"
+                      disabled={inUse || managerNote.trim() === ""}
+                      onClick={() =>
+                        onReturnToRework?.(task.id, managerNote.trim())
+                      }
+                    >
+                      <i
+                        className="bi bi-arrow-counterclockwise me-2"
+                        aria-hidden="true"
+                      ></i>
+                      Javításra visszaküldés
+                    </button>
+                  </div>
+
+                  <div className="col-12 col-sm-6">
+                    <SubmitButton
+                      loading={loading}
+                      disabled={onApprove === undefined}
+                      text="Elfogadás"
+                      loadingText="Elfogadás..."
+                      icon="bi-check-lg"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={onClose}
+                  disabled={loading}
+                >
+                  Bezárás
+                </button>
+              )}
+            </div>
+          </form>
         </div>
       </div>
       <div className="modal-backdrop fade show" aria-hidden="true"></div>

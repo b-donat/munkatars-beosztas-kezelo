@@ -38,6 +38,7 @@ export default function MaintenanceManagerPage() {
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] =
     useState<MaintenanceManagerStatusFilter>("ALL");
+  const [inspecting, setInspecting] = useState(false);
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
@@ -88,6 +89,16 @@ export default function MaintenanceManagerPage() {
       );
     })
     .sort((first, second) => {
+      const firstNeedsInspection =
+        first.status === "COMPLETED" && first.requiresApproval;
+
+      const secondNeedsInspection =
+        second.status === "COMPLETED" && second.requiresApproval;
+
+      if (firstNeedsInspection !== secondNeedsInspection) {
+        return firstNeedsInspection ? -1 : 1;
+      }
+
       const statusDiff =
         maintenanceManagerStatusOrder[first.status] -
         maintenanceManagerStatusOrder[second.status];
@@ -97,6 +108,85 @@ export default function MaintenanceManagerPage() {
       }
       return (second.priority ?? 0) - (first.priority ?? 0);
     });
+
+  async function handleApproveTask(taskId: number) {
+    if (inspecting) {
+      return;
+    }
+
+    const task = tasks.find((item) => item.id === taskId);
+
+    if (!task || task.status !== "COMPLETED" || !task.requiresApproval) {
+      return;
+    }
+    setInspecting(true);
+
+    try {
+      //Ide jön majd az api
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2500);
+      });
+
+      const now = new Date().toISOString();
+
+      setTasks((currentTasks) =>
+        currentTasks.map((item) =>
+          item.id === taskId
+            ? {
+                ...item,
+                status: "APPROVED",
+                inspectedAt: now,
+              }
+            : item,
+        ),
+      );
+
+      setSelectedTaskId(null);
+    } finally {
+      setInspecting(false);
+    }
+  }
+
+  async function handleReturnToRework(taskId: number, managerNote: string) {
+    if (inspecting) {
+      return;
+    }
+    const normalizedManagerNote = managerNote.trim();
+
+    if (normalizedManagerNote === "") {
+      return;
+    }
+    const task = tasks.find((item) => item.id === taskId);
+
+    if (!task || task.status !== "COMPLETED" || !task.requiresApproval) {
+      return;
+    }
+    setInspecting(true);
+    try {
+      //Ide jön majd az api
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2500);
+      });
+      const now = new Date().toISOString();
+
+      setTasks((currentTasks) =>
+        currentTasks.map((item) =>
+          item.id === taskId
+            ? {
+                ...item,
+                status: "REWORK",
+                managerNote: normalizedManagerNote,
+                inspectedAt: now,
+                completedAt: null,
+              }
+            : item,
+        ),
+      );
+      setSelectedTaskId(null);
+    } finally {
+      setInspecting(false);
+    }
+  }
 
   async function handleCreateTask(values: CreateMaintenanceTaskValues) {
     if (creating) {
@@ -231,7 +321,7 @@ export default function MaintenanceManagerPage() {
               <option value="ALL">Minden feladat</option>
               <option value="INCOMING">Beérkezett</option>
               <option value="ASSIGNED">Kiosztva</option>
-              <option value="COMPLETED">Ellenőrzésre vár</option>
+              <option value="COMPLETED">Teljesítve / Ellenőrzésre vár</option>
               <option value="REWORK">Javítandó</option>
               <option value="APPROVED">Elfogadva</option>
               <option value="CANCELLED">Törölve</option>
@@ -292,8 +382,17 @@ export default function MaintenanceManagerPage() {
       )}
 
       <MaintenanceDetailsPopup
+        key={selectedTask?.id ?? "closed"}
         task={selectedTask}
-        onClose={() => setSelectedTaskId(null)}
+        variant="manager"
+        loading={inspecting}
+        onClose={() => {
+          if (!inspecting) {
+            setSelectedTaskId(null);
+          }
+        }}
+        onApprove={handleApproveTask}
+        onReturnToRework={handleReturnToRework}
       />
     </div>
   );

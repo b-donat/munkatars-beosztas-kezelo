@@ -12,7 +12,7 @@ export default function SubmitButton({
   disabled = false,
   text,
   loadingText = "Mentés...",
-  icon = "bi-chek-lg",
+  icon = "bi-check-lg",
   className = "",
 }: SubmitButtonProps) {
   return (
