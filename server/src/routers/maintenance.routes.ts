@@ -426,4 +426,76 @@ maintenanceRouter.patch("/tasks/:taskId/assign", async (req, res, next) => {
   }
 });
 
+maintenanceRouter.patch("/tasks/:taskId/cancel", async (req, res, next) => {
+  try {
+    const taskId = normalizeNullableInteger(Number(req.params.taskId));
+
+    if (taskId === undefined || taskId === null || taskId < 1) {
+      res.status(400).json({
+        msg: "Érvénytelen feladatazonosító.",
+      });
+      return;
+    }
+
+    const task = await prisma.maintenanceTask.findUnique({
+      where: {
+        id: taskId,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!task) {
+      res.status(404).json({
+        msg: "A karbantartási feladat nem található.",
+      });
+      return;
+    }
+
+    const cancellableStatuses = ["INCOMING", "ASSIGNED", "REWORK"] as const;
+
+    if (!cancellableStatuses.includes(task.status as never)) {
+      res.status(400).json({
+        msg: "Ez a feladat nem törölhető.",
+      });
+      return;
+    }
+
+    const cancelledTask = await prisma.maintenanceTask.update({
+      where: {
+        id: taskId,
+      },
+      data: {
+        status: "CANCELLED",
+      },
+      include: {
+        location: {
+          include: {
+            area: true,
+          },
+        },
+        assignments: {
+          include: {
+            worker: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+          orderBy: {
+            assignedAt: "asc",
+          },
+        },
+      },
+    });
+    res.status(200).json(cancelledTask);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default maintenanceRouter;

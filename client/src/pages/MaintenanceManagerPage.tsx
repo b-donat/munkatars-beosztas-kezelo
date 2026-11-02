@@ -9,6 +9,7 @@ import ConfirmPopup from "../components/ConfirmPopup";
 
 import {
   assignMaintenanceTask,
+  cancelMaintenanceTask,
   createMaintenanceTask,
   getMaintenanceTasks,
   getMaintenanceLocations,
@@ -318,7 +319,7 @@ export default function MaintenanceManagerPage() {
 
     const taskId = cancelTaskId;
 
-    const task = tasks.find((item) => item.id === taskId);
+    const task = tasks.find((item) => item.id === taskId) ?? null;
 
     if (
       !task ||
@@ -330,26 +331,26 @@ export default function MaintenanceManagerPage() {
       return;
     }
     setCancelling(true);
+    setTaskErr(null);
 
     try {
-      //Itt lesz majd egy api
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2500);
-      });
+      const cancelledTask = await cancelMaintenanceTask(taskId);
 
       setTasks((currentTasks) =>
         currentTasks.map((item) =>
-          item.id === taskId
-            ? {
-                ...item,
-                status: "CANCELLED",
-              }
-            : item,
+          item.id === cancelledTask.id ? cancelledTask : item,
         ),
       );
+
       setCancelTaskId(null);
       setSelectedTaskId(null);
       setAssignTaskId(null);
+    } catch (err) {
+      setTaskErr(
+        err instanceof Error
+          ? err.message
+          : "A karbantartási feladat törlése sikertelem,",
+      );
     } finally {
       setCancelling(false);
     }
