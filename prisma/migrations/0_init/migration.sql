@@ -1,4 +1,4 @@
--- CreateSchema
+﻿-- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
@@ -16,6 +16,9 @@ CREATE TYPE "vehicle_type" AS ENUM ('CAR', 'MINIBUS', 'BUS');
 -- CreateEnum
 CREATE TYPE "maintenance_status" AS ENUM ('INCOMING', 'ASSIGNED', 'COMPLETED', 'REWORK', 'APPROVED', 'CANCELLED');
 
+-- CreateEnum
+CREATE TYPE "maintenance_assignment_role" AS ENUM ('PRIMARY', 'SECONDARY');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" SERIAL NOT NULL,
@@ -25,7 +28,7 @@ CREATE TABLE "users" (
     "email" VARCHAR(255) NOT NULL,
     "password_hash" TEXT NOT NULL,
     "otp_hash" TEXT,
-    "otp_expires_at" TIMESTAMP(6),
+    "otp_expires_at" TIMESTAMPTZ(6),
     "role" "user_role" NOT NULL,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
 
@@ -46,7 +49,7 @@ CREATE TABLE "locations" (
     "id" SERIAL NOT NULL,
     "area_id" INTEGER NOT NULL,
     "name" VARCHAR(50) NOT NULL,
-    "room_number" VARCHAR(10),
+    "room_number" VARCHAR(3),
     "is_active" BOOLEAN NOT NULL DEFAULT true,
 
     CONSTRAINT "locations_pkey" PRIMARY KEY ("id")
@@ -60,8 +63,8 @@ CREATE TABLE "cleaning_tasks" (
     "description" TEXT,
     "cleaner_id" INTEGER,
     "inspector_id" INTEGER,
-    "cleaned_at" TIMESTAMP(6),
-    "inspected_at" TIMESTAMP(6),
+    "cleaned_at" TIMESTAMPTZ(6),
+    "inspected_at" TIMESTAMPTZ(6),
     "cleaner_comment" TEXT,
     "inspector_comment" TEXT,
     "routine_cleaning_task_id" INTEGER,
@@ -134,12 +137,15 @@ CREATE TABLE "transports" (
     "vehicle_id" INTEGER NOT NULL,
     "departure_address_id" INTEGER NOT NULL,
     "arrival_address_id" INTEGER NOT NULL,
-    "garage_departure_time" TIMESTAMP(6),
-    "departure_time" TIMESTAMP(6) NOT NULL,
-    "expected_arrival_time" TIMESTAMP(6),
+    "departure_time" TIMESTAMPTZ(6) NOT NULL,
+    "garage_departure_time" TIMESTAMPTZ(6),
+    "expected_arrival_time" TIMESTAMPTZ(6),
+    "completed_at" TIMESTAMPTZ(6),
     "passenger_count" INTEGER NOT NULL,
     "status" "transport_status" NOT NULL DEFAULT 'PLANNED',
     "description" TEXT,
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "transports_pkey" PRIMARY KEY ("id")
 );
@@ -156,30 +162,33 @@ CREATE TABLE "vehicles" (
 );
 
 -- CreateTable
-CREATE TABLE "maintenance_task_workers" (
-    "maintenance_task_id" INTEGER NOT NULL,
-    "maintenance_worker_id" INTEGER NOT NULL,
-    "is_responsible" BOOLEAN NOT NULL DEFAULT false,
-    "assigned_at" TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "maintenance_task_workers_pkey" PRIMARY KEY ("maintenance_task_id","maintenance_worker_id")
-);
-
--- CreateTable
 CREATE TABLE "maintenance_tasks" (
     "id" SERIAL NOT NULL,
     "location_id" INTEGER NOT NULL,
+    "title" VARCHAR(150) NOT NULL,
     "status" "maintenance_status" NOT NULL DEFAULT 'INCOMING',
-    "priority" INTEGER NOT NULL,
-    "max_workers" INTEGER NOT NULL DEFAULT 1,
+    "priority" INTEGER,
+    "requires_approval" BOOLEAN NOT NULL DEFAULT true,
     "description" TEXT NOT NULL,
-    "worker_note" TEXT,
+    "work_note" TEXT,
     "manager_note" TEXT,
-    "created_at" TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "completed_at" TIMESTAMP(6),
-    "inspected_at" TIMESTAMP(6),
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "due_at" TIMESTAMPTZ(6),
+    "assigned_at" TIMESTAMPTZ(6),
+    "completed_at" TIMESTAMPTZ(6),
+    "inspected_at" TIMESTAMPTZ(6),
 
     CONSTRAINT "maintenance_tasks_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "maintenance_task_assignments" (
+    "maintenance_task_id" INTEGER NOT NULL,
+    "maintenance_worker_id" INTEGER NOT NULL,
+    "role" "maintenance_assignment_role" NOT NULL,
+    "assigned_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "maintenance_task_assignments_pkey" PRIMARY KEY ("maintenance_task_id","maintenance_worker_id")
 );
 
 -- CreateIndex
@@ -189,7 +198,10 @@ CREATE UNIQUE INDEX "users_username_key" ON "users"("username");
 CREATE UNIQUE INDEX "areas_name_key" ON "areas"("name");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "locations_area_id_name_room_number_key" ON "locations"("area_id", "name", "room_number");
+CREATE UNIQUE INDEX "locations_area_name_without_room_unique_index" ON "locations"("area_id", "name") WHERE (room_number IS NULL);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "locations_area_room_number_unique_index" ON "locations"("area_id", "room_number") WHERE (room_number IS NOT NULL);
 
 -- CreateIndex
 CREATE UNIQUE INDEX "cleaning_tasks_task_date_routine_cleaning_task_id_key" ON "cleaning_tasks"("task_date", "routine_cleaning_task_id");
@@ -202,6 +214,9 @@ CREATE UNIQUE INDEX "transport_stops_transport_id_stop_number_key" ON "transport
 
 -- CreateIndex
 CREATE UNIQUE INDEX "vehicles_license_plate_key" ON "vehicles"("license_plate");
+
+-- CreateIndex
+CREATE INDEX "maintenance_task_assignments_worker_index" ON "maintenance_task_assignments"("maintenance_worker_id");
 
 -- AddForeignKey
 ALTER TABLE "locations" ADD CONSTRAINT "locations_area_id_fkey" FOREIGN KEY ("area_id") REFERENCES "areas"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
@@ -216,7 +231,7 @@ ALTER TABLE "cleaning_tasks" ADD CONSTRAINT "cleaning_tasks_inspector_id_fkey" F
 ALTER TABLE "cleaning_tasks" ADD CONSTRAINT "cleaning_tasks_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "locations"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "cleaning_tasks" ADD CONSTRAINT "cleaning_tasks_routine_cleaning_task_id_fkey" FOREIGN KEY ("routine_cleaning_task_id") REFERENCES "routine_cleaning_tasks"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
+ALTER TABLE "cleaning_tasks" ADD CONSTRAINT "cleaning_tasks_routine_cleaning_task_id_fkey" FOREIGN KEY ("routine_cleaning_task_id") REFERENCES "routine_cleaning_tasks"("id") ON DELETE SET NULL ON UPDATE NO ACTION;
 
 -- AddForeignKey
 ALTER TABLE "routine_cleaning_tasks" ADD CONSTRAINT "routine_cleaning_tasks_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "locations"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
@@ -225,7 +240,7 @@ ALTER TABLE "routine_cleaning_tasks" ADD CONSTRAINT "routine_cleaning_tasks_loca
 ALTER TABLE "transport_stops" ADD CONSTRAINT "transport_stops_address_id_fkey" FOREIGN KEY ("address_id") REFERENCES "transport_addresses"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "transport_stops" ADD CONSTRAINT "transport_stops_transport_id_fkey" FOREIGN KEY ("transport_id") REFERENCES "transports"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
+ALTER TABLE "transport_stops" ADD CONSTRAINT "transport_stops_transport_id_fkey" FOREIGN KEY ("transport_id") REFERENCES "transports"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
 ALTER TABLE "transports" ADD CONSTRAINT "transports_arrival_address_id_fkey" FOREIGN KEY ("arrival_address_id") REFERENCES "transport_addresses"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
@@ -246,54 +261,35 @@ ALTER TABLE "transports" ADD CONSTRAINT "transports_driver_id_fkey" FOREIGN KEY 
 ALTER TABLE "transports" ADD CONSTRAINT "transports_vehicle_id_fkey" FOREIGN KEY ("vehicle_id") REFERENCES "vehicles"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "maintenance_task_workers" ADD CONSTRAINT "maintenance_task_workers_maintenance_task_id_fkey" FOREIGN KEY ("maintenance_task_id") REFERENCES "maintenance_tasks"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
-
--- AddForeignKey
-ALTER TABLE "maintenance_task_workers" ADD CONSTRAINT "maintenance_task_workers_maintenance_worker_id_fkey" FOREIGN KEY ("maintenance_worker_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
-
--- AddForeignKey
 ALTER TABLE "maintenance_tasks" ADD CONSTRAINT "maintenance_tasks_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "locations"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
+-- AddForeignKey
+ALTER TABLE "maintenance_task_assignments" ADD CONSTRAINT "maintenance_task_assignments_maintenance_task_id_fkey" FOREIGN KEY ("maintenance_task_id") REFERENCES "maintenance_tasks"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
+-- AddForeignKey
+ALTER TABLE "maintenance_task_assignments" ADD CONSTRAINT "maintenance_task_assignments_maintenance_worker_id_fkey" FOREIGN KEY ("maintenance_worker_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
--- Check constrains
-ALTER TABLE "vehicles"
-ADD CONSTRAINT "vehicles_capacity_check"
-CHECK ("capacity" BETWEEN 1 AND 120);
-
-ALTER TABLE "transports"
-ADD CONSTRAINT "transports_passenger_count_check"
-CHECK ("passenger_count" > 0);
-
-ALTER TABLE "transport_stops"
-ADD CONSTRAINT "transport_stops_stop_number_check"
-CHECK ("stop_number" > 0);
-
+-- AddCheckConstraint
 ALTER TABLE "maintenance_tasks"
 ADD CONSTRAINT "maintenance_tasks_priority_check"
 CHECK ("priority" BETWEEN 1 AND 7);
 
-ALTER TABLE "maintenance_tasks"
-ADD CONSTRAINT "maintenance_tasks_max_workers_check"
-CHECK ("max_workers" BETWEEN 1 AND 5);
+-- AddCheckConstraint
+ALTER TABLE "vehicles"
+ADD CONSTRAINT "vehicles_capacity_check"
+CHECK ("capacity" BETWEEN 1 AND 120);
 
+-- AddCheckConstraint
 ALTER TABLE "transports"
-ADD CONSTRAINT "transports_expected_arrival_time_check"
-CHECK (
-    "expected_arrival_time" IS NULL
-    OR "expected_arrival_time" > "departure_time"
-);
+ADD CONSTRAINT "transports_passenger_count_check"
+CHECK ("passenger_count" > 0);
 
-ALTER TABLE "transports"
-ADD CONSTRAINT "transports_garage_departure_time_check"
-CHECK (
-    "garage_departure_time" IS NULL
-    OR "garage_departure_time" <= "departure_time"
-);
+-- AddCheckConstraint
+ALTER TABLE "transport_stops"
+ADD CONSTRAINT "transport_stops_stop_number_check"
+CHECK ("stop_number" > 0);
 
--- Egy javítási feladatnak csak egy felelőse lehet /
--- Every maintenance work can only have a single responible worker
-CREATE UNIQUE INDEX single_responsible 
-ON maintenance_task_workers (maintenance_task_id)
-WHERE is_responsible = TRUE;
-
+-- A task can have only one primary maintenance worker.
+CREATE UNIQUE INDEX "maintenance_task_single_primary_worker_index"
+ON "maintenance_task_assignments" ("maintenance_task_id")
+WHERE "role" = 'PRIMARY';

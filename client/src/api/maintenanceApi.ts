@@ -8,8 +8,8 @@ import type {
 
 const MAINTENANCE_API_URL = "/api/maintenance/tasks";
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const hasBody = options?.body !== undefined;
+async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const hasBody = options.body !== undefined;
 
   const res = await fetch(url, {
     credentials: "include",
@@ -17,7 +17,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     headers: {
       Accept: "application/json",
       ...(hasBody ? { "Content-Type": "application/json" } : {}),
-      ...options?.headers,
+      ...options.headers,
     },
   });
 
@@ -76,6 +76,7 @@ export function completeMaintenanceTask(
     { method: "PATCH", body: JSON.stringify(values) },
   );
 }
+
 export function approveMaintenanceTask(
   taskId: number,
 ): Promise<MaintenanceTaskResponse> {
