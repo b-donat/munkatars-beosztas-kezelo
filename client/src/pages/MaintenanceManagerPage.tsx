@@ -8,6 +8,7 @@ import MaintenanceTaskCreatePopup from "../components/MaintenanceTaskCreatePopup
 import ConfirmPopup from "../components/ConfirmPopup";
 
 import {
+  assignMaintenanceTask,
   createMaintenanceTask,
   getMaintenanceTasks,
   getMaintenanceLocations,
@@ -279,57 +280,32 @@ export default function MaintenanceManagerPage() {
       return;
     }
 
-    const task = tasks.find((item) => item.id === taskId);
+    const task = tasks.find((item) => item.id === taskId) ?? null;
 
     if (!task || task.status !== "INCOMING") {
       return;
     }
 
-    const primaryWorker =
-      workers.find((worker) => worker.id === primaryWorkerId) ?? null;
-
-    if (!primaryWorker) {
-      return;
-    }
-
-    const secondaryWorkers = workers.filter(
-      (worker) =>
-        secondaryWorkerIds.includes(worker.id) && worker.id !== primaryWorkerId,
-    );
     setAssigning(true);
+    setTaskErr(null);
 
     try {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2500);
+      const updatedTask = await assignMaintenanceTask(taskId, {
+        primaryWorkerId,
+        secondaryWorkerIds,
       });
-
-      const now = new Date().toISOString();
-
       setTasks((currentTasks) =>
         currentTasks.map((item) =>
-          item.id === taskId
-            ? {
-                ...item,
-                status: "ASSIGNED",
-                assignedAt: now,
-                assignments: [
-                  {
-                    worker: primaryWorker,
-                    role: "PRIMARY" as const,
-                    assignedAt: now,
-                  },
-                  ...secondaryWorkers.map((worker) => ({
-                    worker,
-                    role: "SECONDARY" as const,
-                    assignedAt: now,
-                  })),
-                ],
-              }
-            : item,
+          item.id === updatedTask.id ? updatedTask : item,
         ),
       );
-
       setAssignTaskId(null);
+    } catch (err) {
+      setTaskErr(
+        err instanceof Error
+          ? err.message
+          : "A karbantartási feladat kiosztása sikertelen.",
+      );
     } finally {
       setAssigning(false);
     }

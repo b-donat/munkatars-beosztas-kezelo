@@ -293,4 +293,147 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
   }
 });
 
+maintenanceRouter.patch("/tasks/:taskId/assign", async (req, res, next) => {
+  try {
+    const taskId = Number(req.params.taskId);
+
+    const { primaryWorkerId, secondaryWorkerIds } = req.body;
+
+    if (!Number.isInteger(taskId)) {
+      res.status(400).json({ msg: "Érvénytelen felelős karbantartó." });
+      return;
+    }
+
+    if (!Number.isInteger(taskId)) {
+      res.status(400).json({
+        msg: "Érvénytelen feladatazonosító.",
+      });
+      return;
+    }
+
+    const uniqueSecondaryWorkerIds: number[] = Array.isArray(secondaryWorkerIds)
+      ? [
+          ...new Set(
+            secondaryWorkerIds.filter((workerId: unknown): workerId is number =>
+              Number.isInteger(workerId),
+            ),
+          ),
+        ]
+      : [];
+
+    const filteredSecondaryWorkerIds = uniqueSecondaryWorkerIds.filter(
+      (workerId) => workerId !== primaryWorkerId,
+    );
+
+    const task = await prisma.maintenanceTask.findUnique({
+      where: {
+        id: taskId,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!task) {
+      res.status(404).json({
+        msg: "A karbantartási feladat nem található.",
+      });
+      return;
+    }
+
+    if (task.status !== "INCOMING") {
+      res.status(409).json({
+        msg: "Csak beérkezett feladat osztható ki.",
+      });
+      return;
+    }
+
+    const workerIds = [primaryWorkerId, ...filteredSecondaryWorkerIds];
+
+    const validWorkerCound = await prisma.user.count({
+      where: {
+        id: {
+          in: workerIds,
+        },
+        role: "MAINTENANCE_WORKER",
+        isActive: true,
+      },
+    });
+
+    if (validWorkerCound !== workerIds.length) {
+      res.status(400).json({
+        msg: "A kiválasztott karbantartó érvénytelen",
+      });
+      return;
+    }
+
+    const now = new Date();
+
+    await prisma.$transaction([
+      prisma.maintenanceTaskAssignment.deleteMany({
+        where: {
+          maintenanceTaskId: taskId,
+        },
+      }),
+
+      prisma.maintenanceTaskAssignment.createMany({
+        data: [
+          {
+            maintenanceTaskId: taskId,
+            maintenanceWorkerId: primaryWorkerId,
+            role: "PRIMARY",
+            assignedAt: now,
+          },
+
+          ...filteredSecondaryWorkerIds.map((workerId) => ({
+            maintenanceTaskId: taskId,
+            maintenanceWorkerId: workerId,
+            role: "SECONDARY" as const,
+            assignedAt: now,
+          })),
+        ],
+      }),
+
+      prisma.maintenanceTask.update({
+        where: {
+          id: taskId,
+        },
+        data: {
+          status: "ASSIGNED",
+          assignedAt: now,
+        },
+      }),
+    ]);
+    const updateTask = await prisma.maintenanceTask.findUnique({
+      where: { id: taskId },
+      include: {
+        location: {
+          include: {
+            area: true,
+          },
+        },
+        assignments: {
+          include: {
+            worker: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+          orderBy: {
+            assignedAt: "asc",
+          },
+        },
+      },
+    });
+
+    res.status(200).json(updateTask);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default maintenanceRouter;
