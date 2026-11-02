@@ -327,7 +327,7 @@ export default function MaintenanceManagerPage() {
 
       setTasks((currentTasks) =>
         currentTasks.map((item) =>
-          item.id === cancelTaskId
+          item.id === taskId
             ? {
                 ...item,
                 status: "CANCELLED",
@@ -574,7 +574,7 @@ export default function MaintenanceManagerPage() {
         title="Feladat törlése"
         message={
           taskToCancel
-            ? `Biztosan törölni szeretné a(z) #${taskToCancel.id} ${taskToCancel.title}' feladatot?`
+            ? `Biztosan törölni szeretnéd a(z) #${taskToCancel.id} '${taskToCancel.title}' feladatot?`
             : ""
         }
         confText="Törlés"
