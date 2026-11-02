@@ -1,6 +1,15 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 
+import {
+  normalizeIntegerArray,
+  normalizeNullableInteger,
+  normalizeRequiredString,
+  normalizePriority,
+  normalizeOptionalString,
+  normalizeOptionalDate,
+} from "../utils/maintenance.validation.js";
+
 const maintenanceRouter = Router();
 
 maintenanceRouter.get("/tasks", async (_req, res, next) => {
@@ -79,94 +88,76 @@ maintenanceRouter.get("/locations", async (_req, res, next) => {
 
 maintenanceRouter.post("/tasks", async (req, res, next) => {
   try {
-    const {
-      title,
-      locationId,
-      primaryWorkerId,
-      secondaryWorkerIds,
-      priority,
-      requiresApproval,
-      description,
-      managerNote,
-      dueAt,
-    } = req.body;
+    const title = normalizeRequiredString(req.body.title);
+    const description = normalizeRequiredString(req.body.description);
+    const locationId = normalizeNullableInteger(req.body.locationId);
+    const primaryWorkerId = normalizeNullableInteger(req.body.primaryWorkerId);
 
-    const normalizedTitle = typeof title === "string" ? title.trim() : "";
+    const managerNote = normalizeOptionalString(req.body.managerNote);
+    const priority = normalizePriority(req.body.priority);
+    const dueAt = normalizeOptionalDate(req.body.dueAt);
+    const secondaryWorkerIds = normalizeIntegerArray(
+      req.body.secondaryWorkerIds,
+    );
 
-    const normalizedDescription =
-      typeof description === "string" ? description.trim() : "";
+    const requiresApproval =
+      typeof req.body.requiresApproval === "boolean"
+        ? req.body.requiresApproval
+        : true;
 
-    if (normalizedTitle === "") {
+    if (title === null) {
       res.status(400).json({
         msg: "A feladat címének megadása kötelező.",
       });
       return;
     }
 
-    if (normalizedDescription === "") {
+    if (description === null) {
       res.status(400).json({
-        msg: "A feladat leírása kötelező.",
+        msg: "A feladat leírásának megadása kötelező.",
       });
       return;
     }
 
-    if (!Number.isInteger(locationId)) {
+    if (locationId === undefined || locationId === null || locationId < 1) {
       res.status(400).json({
-        msg: "Hibás helyiség",
+        msg: "Érvénytelen helyiség.",
       });
       return;
     }
-    if (
-      primaryWorkerId !== null &&
-      primaryWorkerId !== undefined &&
-      !Number.isInteger(primaryWorkerId)
-    ) {
-      res.status(400).json({
-        msg: "Érvénytelen felelős karbantartó",
-      });
-      return;
-    }
-    const normalizedPrimaryWorkerId: number | null =
-      primaryWorkerId === undefined ? null : primaryWorkerId;
-
-    const normalizedPriority: number | null =
-      priority === null || priority === undefined ? null : priority;
 
     if (
-      normalizedPriority !== null &&
-      (!Number.isInteger(normalizedPriority) ||
-        normalizedPriority > 7 ||
-        normalizedPriority < 1)
+      primaryWorkerId === undefined ||
+      (primaryWorkerId !== null && primaryWorkerId < 1)
     ) {
       res.status(400).json({
-        msg: "A prioritásnak csak 1 és 7 között kell lennie",
+        msg: "Érvénytelen felelős karbantartó.",
       });
       return;
     }
 
-    const secondaryWorkersUniqueIds: number[] = Array.isArray(
-      secondaryWorkerIds,
-    )
-      ? [
-          ...new Set(
-            secondaryWorkerIds.filter((workerId: unknown): workerId is number =>
-              Number.isInteger(workerId),
-            ),
-          ),
-        ]
-      : [];
-
-    if (
-      secondaryWorkersUniqueIds.length > 0 &&
-      normalizedPrimaryWorkerId === null
-    ) {
+    if (priority === undefined) {
       res.status(400).json({
-        msg: "Előbbválassz felelős karbantartót",
+        msg: "A prioritásnak 1 és 7 közötti egész számnak kell lennie",
       });
       return;
     }
-    const filteredSecondaryWorkerIds = secondaryWorkersUniqueIds.filter(
-      (workerId) => workerId !== normalizedPrimaryWorkerId,
+
+    if (dueAt === undefined) {
+      res.status(400).json({
+        msg: "Érvénytelen határidő.",
+      });
+      return;
+    }
+
+    if (secondaryWorkerIds.length > 0 && primaryWorkerId === null) {
+      res.status(400).json({
+        msg: "Előbb válassz felelős karbantartót.",
+      });
+      return;
+    }
+    const filteredSecondaryWorkerIds = secondaryWorkerIds.filter(
+      (workerId) => workerId !== primaryWorkerId,
     );
 
     const selectedLocation = await prisma.location.findFirst({
@@ -184,15 +175,13 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
 
     if (!selectedLocation) {
       res.status(400).json({
-        msg: "Nem található a kiválasztott helyiség",
+        msg: "A kiválasztott helyiség nem található vagy inaktív.",
       });
       return;
     }
 
     const workerIds: number[] = [
-      ...(normalizedPrimaryWorkerId === null
-        ? []
-        : [normalizedPrimaryWorkerId]),
+      ...(primaryWorkerId === null ? [] : [primaryWorkerId]),
       ...filteredSecondaryWorkerIds,
     ];
 
@@ -218,12 +207,12 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
     const now = new Date();
 
     const assignmentData =
-      normalizedPrimaryWorkerId === null
+      primaryWorkerId === null
         ? undefined
         : {
             create: [
               {
-                maintenanceWorkerId: normalizedPrimaryWorkerId,
+                maintenanceWorkerId: primaryWorkerId,
                 role: "PRIMARY" as const,
                 assignedAt: now,
               },
@@ -235,29 +224,23 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
             ],
           };
 
-    const hasPrimaryWorker = normalizedPrimaryWorkerId !== null;
-
     const createdTask = await prisma.maintenanceTask.create({
       data: {
-        title: normalizedTitle,
+        title,
         location: {
           connect: {
             id: locationId,
           },
         },
-        priority: normalizedPriority,
-        requiresApproval:
-          typeof requiresApproval === "boolean" ? requiresApproval : true,
+        priority,
+        requiresApproval,
 
-        description: normalizedDescription,
-        managerNote:
-          typeof managerNote === "string" && managerNote.trim() !== ""
-            ? managerNote.trim()
-            : null,
+        description,
+        managerNote,
 
-        dueAt: dueAt ? new Date(dueAt) : null,
-        status: hasPrimaryWorker ? "ASSIGNED" : "INCOMING",
-        assignedAt: hasPrimaryWorker ? now : null,
+        dueAt,
+        status: primaryWorkerId === null ? "INCOMING" : "ASSIGNED",
+        assignedAt: primaryWorkerId === null ? null : now,
 
         ...(assignmentData === undefined
           ? {}
@@ -295,33 +278,33 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
 
 maintenanceRouter.patch("/tasks/:taskId/assign", async (req, res, next) => {
   try {
-    const taskId = Number(req.params.taskId);
+    const taskId = normalizeNullableInteger(Number(req.params.taskId));
 
-    const { primaryWorkerId, secondaryWorkerIds } = req.body;
+    const primaryWorkerId = normalizeNullableInteger(req.body.primaryWorkerId);
 
-    if (!Number.isInteger(taskId)) {
-      res.status(400).json({ msg: "Érvénytelen felelős karbantartó." });
-      return;
-    }
+    const secondaryWorkerIds = normalizeIntegerArray(
+      req.body.secondaryWorkerIds,
+    );
 
-    if (!Number.isInteger(taskId)) {
+    if (taskId === null || taskId === undefined || taskId < 1) {
       res.status(400).json({
         msg: "Érvénytelen feladatazonosító.",
       });
       return;
     }
 
-    const uniqueSecondaryWorkerIds: number[] = Array.isArray(secondaryWorkerIds)
-      ? [
-          ...new Set(
-            secondaryWorkerIds.filter((workerId: unknown): workerId is number =>
-              Number.isInteger(workerId),
-            ),
-          ),
-        ]
-      : [];
+    if (
+      primaryWorkerId === undefined ||
+      primaryWorkerId === null ||
+      primaryWorkerId < 1
+    ) {
+      res.status(400).json({
+        msg: "Érvénytelen felelős karbantartó.",
+      });
+      return;
+    }
 
-    const filteredSecondaryWorkerIds = uniqueSecondaryWorkerIds.filter(
+    const filteredSecondaryWorkerIds = secondaryWorkerIds.filter(
       (workerId) => workerId !== primaryWorkerId,
     );
 
@@ -351,7 +334,7 @@ maintenanceRouter.patch("/tasks/:taskId/assign", async (req, res, next) => {
 
     const workerIds = [primaryWorkerId, ...filteredSecondaryWorkerIds];
 
-    const validWorkerCound = await prisma.user.count({
+    const validWorkerCount = await prisma.user.count({
       where: {
         id: {
           in: workerIds,
@@ -361,7 +344,7 @@ maintenanceRouter.patch("/tasks/:taskId/assign", async (req, res, next) => {
       },
     });
 
-    if (validWorkerCound !== workerIds.length) {
+    if (validWorkerCount !== workerIds.length) {
       res.status(400).json({
         msg: "A kiválasztott karbantartó érvénytelen",
       });
@@ -405,7 +388,7 @@ maintenanceRouter.patch("/tasks/:taskId/assign", async (req, res, next) => {
         },
       }),
     ]);
-    const updateTask = await prisma.maintenanceTask.findUnique({
+    const updatedTask = await prisma.maintenanceTask.findUnique({
       where: { id: taskId },
       include: {
         location: {
@@ -430,7 +413,14 @@ maintenanceRouter.patch("/tasks/:taskId/assign", async (req, res, next) => {
       },
     });
 
-    res.status(200).json(updateTask);
+    if (!updatedTask) {
+      res.status(404).json({
+        msg: "A frissített feladat nem található.",
+      });
+      return;
+    }
+
+    res.status(200).json(updatedTask);
   } catch (err) {
     next(err);
   }
