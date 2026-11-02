@@ -6,7 +6,13 @@ import type {
   MaintenanceTaskResponse,
 } from "../types/maintenanceApi";
 
-const MAINTENANCE_API_URL = "/api/maintenance/tasks";
+import type {
+  MaintenanceLocation,
+  MaintenanceWorker,
+} from "../types/maintenance";
+
+const MAINTENANCE_BASE_URL = "/api/maintenance";
+const MAINTENANCE_API_URL = `${MAINTENANCE_BASE_URL}/tasks`;
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const hasBody = options.body !== undefined;
@@ -106,4 +112,12 @@ export function returnMaintenanceTaskToRework(
       body: JSON.stringify(values),
     },
   );
+}
+
+export function getMaintenanceWorkers(): Promise<MaintenanceWorker[]> {
+  return request<MaintenanceWorker[]>(`${MAINTENANCE_BASE_URL}/workers`);
+}
+
+export function getMaintenanceLocations(): Promise<MaintenanceLocation[]> {
+  return request<MaintenanceLocation[]>(`${MAINTENANCE_BASE_URL}/locations`);
 }

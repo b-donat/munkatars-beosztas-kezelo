@@ -7,7 +7,12 @@ import MaintenanceCard from "../components/MaintenanceCard";
 import MaintenanceTaskCreatePopup from "../components/MaintenanceTaskCreatePopup";
 import ConfirmPopup from "../components/ConfirmPopup";
 
-import { getMaintenanceTasks } from "../api/maintenanceApi";
+import {
+  getMaintenanceTasks,
+  getMaintenanceLocations,
+  getMaintenanceWorkers,
+} from "../api/maintenanceApi";
+
 import { formatMaintenanceWorker } from "../utils/maintenanceFormat";
 
 import { useState, useEffect } from "react";
@@ -41,6 +46,9 @@ export default function MaintenanceManagerPage() {
   const [search, setSearch] = useState("");
 
   const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
+  const [locations, setLocations] = useState<MaintenanceLocation[]>([]);
+  const [workers, setWorkers] = useState<MaintenanceWorker[]>([]);
+
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [taskErr, setTaskErr] = useState<string | null>(null);
 
@@ -55,7 +63,6 @@ export default function MaintenanceManagerPage() {
   const [assigning, setAssigning] = useState(false);
 
   const [cancelTaskId, setCancelTaskId] = useState<number | null>(null);
-
   const [cancelling, setCancelling] = useState(false);
 
   const [statusFilter, setStatusFilter] =
@@ -66,22 +73,30 @@ export default function MaintenanceManagerPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadTasks() {
+    async function loadMaintenanceData() {
       setLoadingTasks(true);
       setTaskErr(null);
 
       try {
-        const loadedTasks = await getMaintenanceTasks();
+        const [loadedTasks, loadedLocations, loadedWorkers] = await Promise.all(
+          [
+            getMaintenanceTasks(),
+            getMaintenanceLocations(),
+            getMaintenanceWorkers(),
+          ],
+        );
 
         if (active) {
           setTasks(loadedTasks);
+          setLocations(loadedLocations);
+          setWorkers(loadedWorkers);
         }
       } catch (err) {
         if (active) {
           setTaskErr(
             err instanceof Error
               ? err.message
-              : "Nem sikerült betölteni a karbantartási feladatokat.",
+              : "Nem sikerült betölteni a karbantartási adatokat.",
           );
         }
       } finally {
@@ -90,8 +105,7 @@ export default function MaintenanceManagerPage() {
         }
       }
     }
-    void loadTasks();
-
+    void loadMaintenanceData();
     return () => {
       active = false;
     };
@@ -104,20 +118,6 @@ export default function MaintenanceManagerPage() {
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
-
-  const locations: MaintenanceLocation[] = Array.from(
-    new Map(tasks.map((t) => [t.location.id, t.location])).values(),
-  );
-
-  const workers: MaintenanceWorker[] = Array.from(
-    new Map(
-      tasks
-        .flatMap((task) =>
-          task.assignments.map((assignment) => assignment.worker),
-        )
-        .map((worker) => [worker.id, worker]),
-    ).values(),
-  );
 
   const visibleTasks = tasks
     .filter((t) => {
@@ -539,7 +539,9 @@ export default function MaintenanceManagerPage() {
               aria-label="Karbantartási feladatok betöltése"
               role="status"
             />
-            <p>Karbantartási feladatok betöltése...</p>
+            <p className="text-body-secondary mt-2 mb-0">
+              Karbantartási feladatok betöltése...
+            </p>
           </div>
         ) : taskErr ? (
           <div className="alert alert-danger" role="alert">
