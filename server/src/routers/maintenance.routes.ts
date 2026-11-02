@@ -161,7 +161,7 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
       normalizedPrimaryWorkerId === null
     ) {
       res.status(400).json({
-        msg: "Elöbb válassz felelős karbantartót",
+        msg: "Előbbválassz felelős karbantartót",
       });
       return;
     }
@@ -209,7 +209,7 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
 
       if (validWorkers !== workerIds.length) {
         res.status(400).json({
-          msg: "Érvénytelen a kiválasztott karbantrató(k)",
+          msg: "Érvénytelen kiválasztott karbantartó",
         });
         return;
       }
@@ -258,6 +258,12 @@ maintenanceRouter.post("/tasks", async (req, res, next) => {
         dueAt: dueAt ? new Date(dueAt) : null,
         status: hasPrimaryWorker ? "ASSIGNED" : "INCOMING",
         assignedAt: hasPrimaryWorker ? now : null,
+
+        ...(assignmentData === undefined
+          ? {}
+          : {
+              assignments: assignmentData,
+            }),
       },
       include: {
         location: {
