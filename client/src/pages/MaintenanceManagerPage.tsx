@@ -8,6 +8,7 @@ import MaintenanceTaskCreatePopup from "../components/MaintenanceTaskCreatePopup
 import ConfirmPopup from "../components/ConfirmPopup";
 
 import {
+  createMaintenanceTask,
   getMaintenanceTasks,
   getMaintenanceLocations,
   getMaintenanceWorkers,
@@ -382,90 +383,22 @@ export default function MaintenanceManagerPage() {
     if (creating) {
       return;
     }
-    const selectedLocation = locations.find((l) => l.id === values.locationId);
 
-    if (!selectedLocation) {
-      return;
-    }
-    const selectedPrimaryWorker =
-      values.primaryWorkerId === null
-        ? null
-        : (workers.find((worker) => worker.id === values.primaryWorkerId) ??
-          null);
-
-    const selectedSecondaryWorkers = workers.filter(
-      (worker) =>
-        values.secondaryWorkerIds.includes(worker.id) &&
-        worker.id !== values.primaryWorkerId,
-    );
-
-    if (values.primaryWorkerId !== null && selectedPrimaryWorker === null) {
-      return;
-    }
-
-    if (selectedPrimaryWorker === null && selectedSecondaryWorkers.length > 0) {
-      return;
-    }
     setCreating(true);
+    setTaskErr(null);
 
     try {
-      //Ide jön az api
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2500);
-      });
+      const createdTask = await createMaintenanceTask(values);
 
-      setTasks((currentTasks) => {
-        const nextId =
-          currentTasks.length > 0
-            ? Math.max(...currentTasks.map((t) => t.id)) + 1
-            : 1;
-
-        const now = new Date().toISOString();
-
-        const assignments =
-          selectedPrimaryWorker === null
-            ? []
-            : [
-                {
-                  worker: selectedPrimaryWorker,
-                  role: "PRIMARY" as const,
-                  assignedAt: now,
-                },
-                ...selectedSecondaryWorkers.map((worker) => ({
-                  worker,
-                  role: "SECONDARY" as const,
-                  assignedAt: now,
-                })),
-              ];
-
-        return [
-          {
-            id: nextId,
-            title: values.title,
-            location: selectedLocation,
-            assignments,
-            status: selectedPrimaryWorker === null ? "INCOMING" : "ASSIGNED",
-
-            priority: values.priority,
-            requiresApproval: values.requiresApproval,
-            description: values.description,
-            managerNote: values.managerNote,
-            workNote: null,
-
-            createdAt: now,
-            dueAt:
-              values.dueAt === null
-                ? null
-                : new Date(values.dueAt).toISOString(),
-            assignedAt: selectedPrimaryWorker === null ? null : now,
-            completedAt: null,
-            inspectedAt: null,
-          },
-          ...currentTasks,
-        ];
-      });
+      setTasks((currentTasks) => [createdTask, ...currentTasks]);
 
       setCreateTaskPopupOpen(false);
+    } catch (err) {
+      setTaskErr(
+        err instanceof Error
+          ? err.message
+          : "A karbantartási feladat létrehozása sikertelen",
+      );
     } finally {
       setCreating(false);
     }
