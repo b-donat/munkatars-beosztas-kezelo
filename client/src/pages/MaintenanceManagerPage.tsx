@@ -8,6 +8,7 @@ import MaintenanceCard from "../components/MaintenanceCard";
 import MaintenanceTaskCreatePopup from "../components/MaintenanceTaskCreatePopup";
 
 import { formatMaintenanceWorker } from "../utils/maintenanceFormat";
+import ConfirmPopup from "../components/ConfirmPopup";
 
 import { useState } from "react";
 import { initialMaintenanceTasks } from "../data/mockMaintenance";
@@ -52,11 +53,19 @@ export default function MaintenanceManagerPage() {
 
   const [assigning, setAssigning] = useState(false);
 
+  const [cancelTaskId, setCancelTaskId] = useState<number | null>(null);
+
+  const [cancelling, setCancelling] = useState(false);
+
   const [statusFilter, setStatusFilter] =
     useState<MaintenanceManagerStatusFilter>("ALL");
+
   const [inspecting, setInspecting] = useState(false);
 
   const taskToAssign = tasks.find((t) => t.id === assignTaskId) ?? null;
+
+  const taskToCancel = tasks.find((task) => task.id === cancelTaskId) ?? null;
+
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
@@ -290,6 +299,50 @@ export default function MaintenanceManagerPage() {
     }
   }
 
+  async function handleCancelTask() {
+    if (cancelTaskId === null || cancelling) {
+      return;
+    }
+
+    const taskId = cancelTaskId;
+
+    const task = tasks.find((item) => item.id === taskId);
+
+    if (
+      !task ||
+      (task.status !== "INCOMING" &&
+        task.status !== "ASSIGNED" &&
+        task.status !== "REWORK")
+    ) {
+      setCancelTaskId(null);
+      return;
+    }
+    setCancelling(true);
+
+    try {
+      //Itt lesz majd egy api
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2500);
+      });
+
+      setTasks((currentTasks) =>
+        currentTasks.map((item) =>
+          item.id === cancelTaskId
+            ? {
+                ...item,
+                status: "CANCELLED",
+              }
+            : item,
+        ),
+      );
+      setCancelTaskId(null);
+      setSelectedTaskId(null);
+      setAssignTaskId(null);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   async function handleCreateTask(values: CreateMaintenanceTaskValues) {
     if (creating) {
       return;
@@ -391,9 +444,11 @@ export default function MaintenanceManagerPage() {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={inspecting || creating}
+            disabled={inspecting || creating || assigning || cancelling}
             onClick={() => {
               setSelectedTaskId(null);
+              setAssignTaskId(null);
+              setCancelTaskId(null);
               setCreateTaskPopupOpen(true);
             }}
           >
@@ -447,10 +502,21 @@ export default function MaintenanceManagerPage() {
                 <MaintenanceCard
                   task={t}
                   variant="manager"
-                  onOpenDetails={setSelectedTaskId}
+                  onOpenDetails={(taskId) => {
+                    setCreateTaskPopupOpen(false);
+                    setAssignTaskId(null);
+                    setCancelTaskId(null);
+                    setSelectedTaskId(taskId);
+                  }}
                   onAssign={(taskId) => {
                     setSelectedTaskId(null);
+                    setCancelTaskId(null);
                     setAssignTaskId(taskId);
+                  }}
+                  onCancel={(taskId) => {
+                    setSelectedTaskId(null);
+                    setAssignTaskId(null);
+                    setCancelTaskId(taskId);
                   }}
                 />
               </div>
@@ -498,6 +564,27 @@ export default function MaintenanceManagerPage() {
         onClose={() => {
           if (!assigning) {
             setAssignTaskId(null);
+          }
+        }}
+      />
+
+      <ConfirmPopup
+        open={taskToCancel !== null}
+        loading={cancelling}
+        title="Feladat törlése"
+        message={
+          taskToCancel
+            ? `Biztosan törölni szeretné a(z) #${taskToCancel.id} ${taskToCancel.title}' feladatot?`
+            : ""
+        }
+        confText="Törlés"
+        cancText="Mégse"
+        loadingText="Törlés..."
+        confVariant="danger"
+        onConfirm={handleCancelTask}
+        onClose={() => {
+          if (!cancelling) {
+            setCancelTaskId(null);
           }
         }}
       />

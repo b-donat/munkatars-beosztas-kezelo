@@ -546,7 +546,7 @@ export default function MaintenanceTaskCreatePopup({
               <div className="row g-2 w-100">
                 <div className="col-6">
                   <button
-                    className="btn btn-outline-secondary w-100"
+                    className="btn btn-outline-eto-gold w-100"
                     type="button"
                     onClick={handleClose}
                     disabled={loading}

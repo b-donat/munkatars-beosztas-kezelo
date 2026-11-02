@@ -122,7 +122,7 @@ export default function MaintenanceCompletePopup({
                 <div className="col-6">
                   <button
                     type="button"
-                    className=" btn btn-outline-secondary w-100"
+                    className=" btn btn-outline-eto-gold w-100"
                     onClick={onClose}
                     disabled={loading}
                   >

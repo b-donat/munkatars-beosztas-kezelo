@@ -122,7 +122,7 @@ export default function MaintenanceAssignPopup({
                 <div className="col-6">
                   <button
                     type="button"
-                    className="btn btn-outline-secondary w-100"
+                    className="btn btn-outline-eto-gold w-100"
                     disabled={loading}
                     onClick={handleClose}
                   >

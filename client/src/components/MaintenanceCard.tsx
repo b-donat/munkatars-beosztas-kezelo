@@ -19,6 +19,7 @@ interface MaintenanceCardProps {
   variant?: "worker" | "manager";
   currentWorkerId?: number;
   onAssign?: (taskId: number) => void;
+  onCancel?: (taskId: number) => void;
 }
 
 export default function MaintenanceCard({
@@ -28,6 +29,7 @@ export default function MaintenanceCard({
   variant = "worker",
   currentWorkerId,
   onAssign,
+  onCancel,
 }: MaintenanceCardProps) {
   const [currentTime] = useState(() => Date.now());
 
@@ -60,6 +62,13 @@ export default function MaintenanceCard({
 
   const canAssign =
     roleManager && task.status === "INCOMING" && onAssign !== undefined;
+
+  const canCancel =
+    roleManager &&
+    onCancel !== undefined &&
+    (task.status === "ASSIGNED" ||
+      task.status === "REWORK" ||
+      task.status === "INCOMING");
 
   return (
     <article className="card shadow-sm overflow-hidden h-100 w-100">
@@ -148,36 +157,51 @@ export default function MaintenanceCard({
             )}
           </div>
         )}
-        {(canAssign || canComplete) && (
-          <div className="mt-auto pt-3">
-            {canAssign && (
-              <button
-                type="button"
-                className="btn btn-primary w-100"
-                onClick={() => onAssign?.(task.id)}
+        {(canAssign || canComplete || canCancel) && (
+          <div className="row g-2 mt-auto pt-3">
+            {canCancel && (
+              <div
+                className={
+                  canAssign ? "col-6" : "col-12 d-flex justify-content-end"
+                }
               >
-                <i className="bi bi-person-check me-2" aria-hidden="true" />
-                Kiosztás
-              </button>
-            )}
-
-            {canComplete && (
-              <div className="row justify-content-end mt-auto">
-                <div className="col-12 col-sm-auto">
-                  <button
-                    type="button"
-                    className="btn btn-primary w-100 px-sm-4"
-                    onClick={() => onComplete?.(task.id)}
-                  >
-                    <i
-                      className="bi bi-check-circle me-2"
-                      aria-hidden="true"
-                    ></i>
-                    Elvégeztem
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline-eto-gold w-100 mb-2"
+                  onClick={() => onCancel?.(task.id)}
+                >
+                  <i className="bi bi-trash-fill me-2" aria-hidden="true" />
+                  Törlés
+                </button>
               </div>
             )}
+            {canAssign && (
+              <div className={canCancel ? "col-6" : "col-12"}>
+                <button
+                  type="button"
+                  className="btn btn-primary w-100"
+                  onClick={() => onAssign?.(task.id)}
+                >
+                  <i className="bi bi-person-check me-2" aria-hidden="true" />
+                  Kiosztás
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {canComplete && (
+          <div className="row justify-content-end mt-auto">
+            <div className="col-12 col-sm-auto">
+              <button
+                type="button"
+                className="btn btn-primary w-100 px-sm-4"
+                onClick={() => onComplete?.(task.id)}
+              >
+                <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
+                Elvégeztem
+              </button>
+            </div>
           </div>
         )}
       </div>

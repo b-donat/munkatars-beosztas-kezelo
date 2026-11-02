@@ -8,6 +8,8 @@ interface ConfirmPopupProps {
   confText?: string;
   cancText?: string;
   loading?: boolean;
+  loadingText?: string;
+  confVariant?: "primary" | "danger";
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -19,6 +21,8 @@ export default function ConfirmPopup({
   confText = "Igen",
   cancText = "Mégse",
   loading = false,
+  loadingText = "Küldés...",
+  confVariant = "primary",
   onConfirm,
   onClose,
 }: ConfirmPopupProps) {
@@ -69,7 +73,7 @@ export default function ConfirmPopup({
             <div className="modal-footer">
               <button
                 type="button"
-                className="btn btn-outline-secondary"
+                className="btn btn-outline-eto-gold"
                 onClick={handleModalClose}
                 disabled={loading}
               >
@@ -78,7 +82,7 @@ export default function ConfirmPopup({
 
               <button
                 type="button"
-                className="btn btn-primary d-inline-flex align-items-center gap-2"
+                className={`btn btn-${confVariant} d-inline-flex align-items-center gap-2`}
                 onClick={onConfirm}
                 disabled={loading}
                 aria-busy={loading}
@@ -90,7 +94,7 @@ export default function ConfirmPopup({
                   ></span>
                 )}
 
-                {loading ? "Küldés..." : confText}
+                {loading ? loadingText : confText}
               </button>
             </div>
           </div>
