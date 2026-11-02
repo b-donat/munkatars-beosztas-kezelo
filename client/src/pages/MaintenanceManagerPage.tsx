@@ -3,15 +3,14 @@ import PageContainer from "../components/PageContainer";
 import SearchInput from "../components/SearchInput";
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
 import MaintenanceAssignPopup from "../components/MaintenanceAssignPopup";
-
 import MaintenanceCard from "../components/MaintenanceCard";
 import MaintenanceTaskCreatePopup from "../components/MaintenanceTaskCreatePopup";
-
-import { formatMaintenanceWorker } from "../utils/maintenanceFormat";
 import ConfirmPopup from "../components/ConfirmPopup";
 
-import { useState } from "react";
-import { initialMaintenanceTasks } from "../data/mockMaintenance";
+import { getMaintenanceTasks } from "../api/maintenanceApi";
+import { formatMaintenanceWorker } from "../utils/maintenanceFormat";
+
+import { useState, useEffect } from "react";
 import type { MaintenanceStatus } from "../types/status";
 import type {
   CreateMaintenanceTaskValues,
@@ -40,9 +39,11 @@ const maintenanceManagerStatusOrder: Record<MaintenanceStatus, number> = {
 
 export default function MaintenanceManagerPage() {
   const [search, setSearch] = useState("");
-  const [tasks, setTasks] = useState<MaintenanceTask[]>(
-    initialMaintenanceTasks,
-  );
+
+  const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
+  const [loadingTasks, setLoadingTasks] = useState(true);
+  const [taskErr, setTaskErr] = useState<string | null>(null);
+
   const [createTaskPopupOpen, setCreateTaskPopupOpen] = useState(false);
 
   const [creating, setCreating] = useState(false);
@@ -61,6 +62,40 @@ export default function MaintenanceManagerPage() {
     useState<MaintenanceManagerStatusFilter>("ALL");
 
   const [inspecting, setInspecting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadTasks() {
+      setLoadingTasks(true);
+      setTaskErr(null);
+
+      try {
+        const loadedTasks = await getMaintenanceTasks();
+
+        if (active) {
+          setTasks(loadedTasks);
+        }
+      } catch (err) {
+        if (active) {
+          setTaskErr(
+            err instanceof Error
+              ? err.message
+              : "Nem sikerült betölteni a karbantartási feladatokat.",
+          );
+        }
+      } finally {
+        if (active) {
+          setLoadingTasks(false);
+        }
+      }
+    }
+    void loadTasks();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const taskToAssign = tasks.find((t) => t.id === assignTaskId) ?? null;
 
@@ -444,7 +479,9 @@ export default function MaintenanceManagerPage() {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={inspecting || creating || assigning || cancelling}
+            disabled={
+              inspecting || creating || assigning || cancelling || loadingTasks
+            }
             onClick={() => {
               setSelectedTaskId(null);
               setAssignTaskId(null);
@@ -491,11 +528,28 @@ export default function MaintenanceManagerPage() {
         <div className="d-flex align-items-center justify-content-between px-1">
           <h2 className="h5 mb-0">Karbantartási feladatok</h2>
           <span className="text-body-secondary">
-            {visibleTasks.length} feladat
+            {loadingTasks ? "Betöltés..." : `${visibleTasks.length} feladat`}
           </span>
         </div>
 
-        {visibleTasks.length > 0 ? (
+        {loadingTasks ? (
+          <div className="text-center py-5">
+            <div
+              className="spinner-border text-primary"
+              aria-label="Karbantartási feladatok betöltése"
+              role="status"
+            />
+            <p>Karbantartási feladatok betöltése...</p>
+          </div>
+        ) : taskErr ? (
+          <div className="alert alert-danger" role="alert">
+            <i
+              className="bi bi-exclamation-triangle-fill me-2"
+              aria-hidden="true"
+            ></i>
+            {taskErr}
+          </div>
+        ) : visibleTasks.length > 0 ? (
           <div className="row g-3 align-items-stretch">
             {visibleTasks.map((t) => (
               <div className="col-12 col-xl-6 d-flex" key={t.id}>

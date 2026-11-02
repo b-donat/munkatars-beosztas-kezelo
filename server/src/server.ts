@@ -1,18 +1,10 @@
 import express from "express";
 import dotenv from "dotenv";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../../generated/prisma/client.js";
+import { prisma } from "./lib/prisma.js";
 
+import maintenanceRouter from "./routers/maintenance.routes.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
 dotenv.config({ path: "../.env" });
-
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("DATABASE_URL is missing");
-}
-
-const adapter = new PrismaPg({ connectionString });
-const prisma = new PrismaClient({ adapter });
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -23,12 +15,12 @@ app.get("/api/health", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
 
-    res.json({
+    res.status(200).json({
       status: "ok",
       database: "connected",
     });
-  } catch (error) {
-    console.error(error);
+  } catch (err) {
+    console.error(err);
 
     res.status(500).json({
       status: "error",
@@ -37,6 +29,10 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
+app.use("/api/maintenance", maintenanceRouter);
+
+app.use(errorHandler);
+
 app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  console.log(`Server running: http://localhost:${port}`);
 });
