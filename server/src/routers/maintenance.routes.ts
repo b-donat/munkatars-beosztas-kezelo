@@ -758,4 +758,54 @@ maintenanceRouter.patch("/tasks/:taskId/rework", async (req, res, next) => {
   }
 });
 
+maintenanceRouter.get("/tasks/worker/:workerId", async (req, res, next) => {
+  try {
+    const workerId = normalizeNullableInteger(Number(req.params.workerId));
+
+    if (workerId === undefined || workerId === null || workerId < 1) {
+      res.status(400).json({
+        msg: "Érvénytelen karbantartó-azonosító.",
+      });
+      return;
+    }
+
+    const tasks = await prisma.maintenanceTask.findMany({
+      where: {
+        assignments: {
+          some: {
+            maintenanceWorkerId: workerId,
+          },
+        },
+      },
+      include: {
+        location: {
+          include: {
+            area: true,
+          },
+        },
+        assignments: {
+          include: {
+            worker: {
+              select: {
+                id: true,
+                lastName: true,
+                firstName: true,
+              },
+            },
+          },
+          orderBy: {
+            assignedAt: "asc",
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    res.status(200).json(tasks);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default maintenanceRouter;

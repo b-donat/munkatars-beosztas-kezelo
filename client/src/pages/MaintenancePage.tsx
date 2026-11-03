@@ -13,7 +13,7 @@ import type { MaintenanceTask } from "../types/maintenance";
 
 import {
   completeMaintenanceTask,
-  getMaintenanceTasks,
+  getMaintenanceTasksForWorker,
 } from "../api/maintenanceApi";
 
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
@@ -51,7 +51,7 @@ export default function MaintenancePage() {
       setTaskErr(null);
 
       try {
-        const loadedTasks = await getMaintenanceTasks();
+        const loadedTasks = await getMaintenanceTasksForWorker(currentWorkerId);
 
         if (active) {
           setTasks(loadedTasks);
@@ -82,11 +82,6 @@ export default function MaintenancePage() {
   const taskToComplete = tasks.find((t) => t.id === completeTaskId) ?? null;
 
   const visibleTasks = tasks
-    .filter((t) =>
-      t.assignments.some(
-        (assignment) => assignment.worker.id === currentWorkerId,
-      ),
-    )
     .filter((t) => {
       if (statusFilter === "ALL") {
         return true;
@@ -151,6 +146,14 @@ export default function MaintenancePage() {
     const task = tasks.find((item) => item.id === taskId) ?? null;
 
     if (!task || (task.status !== "ASSIGNED" && task.status !== "REWORK")) {
+      setActionErr("A feladat nem jelenthető készre.");
+      return;
+    }
+
+    const normalizedWorkNote = workNote.trim();
+
+    if (task.status === "REWORK" && normalizedWorkNote.length < 5) {
+      setActionErr("Röviden írd le milyen javítást végeztél el.");
       return;
     }
 
@@ -159,7 +162,7 @@ export default function MaintenancePage() {
 
     try {
       const completedTask = await completeMaintenanceTask(taskId, {
-        workNote: workNote.trim() || null,
+        workNote: normalizedWorkNote || null,
       });
 
       setTasks((currentTasks) =>
@@ -172,9 +175,6 @@ export default function MaintenancePage() {
       setSelectedTaskId(null);
       setVisibleTaskCount(TASKS_PER_PAGE);
     } catch (err) {
-      setCompleteTaskId(null);
-      setSelectedTaskId(null);
-
       setActionErr(
         err instanceof Error
           ? err.message
@@ -182,7 +182,8 @@ export default function MaintenancePage() {
       );
 
       try {
-        const refreshedTasks = await getMaintenanceTasks();
+        const refreshedTasks =
+          await getMaintenanceTasksForWorker(currentWorkerId);
         setTasks(refreshedTasks);
       } catch {
         setTaskErr(
@@ -274,9 +275,14 @@ export default function MaintenancePage() {
                   <MaintenanceCard
                     task={t}
                     currentWorkerId={currentWorkerId}
-                    onOpenDetails={setSelectedTaskId}
+                    onOpenDetails={(taskId) => {
+                      setActionErr(null);
+                      setCompleteTaskId(null);
+                      setSelectedTaskId(taskId);
+                    }}
                     onComplete={(taskId) => {
                       setActionErr(null);
+                      setSelectedTaskId(null);
                       setCompleteTaskId(taskId);
                     }}
                   />

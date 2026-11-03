@@ -1,15 +1,27 @@
 import express from "express";
 import dotenv from "dotenv";
-import { prisma } from "./lib/prisma.js";
+import helmet from "helmet";
 
+import { prisma } from "./lib/prisma.js";
+import { sessionMiddleware } from "./config/session.js";
+
+import authRouter from "./routers/auth.routes.js";
 import maintenanceRouter from "./routers/maintenance.routes.js";
+
 import { errorHandler } from "./middlewares/error.middleware.js";
+
 dotenv.config({ path: "../.env" });
 
 const app = express();
-const port = Number(process.env.PORT) || 3000;
+const port = Number(process.env.APP_PORT) || Number(process.env.PORT) || 3000;
 
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
+app.use(helmet());
 app.use(express.json());
+app.use(sessionMiddleware);
 
 app.get("/api/health", async (_req, res) => {
   try {
@@ -28,6 +40,8 @@ app.get("/api/health", async (_req, res) => {
     });
   }
 });
+
+app.use("/api/auth", authRouter);
 
 app.use("/api/maintenance", maintenanceRouter);
 

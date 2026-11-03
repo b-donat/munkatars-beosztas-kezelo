@@ -54,6 +54,17 @@ export function getMaintenanceTasks(): Promise<MaintenanceTaskResponse[]> {
   return request<MaintenanceTaskResponse[]>(MAINTENANCE_API_URL);
 }
 
+export function getMaintenanceTasksForWorker(
+  workerId: number,
+): Promise<MaintenanceTaskResponse[]> {
+  if (!Number.isInteger(workerId) || workerId < 1) {
+    throw new Error("Érvénytelen karbantartó-azonosító");
+  }
+  return request<MaintenanceTaskResponse[]>(
+    `${MAINTENANCE_API_URL}/worker/${workerId}`,
+  );
+}
+
 export function createMaintenanceTask(
   values: CreateMaintenanceTaskRequest,
 ): Promise<MaintenanceTaskResponse> {
