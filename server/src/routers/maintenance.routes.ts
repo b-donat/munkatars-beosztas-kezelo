@@ -454,10 +454,12 @@ maintenanceRouter.patch("/tasks/:taskId/cancel", async (req, res, next) => {
       return;
     }
 
-    const cancellableStatuses = ["INCOMING", "ASSIGNED", "REWORK"] as const;
-
-    if (!cancellableStatuses.includes(task.status as never)) {
-      res.status(400).json({
+    if (
+      task.status !== "REWORK" &&
+      task.status !== "ASSIGNED" &&
+      task.status !== "INCOMING"
+    ) {
+      res.status(409).json({
         msg: "Ez a feladat nem törölhető.",
       });
       return;
@@ -493,6 +495,80 @@ maintenanceRouter.patch("/tasks/:taskId/cancel", async (req, res, next) => {
       },
     });
     res.status(200).json(cancelledTask);
+  } catch (err) {
+    next(err);
+  }
+});
+
+maintenanceRouter.patch("/tasks/:taskId/complete", async (req, res, next) => {
+  try {
+    const taskId = normalizeNullableInteger(Number(req.params.taskId));
+    const workNote = normalizeOptionalString(req.body.workNote);
+
+    if (taskId === undefined || taskId === null || taskId < 1) {
+      res.status(400).json({
+        msg: "Érvénytelen feladatazonosító.",
+      });
+      return;
+    }
+
+    const task = await prisma.maintenanceTask.findUnique({
+      where: {
+        id: taskId,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!task) {
+      res.status(404).json({
+        msg: "A karbantartási feladat nem található.",
+      });
+      return;
+    }
+
+    if (task.status !== "REWORK" && task.status !== "ASSIGNED") {
+      res.status(409).json({
+        msg: "Csak javítandó vagy kiosztott feladat fejezhető be.",
+      });
+      return;
+    }
+    const completedTask = await prisma.maintenanceTask.update({
+      where: {
+        id: taskId,
+      },
+      data: {
+        status: "COMPLETED",
+        workNote,
+        completedAt: new Date(),
+        inspectedAt: null,
+      },
+      include: {
+        location: {
+          include: {
+            area: true,
+          },
+        },
+        assignments: {
+          include: {
+            worker: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+          orderBy: {
+            assignedAt: "asc",
+          },
+        },
+      },
+    });
+
+    res.status(200).json(completedTask);
   } catch (err) {
     next(err);
   }

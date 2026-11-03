@@ -1,17 +1,20 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
 import MaintenanceCard from "../components/MaintenanceCard";
 import SearchInput from "../components/SearchInput";
 
-import { initialMaintenanceTasks } from "../data/mockMaintenance";
 import type { MaintenanceStatus } from "../types/status";
 import MaintenanceCompletePopup from "../components/MaintenanceCompletePopup";
 
 import MaintenanceDetailsPopup from "../components/MaintenanceDetailsPopup";
-import { getPrimaryMaintenanceWorker } from "../utils/maintenanceFormat";
 import type { MaintenanceTask } from "../types/maintenance";
+
+import {
+  completeMaintenanceTask,
+  getMaintenanceTasks,
+} from "../api/maintenanceApi";
 
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
 
@@ -19,9 +22,11 @@ const TASKS_PER_PAGE = 12;
 
 export default function MaintenancePage() {
   const [search, setSearch] = useState("");
-  const [tasks, setTasks] = useState<MaintenanceTask[]>(
-    initialMaintenanceTasks,
-  );
+  const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
+  const [loadingTasks, setLoadingTasks] = useState(true);
+  const [taskErr, setTaskErr] = useState<string | null>(null);
+  const [actionErr, setActionErr] = useState<string | null>(null);
+
   const [completing, setCompleting] = useState(false);
 
   const [statusFilter, setStatusFilter] =
@@ -36,7 +41,41 @@ export default function MaintenancePage() {
   const [visibleTaskCount, setVisibleTaskCount] = useState(TASKS_PER_PAGE);
 
   //Ideiglenes
-  const currentWorkerId = 18;
+  const currentWorkerId = 1;
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadTasks() {
+      setLoadingTasks(true);
+      setTaskErr(null);
+
+      try {
+        const loadedTasks = await getMaintenanceTasks();
+
+        if (active) {
+          setTasks(loadedTasks);
+        }
+      } catch (err) {
+        if (active) {
+          setTaskErr(
+            err instanceof Error
+              ? err.message
+              : "A karbantartási feladatok betöltése sikertelen.",
+          );
+        }
+      } finally {
+        if (active) {
+          setLoadingTasks(false);
+        }
+      }
+    }
+    void loadTasks();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
@@ -91,11 +130,13 @@ export default function MaintenancePage() {
 
   function handleSearchChange(value: string) {
     setSearch(value);
+    setActionErr(null);
     setVisibleTaskCount(TASKS_PER_PAGE);
   }
 
   function handleStatusFilterChange(value: MaintenanceViewFilter) {
     setStatusFilter(value);
+    setActionErr(null);
     setVisibleTaskCount(TASKS_PER_PAGE);
   }
 
@@ -103,50 +144,51 @@ export default function MaintenancePage() {
 
   const moreTasksExists = visibleTaskCount < visibleTasks.length;
 
-  async function handleCompleteTask(workNote: string) {
-    if (completeTaskId === null || completing) {
+  async function handleCompleteTask(taskId: number, workNote: string) {
+    if (completing) {
+      return;
+    }
+    const task = tasks.find((item) => item.id === taskId) ?? null;
+
+    if (!task || (task.status !== "ASSIGNED" && task.status !== "REWORK")) {
       return;
     }
 
-    const taskToUpdate = tasks.find((task) => task.id === completeTaskId);
-
-    if (!taskToUpdate) {
-      return;
-    }
-
-    if (
-      taskToUpdate.status !== "ASSIGNED" &&
-      taskToUpdate.status !== "REWORK"
-    ) {
-      return;
-    }
-
-    const primaryWorker = getPrimaryMaintenanceWorker(taskToUpdate.assignments);
-
-    if (primaryWorker?.id !== currentWorkerId) {
-      return;
-    }
     setCompleting(true);
+    setActionErr(null);
 
     try {
-      //ideiglenes api eely
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2500);
+      const completedTask = await completeMaintenanceTask(taskId, {
+        workNote: workNote.trim() || null,
       });
 
       setTasks((currentTasks) =>
-        currentTasks.map((t) =>
-          t.id === completeTaskId
-            ? {
-                ...t,
-                status: "COMPLETED",
-                completedAt: new Date().toISOString(),
-                workNote: workNote.trim() === "" ? null : workNote.trim(),
-              }
-            : t,
+        currentTasks.map((item) =>
+          item.id === completedTask.id ? completedTask : item,
         ),
       );
+
       setCompleteTaskId(null);
+      setSelectedTaskId(null);
+      setVisibleTaskCount(TASKS_PER_PAGE);
+    } catch (err) {
+      setCompleteTaskId(null);
+      setSelectedTaskId(null);
+
+      setActionErr(
+        err instanceof Error
+          ? err.message
+          : "A karbantartási feladat befejezése sikertelen.",
+      );
+
+      try {
+        const refreshedTasks = await getMaintenanceTasks();
+        setTasks(refreshedTasks);
+      } catch {
+        setTaskErr(
+          "A feladatlista frissítése sikertelen. Töltsd újra az oldalt.",
+        );
+      }
     } finally {
       setCompleting(false);
     }
@@ -184,7 +226,47 @@ export default function MaintenancePage() {
             </select>
           </div>
         </div>
-        {visibleTasks.length > 0 ? (
+        {actionErr && (
+          <div
+            className="alert alert-danger alert-dismissible fade show mt-3 d-flex align-items-center justify-content-center"
+            role="alert"
+          >
+            <div className="d-flex align-items-center text-center">
+              <i
+                className="bi bi-exclamation-triangle-fill me-2"
+                aria-hidden="true"
+              />
+              <span> {actionErr}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-close"
+              aria-label="Bezárás"
+              onClick={() => setActionErr(null)}
+            />
+          </div>
+        )}
+
+        {loadingTasks ? (
+          <div className="text-center py-5">
+            <div
+              className="spinner-border text-primary"
+              role="status"
+              aria-label="Betöltés"
+            ></div>
+            <p className="text-body-secondary mt-2 mb-0">
+              Karbantartói feladatok betöltése...
+            </p>
+          </div>
+        ) : taskErr ? (
+          <div className="alert alert-danger" role="alert">
+            <i
+              className="bi bi-exclamation-triangle-fill me-2"
+              aria-hidden="true"
+            />
+            {taskErr}
+          </div>
+        ) : visibleTasks.length > 0 ? (
           <>
             <div className="row g-3 align-items-stretch">
               {displayTasks.map((t) => (
@@ -193,7 +275,10 @@ export default function MaintenancePage() {
                     task={t}
                     currentWorkerId={currentWorkerId}
                     onOpenDetails={setSelectedTaskId}
-                    onComplete={setCompleteTaskId}
+                    onComplete={(taskId) => {
+                      setActionErr(null);
+                      setCompleteTaskId(taskId);
+                    }}
                   />
                 </div>
               ))}
@@ -235,7 +320,11 @@ export default function MaintenancePage() {
         key={taskToComplete?.id ?? "closed"}
         task={taskToComplete}
         loading={completing}
-        onConfirm={handleCompleteTask}
+        onConfirm={(workNote) => {
+          if (taskToComplete) {
+            void handleCompleteTask(taskToComplete.id, workNote);
+          }
+        }}
         onClose={() => {
           if (!completing) {
             setCompleteTaskId(null);
