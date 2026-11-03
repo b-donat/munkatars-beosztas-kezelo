@@ -574,4 +574,158 @@ maintenanceRouter.patch("/tasks/:taskId/complete", async (req, res, next) => {
   }
 });
 
+maintenanceRouter.patch("/tasks/:taskId/approve", async (req, res, next) => {
+  try {
+    const taskId = normalizeNullableInteger(Number(req.params.taskId));
+
+    if (taskId === undefined || taskId === null || taskId < 1) {
+      res.status(400).json({
+        msg: "Érvénytelen feladatazonosító",
+      });
+      return;
+    }
+
+    const task = await prisma.maintenanceTask.findUnique({
+      where: {
+        id: taskId,
+      },
+      select: {
+        id: true,
+        status: true,
+        requiresApproval: true,
+      },
+    });
+
+    if (!task) {
+      res.status(404).json({
+        msg: "A karbantartási feladat nem található.",
+      });
+      return;
+    }
+
+    if (task.status !== "COMPLETED" || !task.requiresApproval) {
+      res.status(409).json({
+        msg: "Ez a feladat nem vár jóváhagyásra.",
+      });
+      return;
+    }
+    const approvedTask = await prisma.maintenanceTask.update({
+      where: {
+        id: taskId,
+      },
+      data: {
+        status: "APPROVED",
+        inspectedAt: new Date(),
+      },
+      include: {
+        location: {
+          include: {
+            area: true,
+          },
+        },
+        assignments: {
+          include: {
+            worker: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+          orderBy: {
+            assignedAt: "asc",
+          },
+        },
+      },
+    });
+    res.status(200).json(approvedTask);
+  } catch (err) {
+    next(err);
+  }
+});
+
+maintenanceRouter.patch("/tasks/:taskId/rework", async (req, res, next) => {
+  try {
+    const taskId = normalizeNullableInteger(Number(req.params.taskId));
+
+    const managerNote = normalizeRequiredString(req.body.managerNote);
+
+    if (taskId === null || taskId === undefined || taskId < 1) {
+      res.status(400).json({
+        msg: "Érvénytelen feladatazonosító.",
+      });
+      return;
+    }
+
+    if (managerNote === null) {
+      res.status(400).json({
+        msg: "A vezetői megjegyzés megadása kötelező",
+      });
+      return;
+    }
+
+    const task = await prisma.maintenanceTask.findUnique({
+      where: {
+        id: taskId,
+      },
+      select: {
+        id: true,
+        status: true,
+        requiresApproval: true,
+      },
+    });
+
+    if (!task) {
+      res.status(404).json({
+        msg: "A karbantartási feladat nem található.",
+      });
+      return;
+    }
+    if (task.status !== "COMPLETED" || !task.requiresApproval) {
+      res.status(409).json({
+        msg: "Ez a feladat nem küldhető vissza javításra.",
+      });
+      return;
+    }
+
+    const reworkTask = await prisma.maintenanceTask.update({
+      where: {
+        id: taskId,
+      },
+      data: {
+        status: "REWORK",
+        managerNote,
+        inspectedAt: new Date(),
+        completedAt: null,
+      },
+      include: {
+        location: {
+          include: {
+            area: true,
+          },
+        },
+        assignments: {
+          include: {
+            worker: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+          orderBy: {
+            assignedAt: "asc",
+          },
+        },
+      },
+    });
+
+    res.status(200).json(reworkTask);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default maintenanceRouter;

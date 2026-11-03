@@ -14,6 +14,8 @@ import {
   getMaintenanceTasks,
   getMaintenanceLocations,
   getMaintenanceWorkers,
+  returnMaintenanceTaskToRework,
+  approveMaintenanceTask,
 } from "../api/maintenanceApi";
 
 import { formatMaintenanceWorker } from "../utils/maintenanceFormat";
@@ -54,6 +56,7 @@ export default function MaintenanceManagerPage() {
 
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [taskErr, setTaskErr] = useState<string | null>(null);
+  const [actionErr, setActionErr] = useState<string | null>(null);
 
   const [createTaskPopupOpen, setCreateTaskPopupOpen] = useState(false);
 
@@ -198,34 +201,40 @@ export default function MaintenanceManagerPage() {
       return;
     }
 
-    const task = tasks.find((item) => item.id === taskId);
+    const task = tasks.find((item) => item.id === taskId) ?? null;
 
     if (!task || task.status !== "COMPLETED" || !task.requiresApproval) {
       return;
     }
     setInspecting(true);
-
+    setActionErr(null);
     try {
-      //Ide jön majd az api
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2500);
-      });
-
-      const now = new Date().toISOString();
+      const approvedTask = await approveMaintenanceTask(taskId);
 
       setTasks((currentTasks) =>
         currentTasks.map((item) =>
-          item.id === taskId
-            ? {
-                ...item,
-                status: "APPROVED",
-                inspectedAt: now,
-              }
-            : item,
+          item.id === approvedTask.id ? approvedTask : item,
         ),
       );
 
       setSelectedTaskId(null);
+    } catch (err) {
+      setSelectedTaskId(null);
+
+      const approvalErr =
+        err instanceof Error
+          ? err.message
+          : "A feladat jóváhagyása sikertelen.";
+
+      try {
+        const refreshedTasks = await getMaintenanceTasks();
+        setTasks(refreshedTasks);
+        setActionErr(approvalErr);
+      } catch {
+        setActionErr(
+          `${approvalErr} A feladatlista frissítése nem sikerült. Frissítsd az oldalt.`,
+        );
+      }
     } finally {
       setInspecting(false);
     }
@@ -246,27 +255,36 @@ export default function MaintenanceManagerPage() {
       return;
     }
     setInspecting(true);
+    setActionErr(null);
     try {
-      //Ide jön majd az api
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2500);
+      const reworkTask = await returnMaintenanceTaskToRework(taskId, {
+        managerNote: normalizedManagerNote,
       });
-      const now = new Date().toISOString();
 
       setTasks((currentTasks) =>
         currentTasks.map((item) =>
-          item.id === taskId
-            ? {
-                ...item,
-                status: "REWORK",
-                managerNote: normalizedManagerNote,
-                inspectedAt: now,
-                completedAt: null,
-              }
-            : item,
+          item.id === reworkTask.id ? reworkTask : item,
         ),
       );
       setSelectedTaskId(null);
+    } catch (err) {
+      setSelectedTaskId(null);
+
+      const reworkErr =
+        err instanceof Error
+          ? err.message
+          : "A feladat javításra visszaküldése sikertelen.";
+
+      try {
+        const refreshedTasks = await getMaintenanceTasks();
+
+        setTasks(refreshedTasks);
+        setActionErr(reworkErr);
+      } catch {
+        setActionErr(
+          `${reworkErr} A feladatlista frissítése nem sikerült. Frissítsd az oldalt.`,
+        );
+      }
     } finally {
       setInspecting(false);
     }
@@ -288,7 +306,7 @@ export default function MaintenanceManagerPage() {
     }
 
     setAssigning(true);
-    setTaskErr(null);
+    setActionErr(null);
 
     try {
       const updatedTask = await assignMaintenanceTask(taskId, {
@@ -302,11 +320,20 @@ export default function MaintenanceManagerPage() {
       );
       setAssignTaskId(null);
     } catch (err) {
-      setTaskErr(
-        err instanceof Error
-          ? err.message
-          : "A karbantartási feladat kiosztása sikertelen.",
-      );
+      setAssignTaskId(null);
+
+      const assignmentErr =
+        err instanceof Error ? err.message : "A feladat kiosztása sikertelen.";
+
+      try {
+        const refreshedTasks = await getMaintenanceTasks();
+        setTasks(refreshedTasks);
+        setActionErr(assignmentErr);
+      } catch {
+        setActionErr(
+          `${assignmentErr} A feladatlista frissítése nem sikerült. Frissítsd az oldalt.`,
+        );
+      }
     } finally {
       setAssigning(false);
     }
@@ -331,7 +358,7 @@ export default function MaintenanceManagerPage() {
       return;
     }
     setCancelling(true);
-    setTaskErr(null);
+    setActionErr(null);
 
     try {
       const cancelledTask = await cancelMaintenanceTask(taskId);
@@ -346,11 +373,20 @@ export default function MaintenanceManagerPage() {
       setSelectedTaskId(null);
       setAssignTaskId(null);
     } catch (err) {
-      setTaskErr(
-        err instanceof Error
-          ? err.message
-          : "A karbantartási feladat törlése sikertelem,",
-      );
+      setCancelTaskId(null);
+
+      const cancellationErr =
+        err instanceof Error ? err.message : "A feladat törlése sikertelen.";
+
+      try {
+        const refreshedTasks = await getMaintenanceTasks();
+        setTasks(refreshedTasks);
+        setActionErr(cancellationErr);
+      } catch {
+        setActionErr(
+          `${cancellationErr} A feladatlista frissítése nem sikerült. Frissítsd az oldalt.`,
+        );
+      }
     } finally {
       setCancelling(false);
     }
@@ -362,7 +398,7 @@ export default function MaintenanceManagerPage() {
     }
 
     setCreating(true);
-    setTaskErr(null);
+    setActionErr(null);
 
     try {
       const createdTask = await createMaintenanceTask(values);
@@ -371,10 +407,8 @@ export default function MaintenanceManagerPage() {
 
       setCreateTaskPopupOpen(false);
     } catch (err) {
-      setTaskErr(
-        err instanceof Error
-          ? err.message
-          : "A karbantartási feladat létrehozása sikertelen",
+      setActionErr(
+        err instanceof Error ? err.message : "A feladat létrehozása sikertelen.",
       );
     } finally {
       setCreating(false);
@@ -397,6 +431,7 @@ export default function MaintenanceManagerPage() {
               setAssignTaskId(null);
               setCancelTaskId(null);
               setCreateTaskPopupOpen(true);
+              setActionErr(null);
             }}
           >
             <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>
@@ -408,7 +443,10 @@ export default function MaintenanceManagerPage() {
           <div className="col-12 col-md">
             <SearchInput
               value={search}
-              onChange={setSearch}
+              onChange={(value) => {
+                setSearch(value);
+                setActionErr(null);
+              }}
               placeholder="Feladat, helyszín vagy a karbantartó keresése..."
             />
           </div>
@@ -417,12 +455,13 @@ export default function MaintenanceManagerPage() {
             <select
               value={statusFilter}
               className="form-select shadow-sm h-100"
-              onChange={(e) =>
+              onChange={(e) => {
                 setStatusFilter(
                   e.target.value as MaintenanceManagerStatusFilter,
-                )
-              }
-              aria-label="Szűrés karbantartási feladatra státusz alapján"
+                );
+                setActionErr(null);
+              }}
+              aria-label="Szűrés feladatra státusz alapján"
             >
               <option value="ALL">Minden feladat</option>
               <option value="REVIEW_REQUIRED">Ellenőrzésre vár</option>
@@ -434,6 +473,26 @@ export default function MaintenanceManagerPage() {
             </select>
           </div>
         </div>
+
+        {actionErr && (
+          <div
+            className="alert alert-danger alert-dismissible fade show mt-3 text-center"
+            role="alert"
+          >
+            <i
+              className="bi bi-exclamation-triangle-fill me-2"
+              aria-hidden="true"
+            ></i>
+            {actionErr}
+
+            <button
+              type="button"
+              className="btn-close"
+              aria-label="Bezárás"
+              onClick={() => setActionErr(null)}
+            ></button>
+          </div>
+        )}
 
         <div className="d-flex align-items-center justify-content-between px-1">
           <h2 className="h5 mb-0">Karbantartási feladatok</h2>
@@ -469,17 +528,20 @@ export default function MaintenanceManagerPage() {
                   task={t}
                   variant="manager"
                   onOpenDetails={(taskId) => {
+                    setActionErr(null);
                     setCreateTaskPopupOpen(false);
                     setAssignTaskId(null);
                     setCancelTaskId(null);
                     setSelectedTaskId(taskId);
                   }}
                   onAssign={(taskId) => {
+                    setActionErr(null);
                     setSelectedTaskId(null);
                     setCancelTaskId(null);
                     setAssignTaskId(taskId);
                   }}
                   onCancel={(taskId) => {
+                    setActionErr(null);
                     setSelectedTaskId(null);
                     setAssignTaskId(null);
                     setCancelTaskId(taskId);
