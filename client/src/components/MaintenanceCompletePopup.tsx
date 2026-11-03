@@ -18,7 +18,7 @@ export default function MaintenanceCompletePopup({
   onClose,
   onConfirm,
 }: MaintenanceCompletePopupProps) {
-  const [workNote, setWorkNote] = useState(() => task?.workNote ?? "");
+  const [workNote, setWorkNote] = useState("");
 
   function handleClose() {
     if (!loading) {
@@ -32,7 +32,9 @@ export default function MaintenanceCompletePopup({
     return null;
   }
 
-  const bodyExist = task.status === "REWORK";
+  const isRework = task.status === "REWORK";
+
+  const workNoteValid = !isRework || workNote.trim().length >= 5;
 
   const locationName = formatMaintenanceLocation(task.location);
 
@@ -41,7 +43,7 @@ export default function MaintenanceCompletePopup({
 
     const normWorkNote = workNote.trim();
 
-    if (loading) {
+    if (loading || !workNoteValid) {
       return;
     }
     onConfirm(normWorkNote);
@@ -67,7 +69,7 @@ export default function MaintenanceCompletePopup({
             className="modal-content border-0 shadow-sm"
           >
             <div
-              className={`modal-header align-items-start ${bodyExist ? "" : "border-0"}`}
+              className={`modal-header align-items-start ${isRework ? "" : "border-0"}`}
             >
               <div className="min-w-0">
                 <h2
@@ -89,7 +91,7 @@ export default function MaintenanceCompletePopup({
               ></button>
             </div>
 
-            {bodyExist && (
+            {isRework && (
               <div className="modal-body pb-0">
                 <div className="alert alert-warning" role="note">
                   <div className="mb-1 fw-bold"> Javítási visszajelzés</div>
@@ -105,12 +107,14 @@ export default function MaintenanceCompletePopup({
                   </label>
 
                   <textarea
-                    className="form-control"
+                    className="form-control maintenance-work-note"
                     id={`maintenance-worker-note-${task.id}`}
                     value={workNote}
                     rows={4}
+                    minLength={5}
+                    maxLength={255}
                     onChange={(e) => setWorkNote(e.target.value)}
-                    placeholder="Röviden írd le az elvégzett munkát..."
+                    placeholder="Röviden írd le az elvégzett munkát... (Legalább 5 karakter)"
                     disabled={loading}
                   />
                 </div>
@@ -123,7 +127,7 @@ export default function MaintenanceCompletePopup({
                   <button
                     type="button"
                     className=" btn btn-outline-eto-gold w-100"
-                    onClick={onClose}
+                    onClick={handleClose}
                     disabled={loading}
                   >
                     Mégse
@@ -132,7 +136,8 @@ export default function MaintenanceCompletePopup({
                 <div className="col-6">
                   <SubmitButton
                     loading={loading}
-                    text={bodyExist ? "Mentés" : "Igen, elvégeztem"}
+                    disabled={!workNoteValid}
+                    text={isRework ? "Mentés" : "Igen, elvégeztem"}
                     loadingText="Mentés"
                     icon="bi-check-circle"
                   />

@@ -519,6 +519,7 @@ maintenanceRouter.patch("/tasks/:taskId/complete", async (req, res, next) => {
       select: {
         id: true,
         status: true,
+        workNote: true,
       },
     });
 
@@ -535,13 +536,37 @@ maintenanceRouter.patch("/tasks/:taskId/complete", async (req, res, next) => {
       });
       return;
     }
+
+    if (
+      task.status === "REWORK" &&
+      (workNote === null || workNote.length < 5)
+    ) {
+      res.status(400).json({
+        msg: "Javítandó feladatnál kötelező megadni az elvégzett javítást.",
+      });
+      return;
+    }
+
+    if (workNote !== null && workNote.length > 255) {
+      res.status(400).json({
+        msg: "Az elvégzett javítás leírása maximum 255 karakter lehet.",
+      });
+    }
+
+    const appendedWorkerNote =
+      workNote === null
+        ? task.workNote
+        : task.workNote
+          ? `${task.workNote}\n\n${workNote}`
+          : workNote;
+
     const completedTask = await prisma.maintenanceTask.update({
       where: {
         id: taskId,
       },
       data: {
         status: "COMPLETED",
-        workNote,
+        workNote: appendedWorkerNote,
         completedAt: new Date(),
         inspectedAt: null,
       },
@@ -691,7 +716,7 @@ maintenanceRouter.patch("/tasks/:taskId/rework", async (req, res, next) => {
     }
 
     const appendedManagerNote = task.managerNote
-      ? `${task.managerNote} \n${managerNote}`
+      ? `${task.managerNote} \n\n${managerNote}`
       : managerNote;
 
     const reworkTask = await prisma.maintenanceTask.update({

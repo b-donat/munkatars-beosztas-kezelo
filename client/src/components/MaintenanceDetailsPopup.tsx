@@ -133,9 +133,13 @@ export default function MaintenanceDetailsPopup({
                 <div className="fw-semibold text-break">{task.description}</div>
               </div>
               {task.managerNote && !showInspection && (
-                <div className="bg-body-tertiary rounded p-3 mb-2">
+                <div
+                  className={`rounded p-3 mb-2 ${variant === "worker" && task.status === "REWORK" ? "border border-warning-subtle bg-warning-subtle" : "bg-body-tertiary"}`}
+                >
                   <div className="small mb-1 text-body-secondary">
-                    Vezetői megjegyzések
+                    {variant === "worker"
+                      ? "Vezetői javítási utasítások"
+                      : "Vezetői megjegyzések"}
                   </div>
                   <div className="fw-semibold text-break text-pre-wrap">
                     {task.managerNote}

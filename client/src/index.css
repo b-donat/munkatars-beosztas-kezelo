@@ -145,7 +145,9 @@ body {
 .form-control:focus,
 .form-select:focus {
   border-color: var(--bs-primary);
-  box-shadow: 0 0 0 0.1rem rgba(var(--bs-primary-rgb), 0.8);
+  border: 3px solid var(--etoGreen);
+  box-shadow: none;
+  outline: none;
 }
 
 .bg-grad {
@@ -423,6 +425,6 @@ body {
   z-index: 1000;
 }
 
-.text-pre-wrap{
+.text-pre-wrap {
   white-space: pre-wrap;
 }
