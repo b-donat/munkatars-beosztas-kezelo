@@ -673,6 +673,7 @@ maintenanceRouter.patch("/tasks/:taskId/rework", async (req, res, next) => {
         id: true,
         status: true,
         requiresApproval: true,
+        managerNote: true,
       },
     });
 
@@ -689,13 +690,17 @@ maintenanceRouter.patch("/tasks/:taskId/rework", async (req, res, next) => {
       return;
     }
 
+    const appendedManagerNote = task.managerNote
+      ? `${task.managerNote} \n${managerNote}`
+      : managerNote;
+
     const reworkTask = await prisma.maintenanceTask.update({
       where: {
         id: taskId,
       },
       data: {
         status: "REWORK",
-        managerNote,
+        managerNote: appendedManagerNote,
         inspectedAt: new Date(),
         completedAt: null,
       },

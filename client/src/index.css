@@ -422,3 +422,7 @@ body {
   max-height: min(20rem, 40vh);
   z-index: 1000;
 }
+
+.text-pre-wrap{
+  white-space: pre-wrap;
+}

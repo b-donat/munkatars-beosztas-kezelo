@@ -53,9 +53,9 @@ export default function MaintenanceDetailsPopup({
     onApprove !== undefined &&
     onReturnToRework !== undefined;
 
-  const [managerNote, setManagerNote] = useState(task?.managerNote ?? "");
+  const [reworkAddition, setReworkAddition] = useState("");
 
-  const [managerNoteInvalid, setManagerNoteInvalid] = useState(false);
+  const [reworkAdditionInvalid, setReworkAdditionInvalid] = useState(false);
 
   function handleClose() {
     if (!loading) {
@@ -72,6 +72,8 @@ export default function MaintenanceDetailsPopup({
 
   const priorityClass = getMaintenancePriorityClass(task.priority);
 
+  const reworkAdditionId = `maintenance-rework-addition-${task.id}`;
+
   return (
     <>
       <div
@@ -87,18 +89,7 @@ export default function MaintenanceDetailsPopup({
         }}
       >
         <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-          <form
-            className="modal-content border-0 shadow-sm"
-            onSubmit={(e) => {
-              e.preventDefault();
-
-              if (!showInspection || loading) {
-                return;
-              }
-
-              onApprove?.(task.id);
-            }}
-          >
+          <div className="modal-content border-0 shadow-sm">
             <div className="modal-header">
               <div className="min-w-0">
                 <div className="small text-body-secondary">#{task.id}</div>
@@ -126,7 +117,7 @@ export default function MaintenanceDetailsPopup({
                       className="bi bi-exclamation-diamond fw-bold me-1"
                       aria-hidden="true"
                     ></i>
-                    Prioritás: {task.priority ?? "-"}
+                    Prioritás: {task.priority}
                   </span>
                 )}
                 <StatusBadge status={task.status} />
@@ -144,9 +135,9 @@ export default function MaintenanceDetailsPopup({
               {task.managerNote && !showInspection && (
                 <div className="bg-body-tertiary rounded p-3 mb-2">
                   <div className="small mb-1 text-body-secondary">
-                    Vezetői megjegyzés
+                    Vezetői megjegyzések
                   </div>
-                  <div className="fw-semibold text-break">
+                  <div className="fw-semibold text-break text-pre-wrap">
                     {task.managerNote}
                   </div>
                 </div>
@@ -156,34 +147,51 @@ export default function MaintenanceDetailsPopup({
                   <div className="small mb-1 text-body-secondary">
                     Karbantartói megjegyzés
                   </div>
-                  <div className="fw-semibold text-break">{task.workNote}</div>
+                  <div className="fw-semibold text-break text-pre-wrap">
+                    {task.workNote}
+                  </div>
                 </div>
               )}
 
               {showInspection && (
-                <div className="mt-3 mb-3">
-                  <FormLabel htmlFor="maintenance-review-note">
-                    Vezetői megjegyzés
+                <div>
+                  {task.managerNote && (
+                    <div className="bg-body-tertiary rounded p-3 mb-2">
+                      <div className="small mb-1 text-body-secondary">
+                        Korábbi vezetői megjegyzések
+                      </div>
+
+                      <div className="fw-semibold text-break text-pre-wrap">
+                        {task.managerNote}
+                      </div>
+                    </div>
+                  )}
+
+                  <FormLabel htmlFor={reworkAdditionId}>
+                    Új vezetői megjegyzés
                   </FormLabel>
 
                   <textarea
-                    id="maintenance-review-note"
-                    className={`form-control ${managerNoteInvalid ? "is-invalid" : ""}`}
-                    rows={2}
-                    value={managerNote}
+                    id={reworkAdditionId}
+                    className={`form-control ${reworkAdditionInvalid ? "is-invalid" : ""}`}
+                    rows={3}
+                    value={reworkAddition}
                     onChange={(e) => {
                       const nextValue = e.target.value;
-                      setManagerNote(nextValue);
+                      setReworkAddition(nextValue);
+
                       if (nextValue.trim() !== "") {
-                        setManagerNoteInvalid(false);
+                        setReworkAdditionInvalid(false);
                       }
                     }}
-                    placeholder="Javításra visszaküldéskor kötelező..."
+                    placeholder="Mit kell még javítani?"
                     disabled={loading}
                   />
-                  {managerNoteInvalid && (
+
+                  {reworkAdditionInvalid && (
                     <div className="invalid-feedback">
-                      A javításra visszaküldéshez vezetői megjegyzés szükséges.
+                      A javításra visszaküldéshez új vezetői megjegyzés
+                      szükséges.
                     </div>
                   )}
                 </div>
@@ -235,15 +243,13 @@ export default function MaintenanceDetailsPopup({
                       className="btn btn-outline-eto-gold w-100"
                       disabled={loading}
                       onClick={() => {
-                        const normalizedManagerNote = managerNote.trim();
-                        if (normalizedManagerNote === "") {
-                          setManagerNoteInvalid(true);
-                          document
-                            .getElementById("maintenance-review-note")
-                            ?.focus();
+                        const normalizedReworkAddition = reworkAddition.trim();
+                        if (normalizedReworkAddition === "") {
+                          setReworkAdditionInvalid(true);
+                          document.getElementById(reworkAdditionId)?.focus();
                           return;
                         }
-                        onReturnToRework?.(task.id, normalizedManagerNote);
+                        onReturnToRework?.(task.id, normalizedReworkAddition);
                       }}
                     >
                       <i
@@ -256,17 +262,19 @@ export default function MaintenanceDetailsPopup({
 
                   <div className="col-12 col-sm-6">
                     <SubmitButton
+                      type="button"
                       loading={loading}
                       disabled={onApprove === undefined}
                       text="Elfogadás"
                       loadingText="Elfogadás..."
                       icon="bi-check-lg"
+                      onClick={() => onApprove?.(task.id)}
                     />
                   </div>
                 </div>
               </div>
             )}
-          </form>
+          </div>
         </div>
       </div>
       <div className="modal-backdrop fade show" aria-hidden="true"></div>

@@ -1,3 +1,5 @@
+import type { MouseEventHandler } from "react";
+
 interface SubmitButtonProps {
   loading: boolean;
   disabled?: boolean;
@@ -5,6 +7,8 @@ interface SubmitButtonProps {
   loadingText?: string;
   icon?: string;
   className?: string;
+  type?: "button" | "submit";
+  onClick?: MouseEventHandler<HTMLButtonElement>;
 }
 
 export default function SubmitButton({
@@ -14,12 +18,15 @@ export default function SubmitButton({
   loadingText = "Mentés...",
   icon = "bi-check-lg",
   className = "",
+  type = "submit",
+  onClick,
 }: SubmitButtonProps) {
   return (
     <button
-      type="submit"
+      type={type}
       className={`btn btn-primary w-100 ${className}`}
       disabled={loading || disabled}
+      onClick={onClick}
     >
       {loading ? (
         <>
