@@ -1,73 +1,83 @@
-import type { Request, Response } from "express";
+import type { Request, Response, NextFunction } from "express";
 import argon2 from "argon2";
 
 import { prisma } from "../lib/prisma.js";
 import { SESSION_COOKIE_NAME } from "../config/session.js";
 
-export async function login(req: Request, res: Response) {
-  const username =
-    typeof req.body?.username === "string" ? req.body.username.trim() : "";
+const sessionCokieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+};
 
-  const password =
-    typeof req.body?.password === "string" ? req.body.password : "";
+export async function login(req: Request, res: Response, next: NextFunction) {
+  try {
+    const username =
+      typeof req.body?.username === "string" ? req.body.username.trim() : "";
 
-  if (!password || !username) {
-    res.status(400).json({
-      msg: "Add meg a felhasználónevet és a jelszót.",
-    });
-    return;
-  }
+    const password =
+      typeof req.body?.password === "string" ? req.body.password : "";
 
-  const user = await prisma.user.findUnique({
-    where: {
-      username,
-    },
-  });
-
-  const isPasswordEqual =
-    user?.isActive === true
-      ? await argon2.verify(user.passwordHash, password).catch(() => false)
-      : false;
-
-  if (!isPasswordEqual || !user) {
-    res.status(401).json({
-      msg: "Hibás felhasználónév vagy jelszó.",
-    });
-    return;
-  }
-
-  req.session.regenerate((regErr) => {
-    if (regErr) {
-      console.error(regErr);
-      res.status(500).json({
-        msg: "Sikertelen bejelentkezés",
+    if (!password || !username) {
+      res.status(400).json({
+        msg: "Add meg a felhasználónevet és a jelszót.",
       });
       return;
     }
-    req.session.role = user.role;
-    req.session.userId = user.id;
 
-    req.session.save((saveErr) => {
-      if (saveErr) {
-        console.log(saveErr);
+    const user = await prisma.user.findUnique({
+      where: {
+        username,
+      },
+    });
 
+    const isPasswordEqual =
+      user?.isActive === true
+        ? await argon2.verify(user.passwordHash, password).catch(() => false)
+        : false;
+
+    if (!isPasswordEqual || !user) {
+      res.status(401).json({
+        msg: "Hibás felhasználónév vagy jelszó.",
+      });
+      return;
+    }
+    req.session.regenerate((regErr) => {
+      if (regErr) {
+        console.error(regErr);
         res.status(500).json({
           msg: "Sikertelen bejelentkezés",
         });
         return;
       }
+      req.session.role = user.role;
+      req.session.userId = user.id;
 
-      res.status(200).json({
-        user: {
-          id: user.id,
-          username: user.username,
-          lastName: user.lastName,
-          firstName: user.firstName,
-          role: user.role,
-        },
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.log(saveErr);
+
+          res.status(500).json({
+            msg: "Sikertelen bejelentkezés",
+          });
+          return;
+        }
+
+        res.status(200).json({
+          user: {
+            id: user.id,
+            username: user.username,
+            lastName: user.lastName,
+            firstName: user.firstName,
+            role: user.role,
+          },
+        });
       });
     });
-  });
+  } catch (err) {
+    next(err);
+  }
 }
 
 export async function getSessionUser(

@@ -10,6 +10,8 @@ import {
   normalizeOptionalDate,
 } from "../utils/maintenance.validation.js";
 
+import { authenticate, requireRoles } from "../middlewares/auth.middleware.js";
+
 const maintenanceRouter = Router();
 
 maintenanceRouter.get("/tasks", async (_req, res, next) => {
@@ -48,25 +50,62 @@ maintenanceRouter.get("/tasks", async (_req, res, next) => {
   }
 });
 
-maintenanceRouter.get("/workers", async (_req, res, next) => {
-  try {
-    const workers = await prisma.user.findMany({
-      where: {
-        role: "MAINTENANCE_WORKER",
-        isActive: true,
-      },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-      },
-      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    });
-    res.status(200).json(workers);
-  } catch (err) {
-    next(err);
-  }
-});
+maintenanceRouter.get(
+  "/tasks/my",
+  authenticate,
+  requireRoles("MAINTENANCE_WORKER"),
+
+  async (req, res, next) => {
+    try {
+      const workerId = req.session.userId;
+
+      if (!workerId) {
+        res.status(401).json({
+          msg: "Bejelentkezés szükséges",
+        });
+        return;
+      }
+
+      const tasks = await prisma.maintenanceTask.findMany({
+        where: {
+          assignments: {
+            some: {
+              maintenanceWorkerId: workerId,
+            },
+          },
+        },
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          assignments: {
+            include: {
+              worker: {
+                select: {
+                  id: true,
+                  lastName: true,
+                  firstName: true,
+                },
+              },
+            },
+            orderBy: {
+              assignedAt: "asc",
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+
+      res.status(200).json(tasks);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 maintenanceRouter.get("/locations", async (_req, res, next) => {
   try {
@@ -500,104 +539,127 @@ maintenanceRouter.patch("/tasks/:taskId/cancel", async (req, res, next) => {
   }
 });
 
-maintenanceRouter.patch("/tasks/:taskId/complete", async (req, res, next) => {
-  try {
-    const taskId = normalizeNullableInteger(Number(req.params.taskId));
-    const workNote = normalizeOptionalString(req.body.workNote);
+maintenanceRouter.patch(
+  "/tasks/:taskId/complete",
+  authenticate,
+  requireRoles("MAINTENANCE_WORKER"),
+  async (req, res, next) => {
+    try {
+      const workerId = req.session.userId;
 
-    if (taskId === undefined || taskId === null || taskId < 1) {
-      res.status(400).json({
-        msg: "Érvénytelen feladatazonosító.",
-      });
-      return;
-    }
+      if (!workerId) {
+        res.status(401).json({
+          msg: "Bejelentkezés szükséges.",
+        });
+        return;
+      }
 
-    const task = await prisma.maintenanceTask.findUnique({
-      where: {
-        id: taskId,
-      },
-      select: {
-        id: true,
-        status: true,
-        workNote: true,
-      },
-    });
+      const taskId = normalizeNullableInteger(Number(req.params.taskId));
+      const workNote = normalizeOptionalString(req.body.workNote);
 
-    if (!task) {
-      res.status(404).json({
-        msg: "A karbantartási feladat nem található.",
-      });
-      return;
-    }
+      if (taskId === undefined || taskId === null || taskId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen feladatazonosító.",
+        });
+        return;
+      }
 
-    if (task.status !== "REWORK" && task.status !== "ASSIGNED") {
-      res.status(409).json({
-        msg: "Csak javítandó vagy kiosztott feladat fejezhető be.",
-      });
-      return;
-    }
+      /* Csak az elsődleges dolgozó jelenthet elvégzettre egy fealadatot */
 
-    if (
-      task.status === "REWORK" &&
-      (workNote === null || workNote.length < 5)
-    ) {
-      res.status(400).json({
-        msg: "Javítandó feladatnál kötelező megadni az elvégzett javítást.",
-      });
-      return;
-    }
-
-    if (workNote !== null && workNote.length > 255) {
-      res.status(400).json({
-        msg: "Az elvégzett javítás leírása maximum 255 karakter lehet.",
-      });
-    }
-
-    const appendedWorkerNote =
-      workNote === null
-        ? task.workNote
-        : task.workNote
-          ? `${task.workNote}\n\n${workNote}`
-          : workNote;
-
-    const completedTask = await prisma.maintenanceTask.update({
-      where: {
-        id: taskId,
-      },
-      data: {
-        status: "COMPLETED",
-        workNote: appendedWorkerNote,
-        completedAt: new Date(),
-        inspectedAt: null,
-      },
-      include: {
-        location: {
-          include: {
-            area: true,
-          },
-        },
-        assignments: {
-          include: {
-            worker: {
-              select: {
-                id: true,
-                firstName: true,
-                lastName: true,
-              },
+      const task = await prisma.maintenanceTask.findFirst({
+        where: {
+          id: taskId,
+          assignments: {
+            some: {
+              maintenanceWorkerId: workerId,
+              role: "PRIMARY",
             },
           },
-          orderBy: {
-            assignedAt: "asc",
+        },
+        select: {
+          id: true,
+          status: true,
+          workNote: true,
+        },
+      });
+
+      if (!task) {
+        res.status(403).json({
+          msg: "Csak a felelős karbantartó jelentheti készre a feladatot.",
+        });
+        return;
+      }
+
+      if (task.status !== "REWORK" && task.status !== "ASSIGNED") {
+        res.status(409).json({
+          msg: "Csak javítandó vagy kiosztott feladat fejezhető be.",
+        });
+        return;
+      }
+
+      if (
+        task.status === "REWORK" &&
+        (workNote === null || workNote.length < 5)
+      ) {
+        res.status(400).json({
+          msg: "Javítandó feladatnál kötelező megadni az elvégzett javítást.",
+        });
+        return;
+      }
+
+      if (workNote !== null && workNote.length > 255) {
+        res.status(400).json({
+          msg: "Az elvégzett javítás leírása maximum 255 karakter lehet.",
+        });
+        return;
+      }
+
+      const appendedWorkerNote =
+        workNote === null
+          ? task.workNote
+          : task.workNote
+            ? `${task.workNote}\n\n${workNote}`
+            : workNote;
+
+      const completedTask = await prisma.maintenanceTask.update({
+        where: {
+          id: taskId,
+        },
+        data: {
+          status: "COMPLETED",
+          workNote: appendedWorkerNote,
+          completedAt: new Date(),
+          inspectedAt: null,
+        },
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          assignments: {
+            include: {
+              worker: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                },
+              },
+            },
+            orderBy: {
+              assignedAt: "asc",
+            },
           },
         },
-      },
-    });
+      });
 
-    res.status(200).json(completedTask);
-  } catch (err) {
-    next(err);
-  }
-});
+      res.status(200).json(completedTask);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 maintenanceRouter.patch("/tasks/:taskId/approve", async (req, res, next) => {
   try {

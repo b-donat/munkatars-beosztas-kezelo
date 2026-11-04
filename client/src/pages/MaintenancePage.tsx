@@ -13,14 +13,18 @@ import type { MaintenanceTask } from "../types/maintenance";
 
 import {
   completeMaintenanceTask,
-  getMaintenanceTasksForWorker,
+  getMyMaintenanceTasks,
 } from "../api/maintenanceApi";
+
+import { useAuth } from "../auth/authContext";
 
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
 
 const TASKS_PER_PAGE = 12;
 
 export default function MaintenancePage() {
+  const { user } = useAuth();
+
   const [search, setSearch] = useState("");
   const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
@@ -40,10 +44,13 @@ export default function MaintenancePage() {
 
   const [visibleTaskCount, setVisibleTaskCount] = useState(TASKS_PER_PAGE);
 
-  //Ideiglenes
-  const currentWorkerId = 1;
+  const userId = user?.id;
 
   useEffect(() => {
+    if (!userId) {
+      return;
+    }
+
     let active = true;
 
     async function loadTasks() {
@@ -51,10 +58,11 @@ export default function MaintenancePage() {
       setTaskErr(null);
 
       try {
-        const loadedTasks = await getMaintenanceTasksForWorker(currentWorkerId);
+        const loadedTasks = await getMyMaintenanceTasks();
 
         if (active) {
           setTasks(loadedTasks);
+          setTaskErr(null);
         }
       } catch (err) {
         if (active) {
@@ -75,7 +83,7 @@ export default function MaintenancePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [userId]);
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
@@ -118,8 +126,8 @@ export default function MaintenancePage() {
         return priorityDiff;
       }
       return (
-        new Date(first.createdAt).getTime() -
-        new Date(second.createdAt).getTime()
+        new Date(second.createdAt).getTime() -
+        new Date(first.createdAt).getTime()
       );
     });
 
@@ -150,10 +158,25 @@ export default function MaintenancePage() {
       return;
     }
 
+    if (!userId) {
+      setActionErr("Bejelentkezés szükséges.");
+      return;
+    }
+
+    const isPrimaryWorker = task.assignments.some(
+      (assignment) =>
+        assignment.worker.id === userId && assignment.role === "PRIMARY",
+    );
+
+    if (!isPrimaryWorker) {
+      setActionErr("Csak a felelős karbantartó jelentheti készre a feladatot.");
+      return;
+    }
+
     const normalizedWorkNote = workNote.trim();
 
     if (task.status === "REWORK" && normalizedWorkNote.length < 5) {
-      setActionErr("Röviden írd le milyen javítást végeztél el.");
+      setActionErr("Röviden írd le, milyen javítást végeztél el.");
       return;
     }
 
@@ -182,9 +205,9 @@ export default function MaintenancePage() {
       );
 
       try {
-        const refreshedTasks =
-          await getMaintenanceTasksForWorker(currentWorkerId);
+        const refreshedTasks = await getMyMaintenanceTasks();
         setTasks(refreshedTasks);
+        setTaskErr(null);
       } catch {
         setTaskErr(
           "A feladatlista frissítése sikertelen. Töltsd újra az oldalt.",
@@ -195,6 +218,17 @@ export default function MaintenancePage() {
     }
   }
 
+  if (!userId) {
+    return (
+      <div className="min-vh-100 d-flex align-items-center justify-content-center">
+        <div
+          className="spinner-border text-primary"
+          role="status"
+          aria-label="Felhasználó betöltése"
+        />
+      </div>
+    );
+  }
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Karbantartói felület" />
@@ -274,7 +308,7 @@ export default function MaintenancePage() {
                 <div className="col-12 col-xl-6 d-flex" key={t.id}>
                   <MaintenanceCard
                     task={t}
-                    currentWorkerId={currentWorkerId}
+                    currentWorkerId={userId}
                     onOpenDetails={(taskId) => {
                       setActionErr(null);
                       setCompleteTaskId(null);

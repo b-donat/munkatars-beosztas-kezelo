@@ -408,7 +408,9 @@ export default function MaintenanceManagerPage() {
       setCreateTaskPopupOpen(false);
     } catch (err) {
       setActionErr(
-        err instanceof Error ? err.message : "A feladat létrehozása sikertelen.",
+        err instanceof Error
+          ? err.message
+          : "A feladat létrehozása sikertelen.",
       );
     } finally {
       setCreating(false);

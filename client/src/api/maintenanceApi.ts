@@ -11,58 +11,17 @@ import type {
   MaintenanceWorker,
 } from "../types/maintenance";
 
+import { request } from "./apiClient";
+
 const MAINTENANCE_BASE_URL = "/api/maintenance";
 const MAINTENANCE_API_URL = `${MAINTENANCE_BASE_URL}/tasks`;
 
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const hasBody = options.body !== undefined;
-
-  const res = await fetch(url, {
-    credentials: "include",
-    ...options,
-    headers: {
-      Accept: "application/json",
-      ...(hasBody ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
-    },
-  });
-
-  if (!res.ok) {
-    let msg = "A művelet sikertelen.";
-
-    try {
-      const err = (await res.json()) as {
-        msg?: string;
-      };
-
-      if (err.msg) {
-        msg = err.msg;
-      }
-    } catch {
-      //
-    }
-    throw new Error(msg);
-  }
-
-  if (res.status === 204) {
-    return undefined as T;
-  }
-  return res.json() as Promise<T>;
-}
-
 export function getMaintenanceTasks(): Promise<MaintenanceTaskResponse[]> {
-  return request<MaintenanceTaskResponse[]>(MAINTENANCE_API_URL);
+  return request<MaintenanceTaskResponse[]>(`${MAINTENANCE_API_URL}`);
 }
 
-export function getMaintenanceTasksForWorker(
-  workerId: number,
-): Promise<MaintenanceTaskResponse[]> {
-  if (!Number.isInteger(workerId) || workerId < 1) {
-    throw new Error("Érvénytelen karbantartó-azonosító");
-  }
-  return request<MaintenanceTaskResponse[]>(
-    `${MAINTENANCE_API_URL}/worker/${workerId}`,
-  );
+export function getMyMaintenanceTasks(): Promise<MaintenanceTaskResponse[]> {
+  return request<MaintenanceTaskResponse[]>(`${MAINTENANCE_API_URL}/my`);
 }
 
 export function createMaintenanceTask(
