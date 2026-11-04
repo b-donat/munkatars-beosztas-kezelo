@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import "./header.css";
+import { useNavigate } from "react-router-dom";
+
+import { useAuth } from "../auth/authContext";
+
+import { formatUserRole } from "../utils/roleFromat";
 
 interface HeaderProps {
   pageTitle: string;
@@ -9,22 +14,52 @@ export default function Header({ pageTitle }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Dumy adatok
-  const userName = "Hosszú_vezetéknék_Mária Magdolna";
-  const role = "Takarító";
-  const monogram = "NV";
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutErr, setLogoutErr] = useState<string | null>(null);
+
+  const monogram = user
+    ? `${user.lastName.charAt(0)}${user.firstName.charAt(0)}`.toUpperCase()
+    : "?";
 
   function toggleMenu() {
-    setMenuOpen((p) => !p);
+    setMenuOpen((prev) => {
+      const nextOpen = !prev;
+
+      if (nextOpen) {
+        setLogoutErr(null);
+      }
+      return nextOpen;
+    });
   }
 
   function closeMenu() {
     setMenuOpen(false);
   }
-  // ideiglenes
-  function handleLogout() {
-    closeMenu();
-    alert("Kijelentkezve");
+
+  async function handleLogout() {
+    if (loggingOut) {
+      return;
+    }
+
+    setLoggingOut(true);
+    setLogoutErr(null);
+
+    try {
+      await logout();
+      closeMenu();
+
+      navigate("/login", {
+        replace: true,
+      });
+    } catch (err) {
+      setLogoutErr(
+        err instanceof Error ? err.message : "Sikertelen kijelentkezés.",
+      );
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   useEffect(() => {
@@ -109,25 +144,39 @@ export default function Header({ pageTitle }: HeaderProps) {
                   >
                     <div className="p-3 pb-2 border-bottom">
                       <div className="profile-name fw-bold text-break">
-                        {userName}
+                        {user && (
+                          <>
+                            {user?.lastName} {user?.firstName}
+                          </>
+                        )}
                       </div>
 
                       <div className="small text-secondary fw-bold mt-1">
-                        {role}
+                        {user ? formatUserRole(user.role) : ""}
                       </div>
                     </div>
+
+                    {logoutErr && (
+                      <div
+                        className="alert alert-danger small m-2 p-2"
+                        role="alert"
+                      >
+                        {logoutErr}
+                      </div>
+                    )}
 
                     <button
                       type="button"
                       className="dropdown-item text-danger fw-bold px-3 py-2"
-                      onClick={handleLogout}
+                      onClick={() => void handleLogout()}
                       role="menuitem"
+                      disabled={loggingOut}
                     >
                       <i
                         className="bi bi-box-arrow-right me-2"
                         aria-hidden="true"
                       />
-                      Kijelentkezés
+                      {loggingOut ? "Kijelentkezés..." : "Kijelentkezés"}
                     </button>
                   </div>
                 )}
