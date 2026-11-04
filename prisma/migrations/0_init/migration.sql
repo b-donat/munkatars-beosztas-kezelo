@@ -29,6 +29,7 @@ CREATE TABLE "users" (
     "password_hash" TEXT NOT NULL,
     "otp_hash" TEXT,
     "otp_expires_at" TIMESTAMPTZ(6),
+    "otp_attempts" INTEGER NOT NULL DEFAULT 0;
     "role" "user_role" NOT NULL,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
 

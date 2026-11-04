@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
@@ -18,12 +18,17 @@ import {
 
 import { useAuth } from "../auth/authContext";
 
+import { useNavigate } from "react-router-dom";
+import { ApiError } from "../api/apiClient";
+
 type MaintenanceViewFilter = "ACTIVE" | "ALL" | MaintenanceStatus;
 
 const TASKS_PER_PAGE = 12;
 
 export default function MaintenancePage() {
-  const { user } = useAuth();
+  const { user, clearSession } = useAuth();
+
+  const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
   const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
@@ -46,6 +51,22 @@ export default function MaintenancePage() {
 
   const userId = user?.id;
 
+  const handleUnauthorized = useCallback(
+    (err: unknown): boolean => {
+      if (err instanceof ApiError && err.status === 401) {
+        clearSession();
+
+        navigate("/login", {
+          replace: true,
+        });
+
+        return true;
+      }
+      return false;
+    },
+    [clearSession, navigate],
+  );
+
   useEffect(() => {
     if (!userId) {
       return;
@@ -65,6 +86,10 @@ export default function MaintenancePage() {
           setTaskErr(null);
         }
       } catch (err) {
+        if (handleUnauthorized(err)) {
+          return;
+        }
+
         if (active) {
           setTaskErr(
             err instanceof Error
@@ -83,7 +108,7 @@ export default function MaintenancePage() {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, handleUnauthorized]);
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
 
@@ -198,6 +223,10 @@ export default function MaintenancePage() {
       setSelectedTaskId(null);
       setVisibleTaskCount(TASKS_PER_PAGE);
     } catch (err) {
+      if (handleUnauthorized(err)) {
+        return;
+      }
+
       setActionErr(
         err instanceof Error
           ? err.message
@@ -208,7 +237,10 @@ export default function MaintenancePage() {
         const refreshedTasks = await getMyMaintenanceTasks();
         setTasks(refreshedTasks);
         setTaskErr(null);
-      } catch {
+      } catch (refreshErr) {
+        if (handleUnauthorized(refreshErr)) {
+          return;
+        }
         setTaskErr(
           "A feladatlista frissítése sikertelen. Töltsd újra az oldalt.",
         );

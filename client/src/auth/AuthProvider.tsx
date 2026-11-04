@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useCallback, useState, useEffect, type ReactNode } from "react";
 
 import {
   getSessionUser,
@@ -57,12 +57,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return res.user;
   }
 
+  const clearSession = useCallback(() => {
+    setUser(null);
+    setStatus("anonymous");
+  }, []);
+
   async function logout(): Promise<void> {
     await logoutRequest();
 
-    setUser(null);
-    setStatus("anonymous");
+    clearSession();
   }
+
   return (
     <AuthContext.Provider
       value={{
@@ -70,6 +75,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         status,
         login,
         logout,
+        clearSession,
       }}
     >
       {children}
