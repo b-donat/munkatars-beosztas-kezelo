@@ -73,21 +73,6 @@ export default function LoginPage() {
   return (
     <AuthContainer title="Bejelentkezés">
       <form onSubmit={handleSubmit}>
-        {showResetSuccess && (
-          <div
-            className="alert alert-success alert-dismissible text-center px-5"
-            role="status"
-          >
-            A jelszó sikeresen megváltozott.
-            <button
-              type="button"
-              className="btn-close"
-              aria-label="Üzenet bezárása"
-              onClick={() => setShowResetSuccess(false)}
-            ></button>
-          </div>
-        )}
-
         <div className="mb-3 form-floating">
           <input
             type="text"
@@ -140,6 +125,20 @@ export default function LoginPage() {
         </div>
 
         {errorMsg && <ErrorMessage message={errorMsg} />}
+        {showResetSuccess && (
+          <div
+            className="alert alert-success alert-dismissible text-center mb-3 py-2 px-3 position-relative"
+            role="status"
+          >
+            A jelszó sikeresen megváltozott.
+            <button
+              type="button"
+              className="btn-close"
+              aria-label="Üzenet bezárása"
+              onClick={() => setShowResetSuccess(false)}
+            ></button>
+          </div>
+        )}
 
         <button
           type="submit"

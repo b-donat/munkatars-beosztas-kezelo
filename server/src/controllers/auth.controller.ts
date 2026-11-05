@@ -12,6 +12,8 @@ import {
 
 import { passwordValidate } from "../utils/password.validation.js";
 
+import { sendPasswordResetOtp } from "../services/mail.service.js";
+
 export async function login(
   req: Request,
   res: Response,
@@ -163,6 +165,8 @@ export async function forgotPassword(
       select: {
         id: true,
         isActive: true,
+        email: true,
+        firstName: true,
       },
     });
 
@@ -195,13 +199,34 @@ export async function forgotPassword(
       },
     });
 
-    /*Ideiglenes fejelsztéshez csak */
+    try {
+      await sendPasswordResetOtp({
+        to: user.email,
+        firstName: user.firstName,
+        otp,
+      });
+    } catch (err) {
+      await prisma.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          otpHash: null,
+          otpExpiresAt: null,
+          otpAttempts: 0,
+        },
+      });
+      throw err;
+    }
 
+    /*Ideiglenes fejelsztéshez csak */
+    /*
     if (process.env.NODE_ENV === "development") {
       console.log(
         `Fejlesztői ellenőrzők kód a(z): ${username} fiókhoz: ${otp}`,
       );
     }
+*/
 
     res.status(200).json({
       msg: userFacingMessage,

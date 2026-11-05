@@ -241,6 +241,11 @@ body {
   font-size: 1rem;
 }
 
+.alert .btn-close {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 @media (max-width: 760px) {
   .header-logo {
     width: 48px;
