@@ -6,6 +6,7 @@ import {
   forgotPassword,
   logout,
   verifyOtp,
+  resetPassword,
 } from "../controllers/auth.controller.js";
 
 import {
@@ -22,5 +23,7 @@ router.post("/logout", logout);
 router.post("/forgot-password", forgotPasswordRateLimit, forgotPassword);
 
 router.post("/verify-otp", resetPassordRateLimit, verifyOtp);
+
+router.post("/reset-password", resetPassordRateLimit, resetPassword);
 
 export default router;

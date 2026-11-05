@@ -10,6 +10,8 @@ import {
   sessionCookieOptions,
 } from "../config/session.js";
 
+import { passwordValidate } from "../utils/password.validation.js";
+
 export async function login(
   req: Request,
   res: Response,
@@ -277,6 +279,112 @@ export async function verifyOtp(
 
     res.status(200).json({
       msg: "Az ellenőrző kód érvényes.",
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPassword(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const username =
+      typeof req.body?.username === "string" ? req.body.username.trim() : "";
+
+    const newPassword =
+      typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+    const otp = typeof req.body?.otp === "string" ? req.body.otp.trim() : "";
+
+    if (!username || !/^\d{6}$/.test(otp)) {
+      res.status(400).json({
+        msg: "Az ellenőrző kód hibás vagy lejárt.",
+      });
+      return;
+    }
+
+    const passwordValidation = passwordValidate(newPassword);
+
+    if (!passwordValidation.valid) {
+      res.status(400).json({
+        msg: passwordValidation.msg,
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: {
+        username,
+      },
+      select: {
+        id: true,
+        isActive: true,
+        otpHash: true,
+        otpExpiresAt: true,
+        otpAttempts: true,
+      },
+    });
+
+    if (
+      !user?.isActive ||
+      !user.otpExpiresAt ||
+      !user.otpHash ||
+      user.otpExpiresAt.getTime() <= Date.now() ||
+      user.otpAttempts >= 5
+    ) {
+      res.status(400).json({
+        msg: "Az ellenőrző kód hibás vagy lejárt.",
+      });
+      return;
+    }
+    const otpMatches = await argon2
+      .verify(user.otpHash, otp)
+      .catch(() => false);
+
+    if (!otpMatches) {
+      await prisma.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          otpAttempts: {
+            increment: 1,
+          },
+        },
+      });
+
+      res.status(400).json({
+        msg: "Az ellenőrzőkód hibás vagy lejárt.",
+      });
+      return;
+    }
+
+    const passwordHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+    });
+
+    await prisma.$transaction(async (transaction) => {
+      await transaction.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          passwordHash,
+          otpHash: null,
+          otpExpiresAt: null,
+          otpAttempts: 0,
+        },
+      });
+
+      await transaction.$executeRaw`
+    DELETE FROM user_sessions
+    WHERE (sess::jsonb->>'userId')::int =${user.id}
+    `;
+    });
+
+    res.status(200).json({
+      msg: "A jelszó sikeresen megváltozott.",
     });
   } catch (err) {
     next(err);

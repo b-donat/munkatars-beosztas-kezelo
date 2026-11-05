@@ -428,3 +428,7 @@ body {
 .text-pre-wrap {
   white-space: pre-wrap;
 }
+
+.password-dots[type="password"] {
+  letter-spacing: -0.35rem;
+}
