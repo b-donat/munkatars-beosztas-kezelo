@@ -2,16 +2,19 @@ import type { Request, Response, NextFunction } from "express";
 import argon2 from "argon2";
 
 import { prisma } from "../lib/prisma.js";
-import { SESSION_COOKIE_NAME } from "../config/session.js";
 
-const sessionCokieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-};
+import crypto from "node:crypto";
 
-export async function login(req: Request, res: Response, next: NextFunction) {
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from "../config/session.js";
+
+export async function login(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const username =
       typeof req.body?.username === "string" ? req.body.username.trim() : "";
@@ -45,10 +48,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     }
     req.session.regenerate((regErr) => {
       if (regErr) {
-        console.error(regErr);
-        res.status(500).json({
-          msg: "Sikertelen bejelentkezés",
-        });
+        next(regErr);
         return;
       }
       req.session.role = user.role;
@@ -56,11 +56,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
       req.session.save((saveErr) => {
         if (saveErr) {
-          console.log(saveErr);
-
-          res.status(500).json({
-            msg: "Sikertelen bejelentkezés",
-          });
+          next(saveErr);
           return;
         }
 
@@ -83,57 +79,206 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 export async function getSessionUser(
   req: Request,
   res: Response,
+  next: NextFunction,
 ): Promise<void> {
-  const userId = req.session.userId;
-
-  if (!userId) {
-    res.status(401).json({
-      msg: "Bejelentkezés szükséges.",
-    });
-    return;
-  }
-  const user = await prisma.user.findFirst({
-    where: {
-      id: userId,
-      isActive: true,
-    },
-    select: {
-      id: true,
-      username: true,
-      lastName: true,
-      firstName: true,
-      role: true,
-    },
-  });
-
-  if (!user) {
-    req.session.destroy(() => {});
-
-    res.status(401).json({
-      msg: "Lejárt munkamenet.",
-    });
-    return;
-  }
-  res.status(200).json({
-    user,
-  });
-}
-
-export function logout(req: Request, res: Response): void {
-  req.session.destroy((err) => {
-    if (err) {
-      console.error(err);
-      res.status(500).json({
-        msg: "Sikertelen kijelentkezés",
+  try {
+    const userId = req.session.userId;
+    if (!userId) {
+      res.status(401).json({
+        msg: "Bejelentkezés szükséges.",
       });
       return;
     }
-    res.clearCookie(SESSION_COOKIE_NAME, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+
+    const user = await prisma.user.findFirst({
+      where: {
+        id: userId,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        username: true,
+        lastName: true,
+        firstName: true,
+        role: true,
+      },
     });
+
+    if (!user) {
+      req.session.destroy((destroyErr) => {
+        if (destroyErr) {
+          next(destroyErr);
+          return;
+        }
+
+        res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions);
+        res.status(401).json({
+          msg: "Lejárt munkamenet.",
+        });
+      });
+      return;
+    }
+    res.status(200).json({
+      user,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function logout(req: Request, res: Response, next: NextFunction): void {
+  req.session.destroy((err) => {
+    if (err) {
+      next(err);
+      return;
+    }
+    res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions);
     res.status(204).end();
   });
+}
+
+export async function forgotPassword(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const username =
+      typeof req.body?.username === "string" ? req.body.username.trim() : "";
+
+    if (!username) {
+      res.status(400).json({
+        msg: "Add meg a felhasználónevedet.",
+      });
+
+      return;
+    }
+
+    const user = await prisma.user.findUnique({
+      where: {
+        username,
+      },
+      select: {
+        id: true,
+        isActive: true,
+      },
+    });
+
+    const userFacingMessage =
+      "Ha létezik a megadott fiók, ellenőrizd az e-mail-fiókodat az ellenőrző kódért.";
+
+    if (!user?.isActive) {
+      res.status(200).json({
+        msg: userFacingMessage,
+      });
+      return;
+    }
+
+    const otp = crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
+
+    const otpHash = await argon2.hash(otp, {
+      type: argon2.argon2id,
+    });
+
+    const otpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await prisma.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        otpHash,
+        otpExpiresAt,
+        otpAttempts: 0,
+      },
+    });
+
+    /*Ideiglenes fejelsztéshez csak */
+
+    if (process.env.NODE_ENV === "development") {
+      console.log(
+        `Fejlesztői ellenőrzők kód a(z): ${username} fiókhoz: ${otp}`,
+      );
+    }
+
+    res.status(200).json({
+      msg: userFacingMessage,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyOtp(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const username =
+      typeof req.body?.username === "string" ? req.body.username.trim() : "";
+
+    const otp = typeof req.body?.otp === "string" ? req.body.otp.trim() : "";
+
+    if (!username || !/^\d{6}$/.test(otp)) {
+      res.status(400).json({
+        msg: "Az ellenőrző kód hibás vagy lejárt.",
+      });
+      return;
+    }
+
+    const user = await prisma.user.findUnique({
+      where: {
+        username,
+      },
+      select: {
+        id: true,
+        isActive: true,
+        otpHash: true,
+        otpExpiresAt: true,
+        otpAttempts: true,
+      },
+    });
+
+    if (
+      !user?.isActive ||
+      !user.otpExpiresAt ||
+      !user.otpHash ||
+      user.otpExpiresAt.getTime() <= Date.now() ||
+      user.otpAttempts >= 5
+    ) {
+      res.status(400).json({
+        msg: "Az ellenőrző kód hibás vagy lejárt.",
+      });
+      return;
+    }
+
+    const otpMatches = await argon2
+      .verify(user.otpHash, otp)
+      .catch(() => false);
+
+    if (!otpMatches) {
+      await prisma.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          otpAttempts: {
+            increment: 1,
+          },
+        },
+      });
+
+      res.status(400).json({
+        msg: "Az ellenőrző kód hibás vagy lejárt.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      msg: "Az ellenőrző kód érvényes.",
+    });
+  } catch (err) {
+    next(err);
+  }
 }

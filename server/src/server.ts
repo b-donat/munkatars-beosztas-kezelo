@@ -9,6 +9,7 @@ import authRouter from "./routers/auth.routes.js";
 import maintenanceRouter from "./routers/maintenance.routes.js";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
+;
 
 dotenv.config({ path: "../.env" });
 

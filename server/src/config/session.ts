@@ -23,6 +23,13 @@ const sessionPool = new pg.Pool({
 
 export const SESSION_COOKIE_NAME = "workforce.sid";
 
+export const sessionCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+};
+
 export const sessionMiddleware = session({
   name: SESSION_COOKIE_NAME,
   store: new PgSession({
@@ -36,10 +43,7 @@ export const sessionMiddleware = session({
   saveUninitialized: false,
 
   cookie: {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-
-    sameSite: "lax",
+    ...sessionCookieOptions,
     maxAge: 12 * 60 * 60 * 1000,
   },
 });
