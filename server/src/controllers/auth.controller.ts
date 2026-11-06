@@ -216,7 +216,13 @@ export async function forgotPassword(
           otpAttempts: 0,
         },
       });
-      throw err;
+      console.error("A jelszó-visszaállító e-mail küldés nem sikerült.");
+
+      res.status(503).json({
+        msg: "Az ellenőrző kód küldése jelenleg nem érhető el. Próbáld újra később.",
+        err,
+      });
+      return;
     }
 
     /*Ideiglenes fejelsztéshez csak */
