@@ -7,6 +7,8 @@ import argon2 from "argon2";
 import crypto from "node:crypto";
 import type { UserRole } from "@prisma/client";
 
+import { sendUserCreatedEmail } from "../services/mail.service.js";
+
 const adminRouter = Router();
 
 adminRouter.get(
@@ -137,8 +139,8 @@ adminRouter.patch(
 
       if (!requestedIsActive) {
         await prisma.$executeRaw`
-    DELETE FROM user_sessions 
-    WHERE (sess::jsonb->>'userId')::int =${userId}`;
+            DELETE FROM user_sessions 
+            WHERE (sess::jsonb->>'userId')::int =${userId}`;
       }
       res.status(200).json(updateUser);
     } catch (err) {
@@ -147,7 +149,7 @@ adminRouter.patch(
   },
 );
 
-const allowedUserRole: UserRole[] = [
+const allowedUserRoles: UserRole[] = [
   "ADMIN",
   "CLEANING_MANAGER",
   "CLEANING_COORDINATOR",
@@ -210,37 +212,28 @@ adminRouter.post(
         return;
       }
 
-      if (!allowedUserRole.includes(role as UserRole)) {
+      if (!allowedUserRoles.includes(role as UserRole)) {
         res.status(400).json({
           msg: "Érvénytelen szerepkör.",
         });
         return;
       }
 
-      const exsistingUser = await prisma.user.findFirst({
+      const existingUser = await prisma.user.findFirst({
         where: {
-          OR: [
-            {
-              username: {
-                equals: username,
-                mode: "insensitive",
-              },
-            },
-            {
-              email: {
-                equals: email,
-                mode: "insensitive",
-              },
-            },
-          ],
+          username: {
+            equals: username,
+            mode: "insensitive",
+          },
         },
+
         select: {
-          username: true,
+          id: true,
         },
       });
-      if (exsistingUser) {
+      if (existingUser) {
         res.status(409).json({
-          msg: "A felhasználónév már használatban van.",
+          msg: "A felhasználónév használatban van.",
         });
         return;
       }
@@ -251,7 +244,7 @@ adminRouter.post(
         type: argon2.argon2id,
       });
 
-      const createUser = await prisma.user.create({
+      const createdUser = await prisma.user.create({
         data: {
           username,
           lastName,
@@ -268,11 +261,40 @@ adminRouter.post(
           firstName: true,
           email: true,
           role: true,
-          isActive: false,
+          isActive: true,
         },
       });
 
-      res.status(201).json(createUser);
+      try {
+        await sendUserCreatedEmail({
+          to: createdUser.email,
+          firstName: createdUser.firstName,
+          username: createdUser.username,
+        });
+      } catch (mailErr) {
+        console.error(
+          "Az új felhasználói értesítő e-mail elküldése sikertelen:",
+          mailErr,
+        );
+
+        try {
+          await prisma.user.delete({
+            where: {
+              id: createdUser.id,
+            },
+          });
+        } catch (cleanupErr) {
+          console.log(
+            "A sikertelenül létrehozott, felhasználó törlése nem sikerült: ",
+            cleanupErr,
+          );
+        }
+        res.status(503).json({
+          msg: "A felhasználó létrehozása sikertelen, mivel nem sikerült elküldeni az értesítő emailt.",
+        });
+        return;
+      }
+      res.status(201).json(createdUser);
     } catch (err) {
       next(err);
     }

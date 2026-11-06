@@ -3,8 +3,6 @@ import argon2 from "argon2";
 
 import { prisma } from "../lib/prisma.js";
 
-import crypto from "node:crypto";
-
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
@@ -12,7 +10,7 @@ import {
 
 import { passwordValidate } from "../utils/password.validation.js";
 
-import { sendPasswordResetOtp } from "../services/mail.service.js";
+import { createAndSendPasswordResetOtp } from "../services/password-reset.service.js";
 
 export async function login(
   req: Request,
@@ -165,8 +163,6 @@ export async function forgotPassword(
       select: {
         id: true,
         isActive: true,
-        email: true,
-        firstName: true,
       },
     });
 
@@ -180,60 +176,16 @@ export async function forgotPassword(
       return;
     }
 
-    const otp = crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
-
-    const otpHash = await argon2.hash(otp, {
-      type: argon2.argon2id,
-    });
-
-    const otpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
-
-    await prisma.user.update({
-      where: {
-        id: user.id,
-      },
-      data: {
-        otpHash,
-        otpExpiresAt,
-        otpAttempts: 0,
-      },
-    });
-
     try {
-      await sendPasswordResetOtp({
-        to: user.email,
-        firstName: user.firstName,
-        otp,
-      });
+      await createAndSendPasswordResetOtp(user.id);
     } catch (err) {
-      await prisma.user.update({
-        where: {
-          id: user.id,
-        },
-        data: {
-          otpHash: null,
-          otpExpiresAt: null,
-          otpAttempts: 0,
-        },
-      });
-      console.error("A jelszó-visszaállító e-mail küldés nem sikerült.");
+      console.error("A jelszóvisszaállítási e-mail küldése nem sikerült:", err);
 
       res.status(503).json({
         msg: "Az ellenőrző kód küldése jelenleg nem érhető el. Próbáld újra később.",
-        err,
       });
       return;
     }
-
-    /*Ideiglenes fejelsztéshez csak */
-    /*
-    if (process.env.NODE_ENV === "development") {
-      console.log(
-        `Fejlesztői ellenőrzők kód a(z): ${username} fiókhoz: ${otp}`,
-      );
-    }
-*/
-
     res.status(200).json({
       msg: userFacingMessage,
     });
@@ -342,6 +294,7 @@ export async function resetPassword(
       res.status(400).json({
         msg: passwordValidation.msg,
       });
+      return;
     }
 
     const user = await prisma.user.findUnique({
@@ -386,7 +339,7 @@ export async function resetPassword(
       });
 
       res.status(400).json({
-        msg: "Az ellenőrzőkód hibás vagy lejárt.",
+        msg: "Az ellenőrző kód hibás vagy lejárt.",
       });
       return;
     }
