@@ -1,0 +1,20 @@
+/*Admin*/
+.admin-action-button,
+.admin-status-badge {
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.admin-status-badge {
+  width: 3.2rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.admin-action-button {
+  width: 4.75rem;
+}

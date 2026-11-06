@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/authContext";
 
-import { formatUserRole } from "../utils/roleFromat";
+import { formatUserRole } from "../utils/roleFormat";
 
 interface HeaderProps {
   pageTitle: string;

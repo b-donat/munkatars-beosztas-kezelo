@@ -7,10 +7,9 @@ import { sessionMiddleware } from "./config/session.js";
 
 import authRouter from "./routers/auth.routes.js";
 import maintenanceRouter from "./routers/maintenance.routes.js";
+import adminRouter from "./routers/admin.routes.js";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
-;
-
 dotenv.config({ path: "../.env" });
 
 const app = express();
@@ -45,6 +44,8 @@ app.get("/api/health", async (_req, res) => {
 app.use("/api/auth", authRouter);
 
 app.use("/api/maintenance", maintenanceRouter);
+
+app.use("/api/admin", adminRouter);
 
 app.use(errorHandler);
 
