@@ -400,11 +400,9 @@ body {
 
 /* Karbantartó */
 .details-icon-button {
-  height: 2.5rem;
-}
-.details-icon-button {
   width: 2.5rem;
   flex: 0 0 2.5rem;
+  height: 2.5rem;
 }
 
 .status-badge-maintenance {
@@ -438,3 +436,23 @@ body {
   letter-spacing: -0.35rem;
 }
 
+/*Admin*/
+.edit-icon-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  color: var(--etoGreen);
+  background-color: transparent;
+  font-size: 1.4rem;
+}
+
+.edit-icon-button:hover {
+  color: var(--dgreen);
+  background-color: rgba(var(--etoGreenRGB), 0);
+}
+
+.edit-icon-button:active {
+  color: var(--dgreen);
+  background-color: rgba(var(--etoGreenRGB), 0.16);
+}

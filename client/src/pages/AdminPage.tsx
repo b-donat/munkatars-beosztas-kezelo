@@ -6,13 +6,11 @@ import ErrorMessage from "../components/ErrorMessage";
 import { formatUserRole } from "../utils/roleFormat";
 import { useAuth } from "../auth/authContext";
 
-import {
-  getAdminUsers,
-  type AdminUser,
-  setAdminUserStatus,
-} from "../api/adminApi";
+import { getAdminUsers, type AdminUser } from "../api/adminApi";
 
 import AdminUserCreatePopup from "../components/admin/CreateAdminUserPopup";
+
+import UpdateAdminUserPopup from "../components/admin/UpdateAdminUserPopup";
 
 import "./adminPage.css";
 export default function AdminPage() {
@@ -22,9 +20,9 @@ export default function AdminPage() {
 
   const [errorMsg, setErrorMsg] = useState("");
 
-  const [isChangingUserId, setIsChangingUserId] = useState<number | null>(null);
-
   const [createUserOpen, setCreateUserOpen] = useState(false);
+
+  const [updateUser, setUpdateUser] = useState<AdminUser | null>(null);
 
   const { user: currentUser } = useAuth();
 
@@ -61,33 +59,6 @@ export default function AdminPage() {
       active = false;
     };
   }, []);
-
-  async function handleStatusChange(user: AdminUser) {
-    if (isChangingUserId !== null) {
-      return;
-    }
-
-    setIsChangingUserId(user.id);
-    setErrorMsg("");
-
-    try {
-      const updatedUser = await setAdminUserStatus(user.id, !user.isActive);
-
-      setUsers((currentUsers) =>
-        currentUsers.map((currentUser) =>
-          currentUser.id === updatedUser.id ? updatedUser : currentUser,
-        ),
-      );
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "A felhasználó állapotának módosítása sikertelen.",
-      );
-    } finally {
-      setIsChangingUserId(null);
-    }
-  }
 
   return (
     <div className="min-vh-100 d-flex flex-column">
@@ -132,14 +103,12 @@ export default function AdminPage() {
                   <th className="px-3 py-2">E-mail</th>
                   <th className="px-3 py-2">Szerepkör</th>
                   <th className="px-3 py-2">Állapot</th>
-                  <th className="px-3 py-2 text-end">Művelet</th>
+                  <th className="px-3 py-2 text-end">Módosítás</th>
                 </tr>
               </thead>
 
               <tbody>
                 {users.map((user) => {
-                  const isCurrentUser = currentUser?.id === user.id;
-
                   return (
                     <tr key={user.id}>
                       <td className="px-3 py-2">
@@ -157,25 +126,18 @@ export default function AdminPage() {
                         </span>
                       </td>
 
-                      <td className="px-3 py-2 text-end">
+                      <td className="px-3 py-2 text-center">
                         <button
                           type="button"
-                          className={`btn  btn-sm admin-action-button ${user.isActive ? "btn-outline-danger" : "btn-outline-success"}`}
-                          disabled={isChangingUserId !== null || isCurrentUser}
-                          onClick={() => void handleStatusChange(user)}
-                          title={
-                            isCurrentUser
-                              ? "A saját fiók nem deaktiválható."
-                              : undefined
-                          }
+                          className="btn btn-sm btn-outline-primary edit-icon-button d-inline-flex align-items-center justify-content-center"
+                          onClick={() => setUpdateUser(user)}
+                          aria-label={`${user.lastName} ${user.firstName} szerkesztése`}
+                          title="Felhasználó szerkesztése"
                         >
-                          {isCurrentUser
-                            ? "Saját fiók"
-                            : isChangingUserId === user.id
-                              ? "Mentés..."
-                              : user.isActive
-                                ? "Deaktiválás"
-                                : "Aktiválás"}
+                          <i
+                            className="bi bi-pencil-square"
+                            aria-hidden="true"
+                          />
                         </button>
                       </td>
                     </tr>
@@ -186,6 +148,32 @@ export default function AdminPage() {
           </div>
         )}
       </PageContainer>
+
+      {updateUser && (
+        <UpdateAdminUserPopup
+          key={updateUser.id}
+          user={updateUser}
+          onClose={() => setUpdateUser(null)}
+          open
+          isCurrentUser={currentUser?.id === updateUser.id}
+          onUpdated={(updatedUser) => {
+            setUsers((currentUsers) =>
+              currentUsers
+                .map((currentUser) =>
+                  currentUser.id === updatedUser.id ? updatedUser : currentUser,
+                )
+                .sort((first, second) =>
+                  `${first.lastName} ${first.firstName}`.localeCompare(
+                    `${second.lastName} ${second.firstName}`,
+                    "hu",
+                  ),
+                ),
+            );
+
+            setUpdateUser(null);
+          }}
+        />
+      )}
 
       <AdminUserCreatePopup
         open={createUserOpen}

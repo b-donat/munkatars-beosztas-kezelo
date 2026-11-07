@@ -44,3 +44,20 @@ export function createAdminUser(
     body: JSON.stringify(values),
   });
 }
+
+export interface UpdateAdminUserRequest {
+  lastName: string;
+  firstName: string;
+  email: string;
+  role: UserRole;
+}
+
+export function updateAdminUser(
+  userId: number,
+  values: UpdateAdminUserRequest,
+): Promise<AdminUser> {
+  return request<AdminUser>(`/api/admin/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(values),
+  });
+}

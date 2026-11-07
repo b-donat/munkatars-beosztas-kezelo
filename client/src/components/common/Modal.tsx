@@ -5,6 +5,7 @@ interface ModalProps {
   open: boolean;
   title: string;
   children: ReactNode;
+  footerStart?: ReactNode;
 
   confirmText?: string;
   loadingText?: string;
@@ -21,6 +22,7 @@ export default function Modal({
   open,
   title,
   children,
+  footerStart,
   confirmText = "Mentés",
   loadingText = "Mentés...",
   cancelText = "Mégse",
@@ -73,7 +75,7 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
       >
-        <div className="modal-dialog modal-dialog-centered">
+        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
           <div className="modal-content shadow">
             <div className="modal-header">
               <h2 id={`${id}-title`} className="modal-title fs-4">
@@ -91,24 +93,28 @@ export default function Modal({
 
             <div className="modal-body">{children}</div>
 
-            <div className="modal-footer">
-              <button
-                className="btn btn-eto-gold"
-                type="button"
-                onClick={onClose}
-                disabled={isLoading}
-              >
-                {cancelText}
-              </button>
+            <div className="modal-footer d-flex justify-content-between">
+              <div>{footerStart}</div>
 
-              <button
-                className="btn btn-primary"
-                type="button"
-                onClick={onConfirm}
-                disabled={isLoading || confirmDisabled}
-              >
-                {isLoading ? loadingText : confirmText}
-              </button>
+              <div className="d-flex gap-2">
+                <button
+                  className="btn btn-outline-eto-gold"
+                  type="button"
+                  onClick={onClose}
+                  disabled={isLoading}
+                >
+                  {cancelText}
+                </button>
+
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={onConfirm}
+                  disabled={isLoading || confirmDisabled}
+                >
+                  {isLoading ? loadingText : confirmText}
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -9,6 +9,11 @@ import type { UserRole } from "@prisma/client";
 
 import { sendUserCreatedEmail } from "../services/mail.service.js";
 
+import {
+  validateUserDetails,
+  validateUsername,
+} from "../utils/admin-user.validation.js";
+
 const adminRouter = Router();
 
 adminRouter.get(
@@ -149,75 +154,38 @@ adminRouter.patch(
   },
 );
 
-const allowedUserRoles: UserRole[] = [
-  "ADMIN",
-  "CLEANING_MANAGER",
-  "CLEANING_COORDINATOR",
-  "CLEANER",
-  "MAINTENANCE_MANAGER",
-  "MAINTENANCE_WORKER",
-  "DRIVER_MANAGER",
-  "DRIVER",
-];
-
 adminRouter.post(
   "/users",
   authenticate,
   requireRoles("ADMIN"),
   async (req, res, next) => {
     try {
-      const username =
-        typeof req.body?.username === "string" ? req.body.username.trim() : "";
+      const usernameValidation = validateUsername(req.body?.username);
 
-      const lastName =
-        typeof req.body?.lastName === "string" ? req.body.lastName.trim() : "";
-
-      const firstName =
-        typeof req.body?.firstName === "string"
-          ? req.body.firstName.trim()
-          : "";
-
-      const email =
-        typeof req.body?.email === "string"
-          ? req.body.email.trim().toLowerCase()
-          : "";
-
-      const role = typeof req.body?.role === "string" ? req.body.role : "";
-
-      if (username.length < 3 || username.length > 32) {
+      if (!usernameValidation.valid) {
         res.status(400).json({
-          msg: "A felhasználónévnek 3 és 32 karakter közöttinek kell lennie.",
+          msg: usernameValidation.message,
         });
         return;
       }
 
-      if (!lastName || lastName.length > 100) {
+      const detailsValidation = validateUserDetails({
+        lastName: req.body?.lastName,
+        firstName: req.body?.firstName,
+        email: req.body?.email,
+        role: req.body?.role,
+      });
+
+      if (!detailsValidation.valid) {
         res.status(400).json({
-          msg: "Érvénytelen vezetéknév.",
+          msg: detailsValidation.message,
         });
         return;
       }
 
-      if (!firstName || firstName.length > 100) {
-        res.status(400).json({
-          msg: "Érvénytelen keresztnév.",
-        });
-        return;
-      }
+      const { username } = usernameValidation;
 
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        res.status(400).json({
-          msg: "Érvénytelen e-mail-cím.",
-        });
-        return;
-      }
-
-      if (!allowedUserRoles.includes(role as UserRole)) {
-        res.status(400).json({
-          msg: "Érvénytelen szerepkör.",
-        });
-        return;
-      }
+      const { lastName, firstName, email, role } = detailsValidation.values;
 
       const existingUser = await prisma.user.findFirst({
         where: {
@@ -250,7 +218,7 @@ adminRouter.post(
           lastName,
           firstName,
           email,
-          role: role as UserRole,
+          role: role,
           passwordHash,
           isActive: true,
         },
@@ -295,6 +263,118 @@ adminRouter.post(
         return;
       }
       res.status(201).json(createdUser);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+adminRouter.patch(
+  "/users/:userId",
+  authenticate,
+  requireRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const userId = Number(req.params.userId);
+
+      if (!Number.isInteger(userId) || userId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen felhasználó-azonosító.",
+        });
+        return;
+      }
+
+      const detailsValidation = validateUserDetails({
+        lastName: req.body?.lastName,
+        firstName: req.body?.firstName,
+        email: req.body?.email,
+        role: req.body?.role,
+      });
+
+      if (!detailsValidation.valid) {
+        res.status(400).json({
+          msg: detailsValidation.message,
+        });
+        return;
+      }
+
+      const { lastName, firstName, email, role } = detailsValidation.values;
+
+      const targetUser = await prisma.user.findUnique({
+        where: {
+          id: userId,
+        },
+        select: {
+          id: true,
+          role: true,
+          isActive: true,
+        },
+      });
+
+      if (!targetUser) {
+        res.status(404).json({
+          msg: "A felhasználó nem található.",
+        });
+        return;
+      }
+
+      const roleChanged = targetUser.role !== role;
+
+      if (
+        roleChanged &&
+        targetUser.role === "ADMIN" &&
+        targetUser.id === req.session.userId
+      ) {
+        res.status(409).json({
+          msg: "A saját adminisztrátori szerepköröd nem módosítható.",
+        });
+        return;
+      }
+
+      if (roleChanged && targetUser.role === "ADMIN" && targetUser.isActive) {
+        const activeAdminCount = await prisma.user.count({
+          where: {
+            role: "ADMIN",
+            isActive: true,
+          },
+        });
+
+        if (activeAdminCount <= 1) {
+          res.status(409).json({
+            msg: "Az utolsó aktív adminisztrátor szerepköre nem módosítható.",
+          });
+          return;
+        }
+      }
+
+      const updatedUser = await prisma.user.update({
+        where: {
+          id: userId,
+        },
+        data: {
+          lastName,
+          firstName,
+          email,
+          role,
+        },
+        select: {
+          id: true,
+          username: true,
+          lastName: true,
+          firstName: true,
+          email: true,
+          role: true,
+          isActive: true,
+        },
+      });
+
+      if (roleChanged) {
+        await prisma.$executeRaw`
+          DELETE FROM user_sessions
+          WHERE (sess::jsonb ->> 'userId')::int = ${userId}
+        `;
+      }
+
+      res.status(200).json(updatedUser);
     } catch (err) {
       next(err);
     }
