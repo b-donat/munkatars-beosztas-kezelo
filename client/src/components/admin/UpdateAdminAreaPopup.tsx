@@ -201,8 +201,8 @@ function UpdateAdminAreaForm({
         title={area.isActive ? "Terület deaktiválása" : "Terület aktiválása"}
         message={
           area.isActive
-            ? `Biztosan deaktiválod a(z) „${area.name}” területet?`
-            : `Biztosan aktiválod a(z) „${area.name}” területet?`
+            ? `Biztosan deaktiválod a(z) „${area.name}” területet? A területhez tartozó összes helyszín is automatikusan deaktíválódik.`
+            : `Biztosan aktiválod a(z) „${area.name}” területet? A hozzá tartozó helyszínek nem aktiválódnak automatikusan.`
         }
         confText={area.isActive ? "Deaktiválás" : "Aktiválás"}
         cancText="Mégse"

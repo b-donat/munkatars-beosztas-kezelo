@@ -499,14 +499,30 @@ adminRouter.patch(
         return;
       }
 
-      const updatedArea = await prisma.area.update({
-        where: {
-          id: areaId,
-        },
-        data: {
-          isActive: requestedIsActive,
-        },
-        select: adminAreaSelect,
+      const updatedArea = await prisma.$transaction(async (transaction) => {
+        const area = await transaction.area.update({
+          where: {
+            id: areaId,
+          },
+          data: {
+            isActive: requestedIsActive,
+          },
+          select: adminAreaSelect,
+        });
+
+        if (!requestedIsActive) {
+          await transaction.location.updateMany({
+            where: {
+              areaId,
+              isActive: true,
+            },
+            data: {
+              isActive: false,
+            },
+          });
+        }
+
+        return area;
       });
 
       res.status(200).json(updatedArea);
