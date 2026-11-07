@@ -97,7 +97,7 @@ export default function Header({ pageTitle }: HeaderProps) {
     <header className="bg-primary text-white shadow p-1">
       <div className="container-fluid px-3">
         <div className="row justify-content-center">
-          <div className="col-12 col-lg-10 col-xl-9 col-xxl-8">
+          <div className="col-12 col-lg-11 col-xxl-10">
             <div className="d-flex align-items-center justify-content-between py-1">
               {/* Bal*/}
               <div className="d-flex align-items-center gap-2 gap-md-3">

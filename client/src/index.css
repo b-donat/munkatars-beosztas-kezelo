@@ -144,9 +144,8 @@ body {
 
 .form-control:focus,
 .form-select:focus {
-  border-color: var(--bs-primary);
-  border: 3px solid var(--etoGreen);
-  box-shadow: none;
+  border-color: var(--etoGreen);
+  box-shadow: 0 0 0 0.1rem rgba(var(--etoGreenRGB), 0.9);
   outline: none;
 }
 
@@ -357,6 +356,11 @@ body {
 
 .min-w-0 {
   min-width: 0;
+}
+
+.empty-state-icon {
+  font-size: 3rem;
+  line-height: 1;
 }
 
 /* Sofőr */

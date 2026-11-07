@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
 import ErrorMessage from "../components/ErrorMessage";
-import { formatUserRole } from "../utils/roleFormat";
+import { formatUserRole, USER_ROLES } from "../utils/roleFormat";
 import { useAuth } from "../auth/authContext";
 
 import { getAdminUsers, type AdminUser } from "../api/adminApi";
@@ -11,6 +11,45 @@ import { getAdminUsers, type AdminUser } from "../api/adminApi";
 import AdminUserCreatePopup from "../components/admin/CreateAdminUserPopup";
 
 import UpdateAdminUserPopup from "../components/admin/UpdateAdminUserPopup";
+import SearchInput from "../components/SearchInput";
+import EmptyState from "../components/EmptyState";
+
+import type { UserRole } from "../types/auth";
+import SelectFilter from "../components/SelectFilter";
+
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+
+const STATUS_FILTER_OPTIONS: {
+  value: StatusFilter;
+  label: string;
+}[] = [
+  {
+    value: "ALL",
+    label: "Minden állapot",
+  },
+  {
+    value: "ACTIVE",
+    label: "Aktív",
+  },
+  {
+    value: "INACTIVE",
+    label: "Inaktív",
+  },
+];
+
+const ROLE_FILTER_OPTIONS: {
+  value: UserRole | "ALL";
+  label: string;
+}[] = [
+  {
+    value: "ALL",
+    label: "Minden szerepkör",
+  },
+  ...USER_ROLES.map((role) => ({
+    value: role,
+    label: formatUserRole(role),
+  })),
+];
 
 import "./adminPage.css";
 export default function AdminPage() {
@@ -25,6 +64,12 @@ export default function AdminPage() {
   const [updateUser, setUpdateUser] = useState<AdminUser | null>(null);
 
   const { user: currentUser } = useAuth();
+
+  const [search, setSearch] = useState("");
+
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+
+  const [roleFilter, setRoleFilter] = useState<UserRole | "ALL">("ALL");
 
   useEffect(() => {
     let active = true;
@@ -60,6 +105,31 @@ export default function AdminPage() {
     };
   }, []);
 
+  const normalizedSearch = search.trim().toLocaleLowerCase("hu");
+
+  const visibleUsers = users.filter((user) => {
+    const searchableText = [
+      user.lastName,
+      user.firstName,
+      user.username,
+      user.email,
+      formatUserRole(user.role),
+    ]
+      .join(" ")
+      .toLocaleLowerCase("hu");
+
+    const matchesSearch =
+      !normalizedSearch || searchableText.includes(normalizedSearch);
+
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "ACTIVE" ? user.isActive : !user.isActive);
+
+    const matchesRole = roleFilter === "ALL" || user.role === roleFilter;
+
+    return matchesSearch && matchesStatus && matchesRole;
+  });
+
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Admin" />
@@ -77,22 +147,48 @@ export default function AdminPage() {
             Új felhasználó
           </button>
         </div>
+
+        <div className="row g-2 mb-3 align-items-stretch">
+          <div className="col-12 col-lg-6">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Keresés..."
+              ariaLabel="Keresés név, felhasználónév vagy e-mail alapján"
+              className="h-100"
+            />
+          </div>
+
+          <div className="col-6 col-lg-3">
+            <SelectFilter
+              value={roleFilter}
+              options={ROLE_FILTER_OPTIONS}
+              onChange={setRoleFilter}
+              ariaLabel="Szerepkör szűrése"
+              className="h-100"
+            />
+          </div>
+
+          <div className="col-6 col-lg-3">
+            <SelectFilter
+              value={statusFilter}
+              options={STATUS_FILTER_OPTIONS}
+              onChange={setStatusFilter}
+              ariaLabel="Állapot szűrése"
+              className="h-100"
+            />
+          </div>
+        </div>
+
         {errorMsg && (
           <ErrorMessage message={errorMsg} onClose={() => setErrorMsg("")} />
         )}
 
         {loading ? (
-          <div className="text-center py-5">
-            <div
-              className="spinner-border text-primary"
-              role="status"
-              aria-label="Felhasználók betöltése"
-            />
-          </div>
-        ) : users.length === 0 ? (
-          <div className="alert alert-info text-center" role="status">
-            Nincs megjeleníthető felhasználó.
-          </div>
+          <EmptyState
+            icon={search ? "bi-search" : "bi-funnel"}
+            message="Nincs a szűrésnek megfelelő felhasználó."
+          />
         ) : (
           <div className="table-responsive rounded-3 shadow-sm">
             <table className="table table-striped table-hover align-middle mb-0">
@@ -102,13 +198,13 @@ export default function AdminPage() {
                   <th className="px-3 py-2">Felhasználónév</th>
                   <th className="px-3 py-2">E-mail</th>
                   <th className="px-3 py-2">Szerepkör</th>
-                  <th className="px-3 py-2">Állapot</th>
-                  <th className="px-3 py-2 text-end">Módosítás</th>
+
+                  <th className="px-3 py-2 text-center">Módosítás</th>
                 </tr>
               </thead>
 
               <tbody>
-                {users.map((user) => {
+                {visibleUsers.map((user) => {
                   return (
                     <tr key={user.id}>
                       <td className="px-3 py-2">
@@ -117,14 +213,6 @@ export default function AdminPage() {
                       <td className="px-3 py-2">{user.username}</td>
                       <td className="px-3 py-2">{user.email}</td>
                       <td className="px-3 py-2">{formatUserRole(user.role)}</td>
-
-                      <td className="px-3 py-2">
-                        <span
-                          className={`badge admin-status-badge ${user.isActive ? "text-bg-success" : "text-bg-secondary"}`}
-                        >
-                          {user.isActive ? "Aktív" : "Inaktív"}
-                        </span>
-                      </td>
 
                       <td className="px-3 py-2 text-center">
                         <button
