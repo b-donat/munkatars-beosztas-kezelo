@@ -9,6 +9,7 @@ interface SelectFilterProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export default function SelectFilter<T extends string>({
@@ -17,6 +18,7 @@ export default function SelectFilter<T extends string>({
   onChange,
   ariaLabel,
   className = "",
+  disabled = false,
 }: SelectFilterProps<T>) {
   return (
     <select
@@ -24,6 +26,7 @@ export default function SelectFilter<T extends string>({
       value={value}
       onChange={(event) => onChange(event.target.value as T)}
       aria-label={ariaLabel}
+      disabled={disabled}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

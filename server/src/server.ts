@@ -4,12 +4,14 @@ import helmet from "helmet";
 
 import { prisma } from "./lib/prisma.js";
 import { sessionMiddleware } from "./config/session.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
 
 import authRouter from "./routers/auth.routes.js";
 import maintenanceRouter from "./routers/maintenance.routes.js";
 import adminRouter from "./routers/admin.routes.js";
+import areasRouter from "./routers/areas.routes.js";
+import locationsRouter from "./routers/locations.routes.js";
 
-import { errorHandler } from "./middlewares/error.middleware.js";
 dotenv.config({ path: "../.env" });
 
 const app = express();
@@ -46,6 +48,10 @@ app.use("/api/auth", authRouter);
 app.use("/api/maintenance", maintenanceRouter);
 
 app.use("/api/admin", adminRouter);
+
+app.use("/api/areas", areasRouter);
+
+app.use("/api/locations", locationsRouter);
 
 app.use(errorHandler);
 
