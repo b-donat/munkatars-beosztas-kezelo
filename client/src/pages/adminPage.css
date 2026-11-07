@@ -30,3 +30,7 @@
   width: 4.5rem;
   text-align: center;
 }
+
+.admin-table {
+  min-width: 480px;
+}

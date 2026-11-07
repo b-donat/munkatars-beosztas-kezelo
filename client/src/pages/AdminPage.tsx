@@ -18,6 +18,14 @@ export default function AdminPage() {
 
   const [createLocationOpen, setCreateLocationOpen] = useState(false);
 
+  function switchSection(section: AdminSection) {
+    setCreateUserOpen(false);
+    setCreateAreaOpen(false);
+    setCreateLocationOpen(false);
+
+    setActiveSection(section);
+  }
+
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Admin" />
@@ -26,7 +34,7 @@ export default function AdminPage() {
         <div className="row g-2 align-items-center mb-2">
           <div className="col-12 col-md">
             <nav
-              className="row g-2 h-100"
+              className="admin-section-nav row g-2 h-100"
               aria-label="Adminisztrációs területek"
             >
               <div className="col-6 col-md-auto">
@@ -37,11 +45,8 @@ export default function AdminPage() {
                       ? "btn-primary"
                       : "btn-outline-primary"
                   }`}
-                  onClick={() => {
-                    setCreateAreaOpen(false);
-                    setCreateLocationOpen(false);
-                    setActiveSection("USERS");
-                  }}
+                  onClick={() => switchSection("USERS")}
+                  aria-pressed={activeSection === "USERS"}
                 >
                   <i className="bi bi-people me-2" aria-hidden="true" />
                   Felhasználók
@@ -56,17 +61,14 @@ export default function AdminPage() {
                       ? "btn-primary"
                       : "btn-outline-primary"
                   }`}
-                  onClick={() => {
-                    setCreateUserOpen(false);
-                    setCreateLocationOpen(false);
-                    setActiveSection("AREAS");
-                  }}
+                  onClick={() => switchSection("AREAS")}
+                  aria-pressed={activeSection === "AREAS"}
                 >
                   <i className="bi bi-map me-2" aria-hidden="true" />
                   Területek
                 </button>
               </div>
-              <div className="col-6 col-md-auto">
+              <div className="col-12 col-md-auto admin-section-location">
                 <button
                   type="button"
                   className={`btn w-100 py-2 px-3 text-nowrap ${
@@ -74,11 +76,8 @@ export default function AdminPage() {
                       ? "btn-primary"
                       : "btn-outline-primary"
                   }`}
-                  onClick={() => {
-                    setCreateUserOpen(false);
-                    setCreateAreaOpen(false);
-                    setActiveSection("LOCATIONS");
-                  }}
+                  onClick={() => switchSection("LOCATIONS")}
+                  aria-pressed={activeSection === "LOCATIONS"}
                 >
                   <i className="bi bi-geo-alt me-2" aria-hidden="true" />
                   Helyszínek

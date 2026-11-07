@@ -461,11 +461,6 @@ body {
   background-color: rgba(var(--etoGreenRGB), 0.16);
 }
 
-.admin-section-nav {
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--bs-border-color);
-}
-
 .admin-section-nav .btn {
   min-width: 8.5rem;
   padding: 0.5rem 0.9rem;

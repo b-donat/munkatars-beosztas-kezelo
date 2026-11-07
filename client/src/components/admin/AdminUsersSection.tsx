@@ -199,7 +199,7 @@ export default function AdminUsersSection({
         />
       ) : (
         <div className="table-responsive rounded-3 shadow-sm">
-          <table className="table table-hover align-middle mb-0">
+          <table className="table table-hover align-middle mb-0 admin-table">
             <thead>
               <tr>
                 <th className="px-3 py-2 bg-primary text-white">Név</th>
