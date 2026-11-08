@@ -4,14 +4,16 @@ import StatusBadge from "../StatusBadge";
 
 interface ManagerCleaningTaskRowProps {
   task: ManagerCleaningTask;
+  onEdit: (task: ManagerCleaningTask) => void;
 }
 
 export default function ManagerCleaningTaskRow({
   task,
+  onEdit,
 }: ManagerCleaningTaskRowProps) {
   return (
     <div
-      className={`list-group-item task-row border-bottom px-3 py-3 ${
+      className={`list-group-item task-row border-bottom border-secondary-subtle px-3 py-2 ${
         task.isGlobal ? "bg-warning-subtle" : "bg-white"
       }`}
     >
@@ -60,8 +62,31 @@ export default function ManagerCleaningTaskRow({
           )}
         </div>
 
-        <div className="col-4 col-md-2 d-flex justify-content-end">
+        <div className="col-3 col-md-1 d-flex justify-content-end">
           <StatusBadge status={task.status} />
+        </div>
+
+        <div className="col-1 d-flex justify-content-end">
+          <button
+            type="button"
+            className="btn btn-sm btn-link text-secondary p-1 lh-1"
+            onClick={() => onEdit(task)}
+            aria-label={`${task.locationName} részleteinek megnyitása`}
+            title={
+              task.status === "PENDING" || task.status === "RECLEAN"
+                ? "Részletek és szerkesztés"
+                : "Részletek"
+            }
+          >
+            <i
+              className={`bi ${
+                task.status === "PENDING" || task.status === "RECLEAN"
+                  ? "bi-pencil-square"
+                  : "bi-eye"
+              } fs-5`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </div>
     </div>

@@ -78,16 +78,28 @@ export interface ManagerCleaningTask {
   taskDate: string;
   status: CleaningTaskStatus;
   isGlobal: boolean;
+
+  location: {
+    id: number;
+    name: string;
+    roomNumber: string | null;
+  };
+
   locationName: string;
+
   area: {
     id: number;
     name: string;
   };
+
   cleaner: {
     id: number;
     firstName: string;
     lastName: string;
   } | null;
+
+  inspectorComment: string | null;
+  cleanerComment: string | null;
 }
 
 export function createCleaningTask(

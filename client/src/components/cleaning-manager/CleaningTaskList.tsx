@@ -12,13 +12,13 @@ import EmptyState from "../EmptyState";
 import ErrorMessage from "../ErrorMessage";
 
 import SearchInput from "../SearchInput";
-import type { CleaningTaskStatus } from "../../types/status";
-
 import ManagerCleaningTaskSection from "./ManagerCleaningTaskSection";
+import CleaningTaskFilterButton from "./CleaningTaskFilterButton";
+import EditCleaningTaskPopup from "./EditCleaningTaskPopup";
+
+import type { ManagerCleaningTaskFilter } from "../../types/managerCleaningTaskFilter";
 
 import { groupManagerCleaningTasksByArea } from "../../utils/cleaningTask.utils";
-
-type ManagerStatusFilter = "ALL" | "UNAPPROVED" | CleaningTaskStatus;
 
 function getLocalDate(): string {
   const now = new Date();
@@ -57,9 +57,13 @@ export default function CleaningTaskList() {
   const [selectedDate, setSelectedDate] = useState(getLocalDate());
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ManagerStatusFilter>("ALL");
+  const [statusFilter, setStatusFilter] =
+    useState<ManagerCleaningTaskFilter>("ALL");
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+  const [editingTask, setEditingTask] = useState<ManagerCleaningTask | null>(
+    null,
+  );
 
   const taskCounts = {
     unassigned: tasks.filter(
@@ -81,8 +85,12 @@ export default function CleaningTaskList() {
         return true;
       }
 
-      if (statusFilter === "UNAPPROVED") {
-        return task.status !== "APPROVED";
+      if (statusFilter === "UNASSIGNED") {
+        return task.isGlobal && task.status === "PENDING";
+      }
+
+      if (statusFilter === "PENDING") {
+        return !task.isGlobal && task.status === "PENDING";
       }
 
       return task.status === statusFilter;
@@ -98,7 +106,7 @@ export default function CleaningTaskList() {
         task.area.name,
         task.cleaner?.firstName ?? "",
         task.cleaner?.lastName ?? "",
-        task.cleaner ? "" : "Bárki elvállalhatja",
+        task.cleaner ? "" : "Szabad feladat Bárki elvállalhatja",
       ]
         .join(" ")
         .toLocaleLowerCase("hu-HU");
@@ -168,11 +176,21 @@ export default function CleaningTaskList() {
       taskDate: task.taskDate,
       status: task.status,
       isGlobal: task.isGlobal,
+
+      location: {
+        id: task.location.id,
+        name: task.location.name,
+        roomNumber: task.location.roomNumber,
+      },
+
       locationName: [task.location.roomNumber, task.location.name]
         .filter(Boolean)
         .join(" - "),
+
       area: task.location.area,
       cleaner: task.cleaner,
+      inspectorComment: null,
+      cleanerComment: null,
     };
 
     if (createdManagerTask.taskDate === selectedDate) {
@@ -186,29 +204,28 @@ export default function CleaningTaskList() {
     );
   }
 
+  function handleStatusFilterClick(nextFilter: ManagerCleaningTaskFilter) {
+    setStatusFilter((currentFilter) =>
+      currentFilter === nextFilter ? "ALL" : nextFilter,
+    );
+
+    setSuccessMsg("");
+  }
+
   return (
     <section>
-      <div className="d-flex align-items-center justify-content-between gap-3 px-1 mb-2">
-        <h2 className="h5 mb-0">
-          Takarítási feladatok
-          <span className="fw-normal text-body-secondary ms-2">
-            ({visibleTasks.length})
-          </span>
-        </h2>
+      <div className="row g-2 mb-2">
+        <div className="col-12 col-md">
+          <SearchInput
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setSuccessMsg("");
+            }}
+            placeholder="Helyiség, terület vagy takarító keresése..."
+          />
+        </div>
 
-        <button
-          type="button"
-          className="btn btn-primary flex-shrink-0"
-          onClick={() => setShowCreatePopup(true)}
-          aria-label="Új takarítási feladat létrehozása"
-          title="Új feladat"
-        >
-          <i className="bi bi-plus-lg me-sm-2" aria-hidden="true" />
-          <span className="d-none d-sm-inline">Új feladat</span>
-        </button>
-      </div>
-
-      <div className="row g-2 mb-3">
         <div className="col-12 col-md-3">
           <label
             htmlFor="cleaning-manager-task-date"
@@ -223,60 +240,113 @@ export default function CleaningTaskList() {
             className="form-control h-100 shadow-sm"
             value={selectedDate}
             onChange={(event) => {
+              if (!event.target.value) {
+                return;
+              }
+
               setSelectedDate(event.target.value);
+              setStatusFilter("ALL");
+              setSearch("");
               setSuccessMsg("");
             }}
+            required
           />
         </div>
 
-        <div className="col-12 col-md">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Helyiség, terület vagy takarító keresése..."
-          />
-        </div>
-
-        <div className="col-12 col-md-3">
-          <select
-            className="form-select h-100 shadow-sm"
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value as ManagerStatusFilter);
-            }}
-            aria-label="Feladatok szűrése státusz szerint"
+        <div className="col-12 col-md-auto">
+          <button
+            type="button"
+            className="btn btn-primary h-100 w-100 px-3 d-flex align-items-center justify-content-center text-nowrap"
+            onClick={() => setShowCreatePopup(true)}
+            aria-label="Új takarítási feladat létrehozása"
           >
-            <option value="UNAPPROVED">Még nem elfogadott</option>
-            <option value="COMPLETED">Ellenőrzésre vár</option>
-            <option value="PENDING">Takarítandó</option>
-            <option value="RECLEAN">Újratakarítandó</option>
-            <option value="APPROVED">Elfogadva</option>
-            <option value="ALL">Minden feladat</option>
-          </select>
+            <i className="bi bi-plus-lg me-2" aria-hidden="true" />
+            <span>Új feladat</span>
+          </button>
         </div>
       </div>
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <span className="badge rounded-2 text-bg-warning px-3 py-2">
-          Szabad: {taskCounts.unassigned}
-        </span>
+      {!loading && !errorMsg && (
+        <div
+          className="row row-cols-3 row-cols-md-auto g-2 mb-2"
+          role="group"
+          aria-label="Feladatok szűrése"
+        >
+          <div className="col">
+            <CleaningTaskFilterButton
+              filter="ALL"
+              activeFilter={statusFilter}
+              count={tasks.length}
+              onSelect={handleStatusFilterClick}
+            >
+              Összes
+            </CleaningTaskFilterButton>
+          </div>
 
-        <span className="badge rounded-2 bg-warning-subtle text-warning-emphasis border px-3 py-2">
-          Újratakarítandó: {taskCounts.reclean}
-        </span>
+          <div className="col">
+            <CleaningTaskFilterButton
+              filter="UNASSIGNED"
+              activeFilter={statusFilter}
+              count={taskCounts.unassigned}
+              activeClassName="btn-warning"
+              inactiveClassName="bg-warning-subtle text-warning-emphasis border"
+              onSelect={handleStatusFilterClick}
+            >
+              Szabad
+            </CleaningTaskFilterButton>
+          </div>
 
-        <span className="badge rounded-2 text-bg-light border px-3 py-2">
-          Takarítandó: {taskCounts.pending}
-        </span>
+          <div className="col">
+            <CleaningTaskFilterButton
+              filter="RECLEAN"
+              activeFilter={statusFilter}
+              count={taskCounts.reclean}
+              mobileLabel="Újra"
+              activeClassName="btn-warning"
+              inactiveClassName="bg-warning-subtle text-warning-emphasis border"
+              onSelect={handleStatusFilterClick}
+            >
+              Újratakarítandó
+            </CleaningTaskFilterButton>
+          </div>
 
-        <span className="badge rounded-2 text-bg-light border px-3 py-2">
-          Teljesítve: {taskCounts.completed}
-        </span>
+          <div className="col">
+            <CleaningTaskFilterButton
+              filter="PENDING"
+              activeFilter={statusFilter}
+              count={taskCounts.pending}
+              mobileLabel="Teendő"
+              onSelect={handleStatusFilterClick}
+            >
+              Takarítandó
+            </CleaningTaskFilterButton>
+          </div>
 
-        <span className="badge rounded-2 bg-success-subtle text-success-emphasis border px-3 py-2">
-          Elfogadva: {taskCounts.approved}
-        </span>
-      </div>
+          <div className="col">
+            <CleaningTaskFilterButton
+              filter="COMPLETED"
+              activeFilter={statusFilter}
+              count={taskCounts.completed}
+              onSelect={handleStatusFilterClick}
+            >
+              Teljesítve
+            </CleaningTaskFilterButton>
+          </div>
+
+          <div className="col">
+            <CleaningTaskFilterButton
+              filter="APPROVED"
+              activeFilter={statusFilter}
+              count={taskCounts.approved}
+              activeClassName="btn-success"
+              inactiveClassName="bg-success-subtle text-success-emphasis border"
+              onSelect={handleStatusFilterClick}
+            >
+              Elfogadva
+            </CleaningTaskFilterButton>
+          </div>
+        </div>
+      )}
 
       {successMsg && (
         <div className="alert alert-success alert-dismissible" role="status">
@@ -305,19 +375,25 @@ export default function CleaningTaskList() {
         </div>
       ) : errorMsg ? null : visibleAreas.length === 0 ? (
         <EmptyState
-          icon={normalizedSearch ? "bi-search" : "bi-clipboard2"}
+          icon={
+            normalizedSearch || statusFilter !== "ALL"
+              ? "bi-search"
+              : "bi-clipboard2"
+          }
           message={
-            normalizedSearch
+            normalizedSearch || statusFilter !== "ALL"
               ? "Nincs találat."
-              : statusFilter === "COMPLETED"
-                ? "Nincs ellenőrzésre váró feladat."
-                : "Nincs megjeleníthető takarítási feladat."
+              : "Nincs megjeleníthető takarítási feladat."
           }
         />
       ) : (
-        <div className="vstack gap-3">
+        <div className="vstack gap-2">
           {visibleAreas.map((area) => (
-            <ManagerCleaningTaskSection key={area.id} area={area} />
+            <ManagerCleaningTaskSection
+              key={area.id}
+              area={area}
+              onEdit={setEditingTask}
+            />
           ))}
         </div>
       )}
@@ -325,6 +401,11 @@ export default function CleaningTaskList() {
         open={showCreatePopup}
         onClose={() => setShowCreatePopup(false)}
         onCreated={handleCreated}
+      />
+
+      <EditCleaningTaskPopup
+        task={editingTask}
+        onClose={() => setEditingTask(null)}
       />
     </section>
   );
