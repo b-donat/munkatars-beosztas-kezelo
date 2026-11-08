@@ -63,7 +63,7 @@ export default function TaskSection({
             </span>
           </span>
         </div>
-        <div className="* w-100">
+        <div className="w-100">
           <button
             type="button"
             className="btn border-0 ps-5 text-white w-100 text-end"
@@ -77,22 +77,20 @@ export default function TaskSection({
           </button>
         </div>
       </div>
-      {isOpen && (
-        <>
-          {area.tasks.map((t) => (
-            <TaskRow
-              key={t.id}
-              id={t.id}
-              name={t.name}
-              areaName={area.name}
-              status={t.status}
-              selected={selectedTaskIds.includes(t.id)}
-              onSelectChange={onSelectChange}
-              onOpenRecleanNote={onOpenRecleanNote}
-            />
-          ))}
-        </>
-      )}
+      {isOpen &&
+        area.tasks.map((task) => (
+          <TaskRow
+            key={task.id}
+            id={task.id}
+            name={task.title}
+            locationName={task.locationName}
+            description={task.description}
+            status={task.status}
+            selected={selectedTaskIds.includes(task.id)}
+            onSelectChange={onSelectChange}
+            onOpenRecleanNote={onOpenRecleanNote}
+          />
+        ))}
     </section>
   );
 }

@@ -4,7 +4,8 @@ import StatusBadge from "./StatusBadge";
 interface TaskRowProps {
   id: number;
   name: string;
-  areaName: string;
+  locationName: string;
+  description: string | null;
   status: CleaningTaskStatus;
   selected: boolean;
   onSelectChange: (id: number, selected: boolean) => void;
@@ -14,7 +15,8 @@ interface TaskRowProps {
 export default function TaskRow({
   id,
   name,
-  areaName,
+  locationName,
+  description,
   status,
   selected,
   onSelectChange,
@@ -41,16 +43,6 @@ export default function TaskRow({
               : "bg-white"
       }`}
       onClick={toggleSelection}
-      onKeyDown={(e) => {
-        if (!isDone && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          toggleSelection();
-        }
-      }}
-      role={isDone ? undefined : "checkbox"}
-      aria-checked={isDone ? undefined : selected}
-      aria-disabled={isDone}
-      tabIndex={isDone ? -1 : 0}
     >
       <div className="d-flex align-items-center gap-3">
         <input
@@ -71,21 +63,31 @@ export default function TaskRow({
           >
             {name}
           </div>
-          <div className="small text-body-secondary h5">
-            {areaName}
-            {/*Felugró megjegyzés ablak, Újratakarítandó státusz esetén*/}
+          <div className="small text-body-secondary text-break">
+            {locationName}
+
             {isReclean && onOpenRecleanNote && (
-              <span
-                className="text-secondary m-1 p-1"
+              <button
+                type="button"
+                className="btn btn-sm btn-link text-secondary p-1 ms-1"
                 onClick={(event) => {
                   event.stopPropagation();
                   onOpenRecleanNote(id);
                 }}
+                aria-label={`${name} megjegyzésének megnyitása`}
+                aria-haspopup="dialog"
+                title="Megjegyzés"
               >
-                <i className="bi bi-pencil-square"></i>
-              </span>
+                <i className="bi bi-pencil-square" aria-hidden="true" />
+              </button>
             )}
           </div>
+
+          {description && (
+            <div className="small text-body-secondary text-break mt-1">
+              {description}
+            </div>
+          )}
         </div>
         <StatusBadge status={status} fixedWidth />
       </div>

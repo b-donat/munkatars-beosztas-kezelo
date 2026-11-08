@@ -4,6 +4,7 @@ interface ApiErrorResponse {
 
 export class ApiError extends Error {
   public readonly status: number;
+
   constructor(message: string, status: number) {
     super(message);
 
@@ -19,8 +20,8 @@ export async function request<T>(
   const hasBody = options.body !== undefined;
 
   const res = await fetch(url, {
-    credentials: "include",
     ...options,
+    credentials: "include",
     headers: {
       Accept: "application/json",
       ...(hasBody ? { "Content-Type": "application/json" } : {}),
@@ -38,13 +39,15 @@ export async function request<T>(
         msg = err.msg;
       }
     } catch {
-      // Nem JSON volt a válasz
+      // A válasz nem JSON formátumú.
     }
-    throw new Error(msg);
+
+    throw new ApiError(msg, res.status);
   }
 
   if (res.status === 204) {
     return undefined as T;
   }
-  return res.json() as Promise<T>;
+
+  return (await res.json()) as T;
 }

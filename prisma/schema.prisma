@@ -56,6 +56,7 @@ model Location {
 
 model CleaningTask {
   id                    Int                  @id @default(autoincrement())
+title    String @db.VarChar(100)
   taskDate              DateTime             @map("task_date") @db.Date
   locationId            Int                  @map("location_id")
   description           String?
@@ -67,10 +68,11 @@ model CleaningTask {
   inspectorComment      String?              @map("inspector_comment")
   routineCleaningTaskId Int?                 @map("routine_cleaning_task_id")
   status                CleaningTaskStatus   @default(PENDING)
-  cleaner               User?                @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  inspector             User?                @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  location              Location             @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  routineCleaningTask   RoutineCleaningTask? @relation(fields: [routineCleaningTaskId], references: [id], onUpdate: NoAction)
+
+  cleaner             User?                @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inspector           User?                @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  location            Location             @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  routineCleaningTask RoutineCleaningTask? @relation(fields: [routineCleaningTaskId], references: [id], onUpdate: NoAction)
 
   @@unique([taskDate, routineCleaningTaskId])
   @@map("cleaning_tasks")

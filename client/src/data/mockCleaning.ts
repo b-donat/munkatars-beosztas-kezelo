@@ -1,202 +1,261 @@
 import type { Area } from "../types/area";
+import type { CleaningTask } from "../types/cleaningTask";
+import type { CleaningTaskStatus } from "../types/status";
+
+const MOCK_TASK_DATE = "2026-11-08";
+
+interface CreateMockTaskOptions {
+  id: number;
+  locationName: string;
+  status: CleaningTaskStatus;
+  title?: string;
+  description?: string | null;
+  inspectorComment?: string | null;
+  cleanerComment?: string | null;
+}
+
+function createMockTask({
+  id,
+  locationName,
+  status,
+  title = "Általános takarítás",
+  description = null,
+  inspectorComment = null,
+  cleanerComment = null,
+}: CreateMockTaskOptions): CleaningTask {
+  return {
+    id,
+    title,
+    locationName,
+    description,
+    taskDate: MOCK_TASK_DATE,
+    status,
+    inspectorComment,
+    cleanerComment,
+  };
+}
 
 export const initialCleaningTasks: Area[] = [
   {
     id: 1,
     name: "NB1",
     tasks: [
-      {
+      createMockTask({
         id: 1,
-        name: "101-es szoba",
+        locationName: "101-es szoba",
         status: "COMPLETED",
-      },
-      {
+      }),
+      createMockTask({
         id: 2,
-        name: "102-es szoba",
+        locationName: "102-es szoba",
         status: "COMPLETED",
-      },
-      {
+      }),
+      createMockTask({
         id: 3,
-        name: "105-ös szoba",
+        locationName: "105-ös szoba",
         status: "COMPLETED",
-      },
-      {
+      }),
+      createMockTask({
         id: 4,
-        name: "106-os szoba",
+        locationName: "106-os szoba",
         status: "COMPLETED",
-      },
-      {
+      }),
+      createMockTask({
         id: 5,
-        name: "108-as szoba",
+        locationName: "108-as szoba",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 6,
-        name: "128-as szoba",
+        locationName: "128-as szoba",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 7,
-        name: "129-es szoba",
+        locationName: "129-es szoba",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 8,
-        name: "139-es szoba",
+        locationName: "139-es szoba",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 9,
-        name: "110-es szoba",
+        title: "Újratakarítás",
+        locationName: "110-es szoba",
         status: "RECLEAN",
-        inspectorNote: "Nem lett megfelelően megtisztítva a WC-ülőke.",
-        cleanerNote: "",
-      },
-      {
+        inspectorComment: "Nem lett megfelelően megtisztítva a WC-ülőke.",
+      }),
+      createMockTask({
         id: 10,
-        name: "111-es szoba hosszú szöveggel",
+        title: "Újratakarítás",
+        locationName: "111-es szoba hosszú szöveggel",
         status: "RECLEAN",
-        inspectorNote: "Nem lett megfelelően letisztítva a felület.",
-        cleanerNote: "",
-      },
-      {
+        inspectorComment: "Nem lett megfelelően letisztítva a felület.",
+      }),
+      createMockTask({
         id: 11,
-        name: "112-es szoba",
+        title: "Újratakarítás",
+        locationName: "112-es szoba",
         status: "RECLEAN",
-        inspectorNote: "Koszos a csempe.",
-        cleanerNote: "",
-      },
-      {
+        inspectorComment: "Koszos a csempe.",
+      }),
+      createMockTask({
         id: 12,
-        name: "113-as szoba",
+        title: "Újratakarítás",
+        locationName: "113-as szoba",
         status: "RECLEAN",
-        inspectorNote: "Nem lett újratöltve a szappan.",
-        cleanerNote: "",
-      },
+        inspectorComment: "Nem lett újratöltve a szappan.",
+      }),
     ],
   },
   {
     id: 2,
     name: "Stadion",
     tasks: [
-      {
+      createMockTask({
         id: 13,
-        name: "Földszinti mosdó",
+        title: "Reggeli mosdótakarítás",
+        locationName: "Földszinti mosdó",
+        description:
+          "Fertőtlenítés, szemetesek ürítése és fogyóeszközök feltöltése.",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 14,
-        name: "Játékoskijáró",
+        locationName: "Játékoskijáró",
+        description: "A padló és az ajtók megtisztítása.",
         status: "PENDING",
-      },
+      }),
     ],
   },
   {
     id: 3,
     name: "Kültéri területek",
     tasks: [
-      {
+      createMockTask({
         id: 15,
-        name: "Főbejárat",
+        title: "Kültéri takarítás",
+        locationName: "Főbejárat",
+        description: "Hulladék összegyűjtése és a bejárat felsöprése.",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 16,
-        name: "Vendégparkoló",
+        title: "Kültéri takarítás",
+        locationName: "Vendégparkoló",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 17,
-        name: "Dolgozói parkoló",
+        title: "Kültéri takarítás",
+        locationName: "Dolgozói parkoló",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 18,
-        name: "Kerékpártároló",
+        title: "Kültéri takarítás",
+        locationName: "Kerékpártároló",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 19,
-        name: "Folyosó",
+        locationName: "Folyosó",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 20,
-        name: "Dohányzóhely",
+        title: "Kültéri takarítás",
+        locationName: "Dohányzóhely",
         status: "APPROVED",
-      },
+      }),
     ],
   },
   {
     id: 4,
     name: "Edzőközpont",
     tasks: [
-      {
+      createMockTask({
         id: 21,
-        name: "Recepció",
+        title: "Recepció takarítása",
+        locationName: "Recepció",
+        description: "A pult, a padló és az üvegfelületek megtisztítása.",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 22,
-        name: "Férfi öltöző",
+        title: "Öltöző takarítása",
+        locationName: "Férfi öltöző",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 23,
-        name: "Női öltöző",
+        title: "Öltöző takarítása",
+        locationName: "Női öltöző",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 24,
-        name: "Zuhanyzó",
+        title: "Zuhanyzó fertőtlenítése",
+        locationName: "Zuhanyzó",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 25,
-        name: "Konditerem",
+        title: "Edzőtér takarítása",
+        locationName: "Konditerem",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 26,
-        name: "Eszközraktár",
+        title: "Raktár takarítása",
+        locationName: "Eszközraktár",
         status: "APPROVED",
-      },
+      }),
     ],
   },
   {
     id: 5,
     name: "Irodaház",
     tasks: [
-      {
+      createMockTask({
         id: 27,
-        name: "Ügyfélszolgálat",
+        title: "Ügyféltér takarítása",
+        locationName: "Ügyfélszolgálat",
+        description: "A pult, az ülőhelyek és a padló megtisztítása.",
         status: "PENDING",
-      },
-      {
+      }),
+      createMockTask({
         id: 28,
-        name: "Tárgyalóterem",
+        title: "Tárgyaló takarítása",
+        locationName: "Tárgyalóterem",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 29,
-        name: "Vezetői iroda",
+        title: "Irodatakarítás",
+        locationName: "Vezetői iroda",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 30,
-        name: "Közösségi iroda",
+        title: "Irodatakarítás",
+        locationName: "Közösségi iroda",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 31,
-        name: "Konyha",
+        title: "Konyha takarítása",
+        locationName: "Konyha",
         status: "APPROVED",
-      },
-      {
+      }),
+      createMockTask({
         id: 32,
-        name: "Irattár",
+        title: "Irattár takarítása",
+        locationName: "Irattár",
         status: "APPROVED",
-      },
+      }),
     ],
   },
 ];

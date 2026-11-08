@@ -1,4 +1,4 @@
-﻿-- CreateSchema
+-- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
@@ -29,7 +29,7 @@ CREATE TABLE "users" (
     "password_hash" TEXT NOT NULL,
     "otp_hash" TEXT,
     "otp_expires_at" TIMESTAMPTZ(6),
-    "otp_attempts" INTEGER NOT NULL DEFAULT 0;
+    "otp_attempts" INTEGER NOT NULL DEFAULT 0,
     "role" "user_role" NOT NULL,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
 
@@ -294,3 +294,16 @@ CHECK ("stop_number" > 0);
 CREATE UNIQUE INDEX "maintenance_task_single_primary_worker_index"
 ON "maintenance_task_assignments" ("maintenance_task_id")
 WHERE "role" = 'PRIMARY';
+
+-- CreateTable
+CREATE TABLE "user_sessions" (
+    "sid" VARCHAR NOT NULL,
+    "sess" JSON NOT NULL,
+    "expire" TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+
+    CONSTRAINT "session_pkey" PRIMARY KEY ("sid")
+);
+
+-- CreateIndex
+CREATE INDEX "IDX_session_expire"
+ON "user_sessions"("expire");

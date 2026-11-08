@@ -2,8 +2,11 @@ import type { CleaningTaskStatus } from "./status";
 
 export interface CleaningTask {
   id: number;
-  name: string;
+  title: string;
+  locationName: string;
+  description: string | null;
+  taskDate: string;
   status: CleaningTaskStatus;
-  inspectorNote?: string;
-  cleanerNote?: string;
+  inspectorComment: string | null;
+  cleanerComment: string | null;
 }
