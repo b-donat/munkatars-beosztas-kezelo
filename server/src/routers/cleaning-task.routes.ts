@@ -14,110 +14,24 @@ class InvalidTaskTransitionError extends Error {
 
 const cleaningTaskRouter = Router();
 
-cleaningTaskRouter.post(
+cleaningTaskRouter.get(
   "/tasks",
   authenticate,
   requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
   async (req, res, next) => {
     try {
-      const locationId = Number(req.body?.locationId);
-      const rawCleanerId = req.body?.cleanerId;
-
-      const cleanerId =
-        rawCleanerId === null ||
-        rawCleanerId === undefined ||
-        rawCleanerId === ""
-          ? null
-          : Number(rawCleanerId);
-      const taskDate = parseDateOnly(req.body?.taskDate);
-
-      const title =
-        typeof req.body?.title === "string" ? req.body.title.trim() : "";
-
-      if (!Number.isInteger(locationId) || locationId < 1) {
-        res.status(400).json({
-          msg: "Érvénytelen helyszínazonosító.",
-        });
-        return;
-      }
-
-      if (
-        cleanerId !== null &&
-        (!Number.isInteger(cleanerId) || cleanerId < 1)
-      ) {
-        res.status(400).json({
-          msg: "Érvénytelen takarítóazonosító.",
-        });
-        return;
-      }
+      const taskDate = parseDateOnly(req.query.date);
 
       if (!taskDate) {
         res.status(400).json({
-          msg: "Érvénytelen feladatdátum. Használd az YYYY-MM-DD formátumot.",
+          msg: "Érvénytelen dátum. Használd az YYYY-MM-DD formátumot.",
         });
         return;
       }
 
-      if (title.length > 30) {
-        res.status(400).json({
-          msg: "A rövid részlet legfeljebb 30 karakter lehet.",
-        });
-        return;
-      }
-
-      const locationPromise = prisma.location.findFirst({
+      const tasks = await prisma.cleaningTask.findMany({
         where: {
-          id: locationId,
-          isActive: true,
-          area: {
-            isActive: true,
-          },
-        },
-        select: {
-          id: true,
-        },
-      });
-
-      const cleanerPromise =
-        cleanerId === null
-          ? Promise.resolve(null)
-          : prisma.user.findFirst({
-              where: {
-                id: cleanerId,
-                role: "CLEANER",
-                isActive: true,
-              },
-              select: {
-                id: true,
-              },
-            });
-
-      const [location, cleaner] = await Promise.all([
-        locationPromise,
-        cleanerPromise,
-      ]);
-
-      if (!location) {
-        res.status(404).json({
-          msg: "Az aktív helyszín nem található.",
-        });
-        return;
-      }
-
-      if (cleanerId !== null && !cleaner) {
-        res.status(404).json({
-          msg: "Az aktív takarító nem található.",
-        });
-        return;
-      }
-
-      const createdTask = await prisma.cleaningTask.create({
-        data: {
-          title: title || null,
-          locationId,
-          cleanerId,
           taskDate,
-          status: "PENDING",
         },
         include: {
           location: {
@@ -133,25 +47,43 @@ cleaningTaskRouter.post(
             },
           },
         },
+        orderBy: [
+          {
+            location: {
+              area: {
+                name: "asc",
+              },
+            },
+          },
+          {
+            location: {
+              name: "asc",
+            },
+          },
+          {
+            title: "asc",
+          },
+          {
+            id: "desc",
+          },
+        ],
       });
 
-      res.status(201).json({
-        id: createdTask.id,
-        title: createdTask.title,
-        taskDate: createdTask.taskDate.toISOString().slice(0, 10),
-        status: createdTask.status,
-        isGlobal: createdTask.cleanerId === null,
-        location: {
-          id: createdTask.location.id,
-          name: createdTask.location.name,
-          roomNumber: createdTask.location.roomNumber,
+      res.status(200).json(
+        tasks.map((task) => ({
+          id: task.id,
+          title: task.title,
+          taskDate: task.taskDate.toISOString().slice(0, 10),
+          status: task.status,
+          isGlobal: task.cleanerId === null,
+          locationName: formatCleaningLocationName(task.location),
           area: {
-            id: createdTask.location.area.id,
-            name: createdTask.location.area.name,
+            id: task.location.area.id,
+            name: task.location.area.name,
           },
-        },
-        cleaner: createdTask.cleaner,
-      });
+          cleaner: task.cleaner,
+        })),
+      );
     } catch (error) {
       next(error);
     }

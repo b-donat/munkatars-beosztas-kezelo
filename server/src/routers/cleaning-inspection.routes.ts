@@ -2,8 +2,14 @@ import { Router } from "express";
 
 import { prisma } from "../lib/prisma.js";
 import { authenticate, requireRoles } from "../middlewares/auth.middleware.js";
-
 import { formatCleaningLocationName } from "../utils/cleaning.utils.js";
+
+class InvalidInspectionTransitionError extends Error {
+  constructor() {
+    super("Invalid inspection transition.");
+    this.name = "InvalidInspectionTransitionError";
+  }
+}
 
 const cleaningInspectionRouter = Router();
 
@@ -64,6 +70,83 @@ cleaningInspectionRouter.get(
           cleanerComment: task.cleanerComment,
         })),
       );
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningInspectionRouter.patch(
+  "/tasks/approve",
+  authenticate,
+  requireRoles("CLEANING_COORDINATOR", "CLEANING_MANAGER"),
+  async (req, res, next) => {
+    try {
+      const inspectorId = req.session.userId;
+
+      if (inspectorId === undefined) {
+        res.status(401).json({
+          msg: "Nincs bejelentkezett felhasználó.",
+        });
+        return;
+      }
+
+      if (!Array.isArray(req.body?.taskIds)) {
+        res.status(400).json({
+          msg: "A feladatazonosítók megadása kötelező.",
+        });
+        return;
+      }
+
+      const rawTaskIds: unknown[] = req.body.taskIds;
+
+      const taskIds = Array.from(
+        new Set(rawTaskIds.map((value) => Number(value))),
+      );
+
+      if (
+        taskIds.length === 0 ||
+        taskIds.some((taskId) => !Number.isInteger(taskId) || taskId < 1)
+      ) {
+        res.status(400).json({
+          msg: "Érvénytelen feladatazonosító.",
+        });
+        return;
+      }
+
+      try {
+        await prisma.$transaction(async (tx) => {
+          const result = await tx.cleaningTask.updateMany({
+            where: {
+              id: {
+                in: taskIds,
+              },
+              status: "COMPLETED",
+            },
+            data: {
+              status: "APPROVED",
+              inspectorId,
+              inspectedAt: new Date(),
+              inspectorComment: null,
+            },
+          });
+
+          if (result.count !== taskIds.length) {
+            throw new InvalidInspectionTransitionError();
+          }
+        });
+      } catch (error) {
+        if (error instanceof InvalidInspectionTransitionError) {
+          res.status(409).json({
+            msg: "Egy vagy több feladat már nem fogadható el.",
+          });
+          return;
+        }
+
+        throw error;
+      }
+
+      res.status(204).send();
     } catch (error) {
       next(error);
     }
@@ -155,9 +238,9 @@ cleaningInspectionRouter.patch(
         return;
       }
 
-      if (inspectorComment.length > 1000) {
+      if (inspectorComment.length > 250) {
         res.status(400).json({
-          msg: "Az indoklás legfeljebb 1000 karakter lehet.",
+          msg: "Az indoklás legfeljebb 250 karakter lehet.",
         });
         return;
       }

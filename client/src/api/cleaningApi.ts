@@ -72,6 +72,24 @@ export interface CleaningLocationGroup {
   locations: CleaningLocationOption[];
 }
 
+export interface ManagerCleaningTask {
+  id: number;
+  title: string | null;
+  taskDate: string;
+  status: CleaningTaskStatus;
+  isGlobal: boolean;
+  locationName: string;
+  area: {
+    id: number;
+    name: string;
+  };
+  cleaner: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  } | null;
+}
+
 export function createCleaningTask(
   values: CreateCleaningTaskRequest,
 ): Promise<CreatedCleaningTask> {
@@ -121,6 +139,15 @@ export function approveCleaningTask(taskId: number): Promise<void> {
   });
 }
 
+export function approveCleaningTasks(taskIds: number[]): Promise<void> {
+  return request<void>(`${CLEANING_API_URL}/approve`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      taskIds,
+    }),
+  });
+}
+
 export function returnCleaningTaskForReclean(
   taskId: number,
   comment: string,
@@ -139,4 +166,16 @@ export function getCleaningCleaners(): Promise<CleaningCleanerOption[]> {
 
 export function getCleaningLocations(): Promise<CleaningLocationGroup[]> {
   return request<CleaningLocationGroup[]>(`${CLEANING_API_BASE_URL}/locations`);
+}
+
+export function getManagerCleaningTasks(
+  date: string,
+): Promise<ManagerCleaningTask[]> {
+  const params = new URLSearchParams({
+    date,
+  });
+
+  return request<ManagerCleaningTask[]>(
+    `${CLEANING_API_URL}?${params.toString()}`,
+  );
 }

@@ -298,10 +298,6 @@ export default function CreateCleaningTaskPopup({
           disabled={isLoading}
         />
       </div>
-
-      <div>
-        <FormLabel htmlFor="create-cleaning-task-description">Leírás</FormLabel>
-      </div>
     </Modal>
   );
 }
