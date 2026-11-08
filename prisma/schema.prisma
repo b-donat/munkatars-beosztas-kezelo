@@ -59,7 +59,6 @@ model CleaningTask {
   title                 String?            @db.VarChar(100)
   taskDate              DateTime           @map("task_date") @db.Date
   locationId            Int                @map("location_id")
-  description           String?
   cleanerId             Int?               @map("cleaner_id")
   inspectorId           Int?               @map("inspector_id")
   cleanedAt             DateTime?          @map("cleaned_at") @db.Timestamptz(6)

@@ -34,11 +34,6 @@ cleaningTaskRouter.post(
       const title =
         typeof req.body?.title === "string" ? req.body.title.trim() : "";
 
-      const description =
-        typeof req.body?.description === "string"
-          ? req.body.description.trim()
-          : "";
-
       if (!Number.isInteger(locationId) || locationId < 1) {
         res.status(400).json({
           msg: "Érvénytelen helyszínazonosító.",
@@ -63,16 +58,9 @@ cleaningTaskRouter.post(
         return;
       }
 
-      if (title.length > 50) {
+      if (title.length > 30) {
         res.status(400).json({
-          msg: "A feladat megnevezése legfeljebb 50 karakter lehet.",
-        });
-        return;
-      }
-
-      if (description.length > 150) {
-        res.status(400).json({
-          msg: "A feladat leírása legfeljebb 150 karakter lehet.",
+          msg: "A rövid részlet legfeljebb 30 karakter lehet.",
         });
         return;
       }
@@ -126,7 +114,6 @@ cleaningTaskRouter.post(
       const createdTask = await prisma.cleaningTask.create({
         data: {
           title: title || null,
-          description: description || null,
           locationId,
           cleanerId,
           taskDate,
@@ -151,10 +138,9 @@ cleaningTaskRouter.post(
       res.status(201).json({
         id: createdTask.id,
         title: createdTask.title,
-        description: createdTask.description,
         taskDate: createdTask.taskDate.toISOString().slice(0, 10),
         status: createdTask.status,
-        isGlobal: cleanerId === null,
+        isGlobal: createdTask.cleanerId === null,
         location: {
           id: createdTask.location.id,
           name: createdTask.location.name,
@@ -235,7 +221,6 @@ cleaningTaskRouter.get(
             id: number;
             title: string | null;
             locationName: string;
-            description: string | null;
             taskDate: string;
             status: (typeof tasks)[number]["status"];
             inspectorComment: string | null;
@@ -252,7 +237,6 @@ cleaningTaskRouter.get(
           id: task.id,
           title: task.title,
           locationName: formatCleaningLocationName(task.location),
-          description: task.description,
           taskDate: task.taskDate.toISOString().slice(0, 10),
           status: task.status,
           inspectorComment: task.inspectorComment,

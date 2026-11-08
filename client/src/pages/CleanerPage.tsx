@@ -163,11 +163,7 @@ export default function CleanerPage() {
             return true;
           }
 
-          const searchableTaskText = [
-            task.title,
-            task.locationName,
-            task.description ?? "",
-          ]
+          const searchableTaskText = [task.title, task.locationName]
             .join(" ")
             .toLocaleLowerCase("hu-HU");
 

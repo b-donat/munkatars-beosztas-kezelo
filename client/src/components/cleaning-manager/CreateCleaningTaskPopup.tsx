@@ -46,7 +46,6 @@ export default function CreateCleaningTaskPopup({
   const [cleanerId, setCleanerId] = useState("");
   const [taskDate, setTaskDate] = useState(getLocalDate());
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
 
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -141,7 +140,6 @@ export default function CreateCleaningTaskPopup({
     setCleanerId("");
     setTaskDate(getLocalDate());
     setTitle("");
-    setDescription("");
     setErrorMsg("");
     setSelectedAreaId(0);
   }
@@ -165,7 +163,6 @@ export default function CreateCleaningTaskPopup({
     const selectedCleanerId = cleanerId === "" ? null : Number(cleanerId);
 
     const normalizedTitle = title.trim();
-    const normalizedDescription = description.trim();
 
     if (!taskDate) {
       setErrorMsg("Add meg a feladat dátumát.");
@@ -185,13 +182,8 @@ export default function CreateCleaningTaskPopup({
       return;
     }
 
-    if (normalizedTitle.length > 50) {
-      setErrorMsg("Az időpont / részlet legfeljebb 50 karakter lehet.");
-      return;
-    }
-
-    if (normalizedDescription.length > 150) {
-      setErrorMsg("A leírás legfeljebb 150 karakter lehet.");
+    if (normalizedTitle.length > 30) {
+      setErrorMsg("Az időpont / részlet legfeljebb 30 karakter lehet.");
       return;
     }
 
@@ -204,9 +196,6 @@ export default function CreateCleaningTaskPopup({
         cleanerId: selectedCleanerId,
         taskDate,
         ...(normalizedTitle ? { title: normalizedTitle } : {}),
-        ...(normalizedDescription
-          ? { description: normalizedDescription }
-          : {}),
       });
 
       resetForm();
@@ -305,26 +294,13 @@ export default function CreateCleaningTaskPopup({
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="Például: 08:00 vagy rendezvény után"
-          maxLength={50}
+          maxLength={30}
           disabled={isLoading}
         />
       </div>
 
       <div>
         <FormLabel htmlFor="create-cleaning-task-description">Leírás</FormLabel>
-
-        <textarea
-          id="create-cleaning-task-description"
-          className="form-control"
-          rows={2}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder="További utasítások a feladathoz..."
-          maxLength={150}
-          disabled={isLoading}
-        />
-
-        <div className="form-text text-end">{description.length}/150</div>
       </div>
     </Modal>
   );

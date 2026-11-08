@@ -8,7 +8,6 @@ const CLEANING_API_URL = `${CLEANING_API_BASE_URL}/tasks`;
 
 export interface CreateCleaningTaskRequest {
   title?: string;
-  description?: string;
   locationId: number;
   cleanerId: number | null;
   taskDate: string;
@@ -17,7 +16,6 @@ export interface CreateCleaningTaskRequest {
 export interface CreatedCleaningTask {
   id: number;
   title: string | null;
-  description: string | null;
   taskDate: string;
   status: CleaningTaskStatus;
   isGlobal: boolean;
@@ -43,7 +41,6 @@ export interface CleaningInspectionTask {
   id: number;
   title: string | null;
   locationName: string;
-  description: string | null;
   taskDate: string;
   area: {
     id: number;

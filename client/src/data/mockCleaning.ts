@@ -9,7 +9,6 @@ interface CreateMockTaskOptions {
   locationName: string;
   status: CleaningTaskStatus;
   title?: string | null;
-  description?: string | null;
   inspectorComment?: string | null;
   cleanerComment?: string | null;
   isGlobal?: boolean;
@@ -20,7 +19,6 @@ function createMockTask({
   locationName,
   status,
   title = null,
-  description = null,
   inspectorComment = null,
   cleanerComment = null,
   isGlobal = false,
@@ -29,7 +27,6 @@ function createMockTask({
     id,
     title,
     locationName,
-    description,
     taskDate: MOCK_TASK_DATE,
     status,
     inspectorComment,
@@ -121,14 +118,11 @@ export const initialCleaningTasks: Area[] = [
         id: 13,
         title: "Reggeli mosdótakarítás",
         locationName: "Földszinti mosdó",
-        description:
-          "Fertőtlenítés, szemetesek ürítése és fogyóeszközök feltöltése.",
         status: "PENDING",
       }),
       createMockTask({
         id: 14,
         locationName: "Játékoskijáró",
-        description: "A padló és az ajtók megtisztítása.",
         status: "PENDING",
       }),
     ],
@@ -141,7 +135,6 @@ export const initialCleaningTasks: Area[] = [
         id: 15,
         title: "Kültéri takarítás",
         locationName: "Főbejárat",
-        description: "Hulladék összegyűjtése és a bejárat felsöprése.",
         status: "PENDING",
       }),
       createMockTask({
@@ -183,7 +176,6 @@ export const initialCleaningTasks: Area[] = [
         id: 21,
         title: "Recepció takarítása",
         locationName: "Recepció",
-        description: "A pult, a padló és az üvegfelületek megtisztítása.",
         status: "PENDING",
       }),
       createMockTask({
@@ -226,7 +218,6 @@ export const initialCleaningTasks: Area[] = [
         id: 27,
         title: "Ügyféltér takarítása",
         locationName: "Ügyfélszolgálat",
-        description: "A pult, az ülőhelyek és a padló megtisztítása.",
         status: "PENDING",
       }),
       createMockTask({

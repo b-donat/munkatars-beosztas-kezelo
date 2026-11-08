@@ -54,7 +54,6 @@ cleaningInspectionRouter.get(
           id: task.id,
           title: task.title,
           locationName: formatCleaningLocationName(task.location),
-          description: task.description,
           taskDate: task.taskDate.toISOString().slice(0, 10),
           area: {
             id: task.location.area.id,
