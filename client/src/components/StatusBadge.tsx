@@ -10,6 +10,7 @@ const statusConfig: Record<
   AppStatus,
   {
     label: string;
+    mobileLabel?: string;
     className: string;
     icon: string;
   }
@@ -25,19 +26,16 @@ const statusConfig: Record<
       "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
     icon: "bi-calendar-event",
   },
-
   INCOMING: {
     label: "Beérkezett",
     className: "bg-info-subtle text-info-emphasis",
     icon: "bi-inbox",
   },
-
   ASSIGNED: {
     label: "Kiosztva",
     className: "bg-transparent text-primary border border-primary",
     icon: "bi-person-check",
   },
-
   COMPLETED: {
     label: "Teljesítve",
     className: "bg-secondary-subtle text-secondary-emphasis",
@@ -50,10 +48,10 @@ const statusConfig: Record<
   },
   RECLEAN: {
     label: "Újratakarítandó",
+    mobileLabel: "Újra",
     className: "bg-warning text-warning-emphasis",
     icon: "bi-arrow-counterclockwise",
   },
-
   REWORK: {
     label: "Javítandó",
     className:
@@ -82,8 +80,6 @@ export default function StatusBadge({
     "align-items-center",
     "justify-content-center",
     "text-nowrap",
-    "gap-1",
-    "px-2",
     variant === "maintenance" ? "gap-1" : "gap-2",
     "px-2",
     variant === "driver"
@@ -98,9 +94,18 @@ export default function StatusBadge({
     .join(" ");
 
   return (
-    <span className={className}>
-      <i className={`bi ${conf.icon}`}></i>
-      {conf.label}
+    <span className={className} aria-label={conf.label} title={conf.label}>
+      <i className={`bi ${conf.icon}`} aria-hidden="true" />
+
+      {conf.mobileLabel ? (
+        <>
+          <span className="d-inline d-sm-none">{conf.mobileLabel}</span>
+
+          <span className="d-none d-sm-inline">{conf.label}</span>
+        </>
+      ) : (
+        conf.label
+      )}
     </span>
   );
 }

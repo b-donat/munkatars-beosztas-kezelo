@@ -290,16 +290,13 @@ export default function CleanerPage() {
           </div>
         </div>
 
-        <div className="d-flex align-items-start align-items-sm-center justify-content-between gap-1 px-1 py-2 gap-sm-3">
-          <h2 className="h5 text-body-secondary mb-0">Takarítási feladatok</h2>
-
-          {statusFilter === "ACTIVE" && (
-            <div className="d-flex align-items-center gap-1">
-              <strong>{activeTaskCount}</strong>
-
-              <span className="text-body-secondary">aktív feladat</span>
-            </div>
-          )}
+        <div className="px-1 my-1">
+          <h2 className="h5 text-body-secondary mb-0">
+            Takarítási feladatok
+            {statusFilter === "ACTIVE" && (
+              <span className="fw-normal small ms-2">({activeTaskCount})</span>
+            )}
+          </h2>
         </div>
 
         {errorMsg && (

@@ -17,7 +17,7 @@ model User {
   passwordHash String    @map("password_hash")
   otpHash      String?   @map("otp_hash")
   otpExpiresAt DateTime? @map("otp_expires_at") @db.Timestamptz(6)
-  otpAttempts Int @default(0) @map("otp_attempts")
+  otpAttempts  Int       @default(0) @map("otp_attempts")
   role         UserRole
   isActive     Boolean   @default(true) @map("is_active")
 
@@ -55,19 +55,19 @@ model Location {
 }
 
 model CleaningTask {
-  id                    Int                  @id @default(autoincrement())
-title    String @db.VarChar(100)
-  taskDate              DateTime             @map("task_date") @db.Date
-  locationId            Int                  @map("location_id")
+  id                    Int                @id @default(autoincrement())
+  title                 String?            @db.VarChar(100)
+  taskDate              DateTime           @map("task_date") @db.Date
+  locationId            Int                @map("location_id")
   description           String?
-  cleanerId             Int?                 @map("cleaner_id")
-  inspectorId           Int?                 @map("inspector_id")
-  cleanedAt             DateTime?            @map("cleaned_at") @db.Timestamptz(6)
-  inspectedAt           DateTime?            @map("inspected_at") @db.Timestamptz(6)
-  cleanerComment        String?              @map("cleaner_comment")
-  inspectorComment      String?              @map("inspector_comment")
-  routineCleaningTaskId Int?                 @map("routine_cleaning_task_id")
-  status                CleaningTaskStatus   @default(PENDING)
+  cleanerId             Int?               @map("cleaner_id")
+  inspectorId           Int?               @map("inspector_id")
+  cleanedAt             DateTime?          @map("cleaned_at") @db.Timestamptz(6)
+  inspectedAt           DateTime?          @map("inspected_at") @db.Timestamptz(6)
+  cleanerComment        String?            @map("cleaner_comment")
+  inspectorComment      String?            @map("inspector_comment")
+  routineCleaningTaskId Int?               @map("routine_cleaning_task_id")
+  status                CleaningTaskStatus @default(PENDING)
 
   cleaner             User?                @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   inspector           User?                @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)

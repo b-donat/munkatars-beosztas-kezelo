@@ -66,13 +66,6 @@ cleaningRouter.post(
         return;
       }
 
-      if (!title) {
-        res.status(400).json({
-          msg: "A feladat megnevezése kötelező.",
-        });
-        return;
-      }
-
       if (title.length > 100) {
         res.status(400).json({
           msg: "A feladat megnevezése legfeljebb 100 karakter lehet.",
@@ -129,7 +122,7 @@ cleaningRouter.post(
 
       const createdTask = await prisma.cleaningTask.create({
         data: {
-          title,
+          title: title || null,
           description: description || null,
           locationId,
           cleanerId,
@@ -227,7 +220,7 @@ cleaningRouter.get(
           name: string;
           tasks: {
             id: number;
-            title: string;
+            title: string | null;
             locationName: string;
             description: string | null;
             taskDate: string;

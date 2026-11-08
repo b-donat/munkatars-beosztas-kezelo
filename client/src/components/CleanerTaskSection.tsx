@@ -42,12 +42,12 @@ export default function TaskSection({
 
   return (
     <section className="card border shadow-sm overflow-hidden">
-      <div className="card-header task-section-head border-0 d-flex align-items-center justify-content-between p-1">
+      <div className="card-header task-section-head border-0 d-flex align-items-center justify-content-between px-3 py-2">
         <div className="d-flex align-items-center gap-3 min-w-0">
           <input
             type="checkbox"
             ref={sectionCheckboxRef}
-            className="form-check-input mt-0 p-2 ms-2"
+            className="form-check-input mt-0 flex-shrink-0"
             checked={allSelected}
             disabled={selectableTaskIds.length === 0}
             onChange={(e) =>
@@ -82,9 +82,8 @@ export default function TaskSection({
           <TaskRow
             key={task.id}
             id={task.id}
-            name={task.title}
+            title={task.title}
             locationName={task.locationName}
-            description={task.description}
             status={task.status}
             selected={selectedTaskIds.includes(task.id)}
             onSelectChange={onSelectChange}

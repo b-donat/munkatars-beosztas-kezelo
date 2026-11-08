@@ -6,7 +6,7 @@ import type { CleaningTaskStatus } from "../types/status";
 const CLEANING_API_URL = "/api/cleaning/tasks";
 
 export interface CreateCleaningTaskRequest {
-  title: string;
+  title?: string;
   description?: string;
   locationId: number;
   cleanerId: number;
@@ -15,7 +15,7 @@ export interface CreateCleaningTaskRequest {
 
 export interface CreatedCleaningTask {
   id: number;
-  title: string;
+  title: string | null;
   description: string | null;
   taskDate: string;
   status: CleaningTaskStatus;
@@ -37,7 +37,7 @@ export interface CreatedCleaningTask {
 
 export interface CleaningInspectionTask {
   id: number;
-  title: string;
+  title: string | null;
   locationName: string;
   description: string | null;
   taskDate: string;
@@ -53,6 +53,7 @@ export interface CleaningInspectionTask {
   cleanedAt: string | null;
   cleanerComment: string | null;
 }
+
 
 export function createCleaningTask(
   values: CreateCleaningTaskRequest,

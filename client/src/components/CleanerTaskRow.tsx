@@ -3,9 +3,8 @@ import StatusBadge from "./StatusBadge";
 
 interface TaskRowProps {
   id: number;
-  name: string;
+  title: string | null;
   locationName: string;
-  description: string | null;
   status: CleaningTaskStatus;
   selected: boolean;
   onSelectChange: (id: number, selected: boolean) => void;
@@ -14,9 +13,8 @@ interface TaskRowProps {
 
 export default function TaskRow({
   id,
-  name,
+  title,
   locationName,
-  description,
   status,
   selected,
   onSelectChange,
@@ -24,6 +22,8 @@ export default function TaskRow({
 }: TaskRowProps) {
   const isDone = status === "COMPLETED" || status === "APPROVED";
   const isReclean = status === "RECLEAN";
+
+  const taskLabel = title ? `${locationName}, ${title}` : locationName;
 
   function toggleSelection() {
     if (!isDone) {
@@ -33,7 +33,7 @@ export default function TaskRow({
 
   return (
     <div
-      className={`list-group-item task-row border-2 border-bottom px-3 py-2 ${
+      className={`list-group-item task-row border-bottom px-3 py-3 ${
         isDone
           ? "task-row-done bg-body-secondary opacity-50"
           : selected
@@ -44,52 +44,52 @@ export default function TaskRow({
       }`}
       onClick={toggleSelection}
     >
-      <div className="d-flex align-items-center gap-3">
+      <div className="d-flex align-items-center gap-2 gap-sm-2">
         <input
           type="checkbox"
           className="form-check-input mt-0 flex-shrink-0"
           disabled={isDone}
           checked={selected}
-          onChange={(e) => onSelectChange(id, e.target.checked)}
-          onClick={(e) => e.stopPropagation()}
-          aria-label={`${name} kijelölése`}
+          onChange={(event) => onSelectChange(id, event.target.checked)}
+          onClick={(event) => event.stopPropagation()}
+          aria-label={`${taskLabel} kijelölése`}
         />
 
         <div className="flex-grow-1 min-w-0">
           <div
-            className={`fw-semibold text-break ${
+            className={`fw-semibold lh-sm text-break ${
               isDone ? "text-decoration-line-through text-body-secondary" : ""
             }`}
           >
-            {name}
-          </div>
-          <div className="small text-body-secondary text-break">
             {locationName}
-
-            {isReclean && onOpenRecleanNote && (
-              <button
-                type="button"
-                className="btn btn-sm btn-link text-secondary p-1 ms-1"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpenRecleanNote(id);
-                }}
-                aria-label={`${name} megjegyzésének megnyitása`}
-                aria-haspopup="dialog"
-                title="Megjegyzés"
-              >
-                <i className="bi bi-pencil-square" aria-hidden="true" />
-              </button>
-            )}
           </div>
 
-          {description && (
-            <div className="small text-body-secondary text-break mt-1">
-              {description}
+          {title && (
+            <div className="small text-body-secondary lh-sm mt-1 text-truncate">
+              {title}
             </div>
           )}
         </div>
-        <StatusBadge status={status} fixedWidth />
+
+        <div className="d-flex align-items-center gap-2 flex-shrink-0">
+          {isReclean && onOpenRecleanNote && (
+            <button
+              type="button"
+              className="btn btn-link text-secondary p-0 lh-1"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenRecleanNote(id);
+              }}
+              aria-label={`${taskLabel} ellenőri megjegyzésének megnyitása`}
+              aria-haspopup="dialog"
+              title="Ellenőri megjegyzés"
+            >
+              <i className="bi bi-pencil-square fs-5" aria-hidden="true" />
+            </button>
+          )}
+
+          <StatusBadge status={status} />
+        </div>
       </div>
     </div>
   );
