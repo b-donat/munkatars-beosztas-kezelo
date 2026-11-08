@@ -6,8 +6,11 @@ interface TaskRowProps {
   title: string | null;
   locationName: string;
   status: CleaningTaskStatus;
+  isGlobal: boolean;
+  claiming: boolean;
   selected: boolean;
   onSelectChange: (id: number, selected: boolean) => void;
+  onClaim: (id: number) => void;
   onOpenRecleanNote?: (id: number) => void;
 }
 
@@ -16,8 +19,11 @@ export default function TaskRow({
   title,
   locationName,
   status,
+  isGlobal,
+  claiming,
   selected,
   onSelectChange,
+  onClaim,
   onOpenRecleanNote,
 }: TaskRowProps) {
   const isDone = status === "COMPLETED" || status === "APPROVED";
@@ -26,7 +32,7 @@ export default function TaskRow({
   const taskLabel = title ? `${locationName}, ${title}` : locationName;
 
   function toggleSelection() {
-    if (!isDone) {
+    if (!isDone && !isGlobal) {
       onSelectChange(id, !selected);
     }
   }
@@ -44,16 +50,23 @@ export default function TaskRow({
       }`}
       onClick={toggleSelection}
     >
-      <div className="d-flex align-items-center gap-2 gap-sm-2">
-        <input
-          type="checkbox"
-          className="form-check-input mt-0 flex-shrink-0"
-          disabled={isDone}
-          checked={selected}
-          onChange={(event) => onSelectChange(id, event.target.checked)}
-          onClick={(event) => event.stopPropagation()}
-          aria-label={`${taskLabel} kijelölése`}
-        />
+      <div className="d-flex align-items-center gap-2">
+        {isGlobal ? (
+          <span
+            className="task-row-unclaimed-checkbox flex-shrink-0"
+            aria-hidden="true"
+          />
+        ) : (
+          <input
+            type="checkbox"
+            className="form-check-input mt-0 flex-shrink-0"
+            disabled={isDone}
+            checked={selected}
+            onChange={(event) => onSelectChange(id, event.target.checked)}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={`${taskLabel} kijelölése`}
+          />
+        )}
 
         <div className="flex-grow-1 min-w-0">
           <div
@@ -72,23 +85,48 @@ export default function TaskRow({
         </div>
 
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
-          {isReclean && onOpenRecleanNote && (
+          {isGlobal ? (
             <button
               type="button"
-              className="btn btn-link text-secondary p-0 lh-1"
+              className="btn btn-sm btn-primary claim-task-icon-button d-inline-flex align-items-center justify-content-center flex-shrink-0"
+              disabled={claiming}
               onClick={(event) => {
                 event.stopPropagation();
-                onOpenRecleanNote(id);
+                onClaim(id);
               }}
-              aria-label={`${taskLabel} ellenőri megjegyzésének megnyitása`}
-              aria-haspopup="dialog"
-              title="Ellenőri megjegyzés"
+              aria-label={`${taskLabel} elvállalása`}
+              title="Elvállalom"
             >
-              <i className="bi bi-pencil-square fs-5" aria-hidden="true" />
+              {claiming ? (
+                <span
+                  className="spinner-border spinner-border-sm"
+                  aria-hidden="true"
+                />
+              ) : (
+                <i className="bi bi-person-add" aria-hidden="true" />
+              )}
             </button>
-          )}
+          ) : (
+            <>
+              {isReclean && onOpenRecleanNote && (
+                <button
+                  type="button"
+                  className="btn btn-link text-secondary p-0 lh-1"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpenRecleanNote(id);
+                  }}
+                  aria-label={`${taskLabel} ellenőri megjegyzésének megnyitása`}
+                  aria-haspopup="dialog"
+                  title="Ellenőri megjegyzés"
+                >
+                  <i className="bi bi-pencil-square fs-5" aria-hidden="true" />
+                </button>
+              )}
 
-          <StatusBadge status={status} />
+              <StatusBadge status={status} />
+            </>
+          )}
         </div>
       </div>
     </div>

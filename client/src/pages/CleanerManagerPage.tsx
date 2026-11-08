@@ -2,11 +2,14 @@ import { useState } from "react";
 
 import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
+import CleaningInspection from "../components/cleaning-manager/CleaningInspection";
+import CleaningTaskList from "../components/cleaning-manager/CleaningTaskList";
+import CleaningRoutineList from "../components/cleaning-manager/CleaningRoutineList";
 
-type ManagerView = "TASKS" | "INSPECTION" | "ROUTINES";
+type ManagerView = "INSPECTION" | "TASKS" | "ROUTINES";
 
 export default function CleaningManagerPage() {
-  const [view, setView] = useState<ManagerView>("TASKS");
+  const [view, setView] = useState<ManagerView>("INSPECTION");
 
   return (
     <div className="min-vh-100 d-flex flex-column">
@@ -17,23 +20,7 @@ export default function CleaningManagerPage() {
           <div className="col-4">
             <button
               type="button"
-              className={`btn w-100 px-1 px-sm-3 text-nowrap ${
-                view === "TASKS" ? "btn-primary" : "btn-outline-primary"
-              }`}
-              onClick={() => setView("TASKS")}
-            >
-              <i
-                className="bi bi-clipboard2 me-2 d-none d-sm-inline"
-                aria-hidden="true"
-              />
-              Feladatok
-            </button>
-          </div>
-
-          <div className="col-4">
-            <button
-              type="button"
-              className={`btn w-100 px-1 px-sm-3 text-nowrap ${
+              className={`btn w-100 h-100 px-1 px-sm-3 text-nowrap ${
                 view === "INSPECTION" ? "btn-primary" : "btn-outline-primary"
               }`}
               onClick={() => setView("INSPECTION")}
@@ -49,7 +36,23 @@ export default function CleaningManagerPage() {
           <div className="col-4">
             <button
               type="button"
-              className={`btn w-100 px-1 px-sm-3 text-nowrap ${
+              className={`btn w-100 h-100 px-1 px-sm-3 text-nowrap ${
+                view === "TASKS" ? "btn-primary" : "btn-outline-primary"
+              }`}
+              onClick={() => setView("TASKS")}
+            >
+              <i
+                className="bi bi-clipboard2 me-2 d-none d-sm-inline"
+                aria-hidden="true"
+              />
+              Feladatok
+            </button>
+          </div>
+
+          <div className="col-4">
+            <button
+              type="button"
+              className={`btn w-100 h-100 px-1 px-sm-3 text-nowrap ${
                 view === "ROUTINES" ? "btn-primary" : "btn-outline-primary"
               }`}
               onClick={() => setView("ROUTINES")}
@@ -64,40 +67,9 @@ export default function CleaningManagerPage() {
           </div>
         </div>
 
-        {view === "TASKS" && (
-          <section className="card border shadow-sm">
-            <div className="card-body">
-              <h2 className="h5 mb-2">Takarítási feladatok</h2>
-              <p className="text-body-secondary mb-0">
-                Itt jelennek meg a kiosztott és tervezett feladatok.
-              </p>
-            </div>
-          </section>
-        )}
-
-        {view === "INSPECTION" && (
-          <section className="card border shadow-sm">
-            <div className="card-body">
-              <h2 className="h5 mb-2">Ellenőrzésre váró feladatok</h2>
-              <p className="text-body-secondary mb-0">
-                Itt lehet elfogadni vagy újratakarításra visszaküldeni a
-                teljesített feladatokat.
-              </p>
-            </div>
-          </section>
-        )}
-
-        {view === "ROUTINES" && (
-          <section className="card border shadow-sm">
-            <div className="card-body">
-              <h2 className="h5 mb-2">Napi rutinok</h2>
-              <p className="text-body-secondary mb-0">
-                Itt lehet kezelni az automatikusan létrehozandó napi takarítási
-                feladatokat.
-              </p>
-            </div>
-          </section>
-        )}
+        {view === "INSPECTION" && <CleaningInspection />}
+        {view === "TASKS" && <CleaningTaskList />}
+        {view === "ROUTINES" && <CleaningRoutineList />}
       </PageContainer>
     </div>
   );

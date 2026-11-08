@@ -12,6 +12,7 @@ import ErrorMessage from "../components/ErrorMessage";
 import EmptyState from "../components/EmptyState";
 
 import {
+  claimCleaningTask,
   completeCleaningTasks,
   getMyCleaningTasks,
   saveCleanerNote,
@@ -19,12 +20,25 @@ import {
 
 type CleaningStatusFilter = "ALL" | "ACTIVE" | CleaningTaskStatus;
 
-const cleaningStatusOrder: Record<CleaningTaskStatus, number> = {
-  RECLEAN: 0,
-  PENDING: 1,
-  COMPLETED: 2,
-  APPROVED: 3,
-};
+function getCleaningTaskPriority(task: {
+  isGlobal: boolean;
+  status: CleaningTaskStatus;
+}): number {
+  if (task.isGlobal) {
+    return 0;
+  }
+
+  switch (task.status) {
+    case "RECLEAN":
+      return 1;
+    case "PENDING":
+      return 2;
+    case "COMPLETED":
+      return 3;
+    case "APPROVED":
+      return 4;
+  }
+}
 
 export default function CleanerPage() {
   const [statusFilter, setStatusFilter] =
@@ -38,10 +52,51 @@ export default function CleanerPage() {
   const [showConfirmPopup, setShowConfirmPopup] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [claimingTaskId, setClaimingTaskId] = useState<number | null>(null);
   const [openRecleanTaskId, setOpenRecleanTaskId] = useState<number | null>(
     null,
   );
   const [isSavingNote, setIsSavingNote] = useState(false);
+  const [pendingClaimTaskId, setPendingClaimTaskId] = useState<number | null>(
+    null,
+  );
+
+  async function handleClaimTask(taskId: number) {
+    if (claimingTaskId !== null) {
+      return;
+    }
+
+    setClaimingTaskId(taskId);
+    setErrorMsg("");
+
+    try {
+      await claimCleaningTask(taskId);
+
+      setAreas((currentAreas) =>
+        currentAreas.map((area) => ({
+          ...area,
+          tasks: area.tasks.map((task) =>
+            task.id === taskId
+              ? {
+                  ...task,
+                  isGlobal: false,
+                }
+              : task,
+          ),
+        })),
+      );
+
+      setPendingClaimTaskId(null);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "A feladat elvállalása sikertelen.",
+      );
+    } finally {
+      setClaimingTaskId(null);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -120,11 +175,25 @@ export default function CleanerPage() {
             areaMatchSearch || searchableTaskText.includes(normalizedSearch)
           );
         })
-        .sort(
-          (first, second) =>
-            cleaningStatusOrder[first.status] -
-            cleaningStatusOrder[second.status],
-        );
+        .sort((first, second) => {
+          const priorityDifference =
+            getCleaningTaskPriority(first) - getCleaningTaskPriority(second);
+
+          if (priorityDifference !== 0) {
+            return priorityDifference;
+          }
+
+          const titleDifference = (first.title ?? "").localeCompare(
+            second.title ?? "",
+            "hu-HU",
+          );
+
+          if (titleDifference !== 0) {
+            return titleDifference;
+          }
+
+          return first.locationName.localeCompare(second.locationName, "hu-HU");
+        });
 
       return {
         ...area,
@@ -247,6 +316,10 @@ export default function CleanerPage() {
     }
   }
 
+  const pendingClaimTask = areas
+    .flatMap((area) => area.tasks)
+    .find((task) => task.id === pendingClaimTaskId);
+
   const openRecleanTaskData = areas
     .flatMap((area) =>
       area.tasks.map((task) => ({
@@ -328,8 +401,10 @@ export default function CleanerPage() {
               key={area.id}
               area={area}
               selectedTaskIds={selectedTaskIds}
+              claimingTaskId={claimingTaskId}
               onSelectChange={handleSelectedChange}
               onSelectMultiple={handleSelectMultiple}
+              onClaim={setPendingClaimTaskId}
               onOpenRecleanNote={setOpenRecleanTaskId}
             />
           ))
@@ -369,6 +444,30 @@ export default function CleanerPage() {
           }
         }}
       />
+      <ConfirmPopup
+        open={pendingClaimTaskId !== null}
+        title="Feladat elvállalása"
+        message={
+          pendingClaimTask
+            ? `Biztosan elvállalod ezt a feladatot: ${pendingClaimTask.locationName}${
+                pendingClaimTask.title ? `, ${pendingClaimTask.title}` : ""
+              }?`
+            : "Biztosan elvállalod ezt a feladatot?"
+        }
+        confText="Igen, elvállalom"
+        loading={claimingTaskId !== null}
+        onConfirm={() => {
+          if (pendingClaimTaskId !== null) {
+            void handleClaimTask(pendingClaimTaskId);
+          }
+        }}
+        onClose={() => {
+          if (claimingTaskId === null) {
+            setPendingClaimTaskId(null);
+          }
+        }}
+      />
+
       {openRecleanTaskData && (
         <RecleanNotePopup
           key={`${openRecleanTaskData.task.id}-${openRecleanTaskData.task.cleanerComment ?? ""}`}

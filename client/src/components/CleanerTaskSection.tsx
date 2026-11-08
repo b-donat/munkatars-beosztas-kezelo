@@ -5,24 +5,33 @@ import type { Area } from "../types/area";
 interface TaskSectionProps {
   area: Area;
   selectedTaskIds: number[];
+  claimingTaskId: number | null;
   onSelectChange: (id: number, selected: boolean) => void;
   onSelectMultiple: (ids: number[], selected: boolean) => void;
+  onClaim: (id: number) => void;
   onOpenRecleanNote: (id: number) => void;
 }
 
 export default function TaskSection({
   area,
   selectedTaskIds,
+  claimingTaskId,
   onSelectChange,
   onSelectMultiple,
+  onClaim,
   onOpenRecleanNote,
 }: TaskSectionProps) {
   const [isOpen, setIsOpen] = useState(true);
   const sectionCheckboxRef = useRef<HTMLInputElement>(null);
 
   const selectableTaskIds = area.tasks
-    .filter((t) => t.status !== "COMPLETED" && t.status !== "APPROVED")
-    .map((t) => t.id);
+    .filter(
+      (task) =>
+        !task.isGlobal &&
+        task.status !== "COMPLETED" &&
+        task.status !== "APPROVED",
+    )
+    .map((task) => task.id);
 
   const selectedCount = selectableTaskIds.filter((id) =>
     selectedTaskIds.includes(id),
@@ -85,8 +94,11 @@ export default function TaskSection({
             title={task.title}
             locationName={task.locationName}
             status={task.status}
+            isGlobal={task.isGlobal}
+            claiming={claimingTaskId === task.id}
             selected={selectedTaskIds.includes(task.id)}
             onSelectChange={onSelectChange}
+            onClaim={onClaim}
             onOpenRecleanNote={onOpenRecleanNote}
           />
         ))}

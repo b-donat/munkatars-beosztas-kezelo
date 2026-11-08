@@ -9,4 +9,5 @@ export interface CleaningTask {
   status: CleaningTaskStatus;
   inspectorComment: string | null;
   cleanerComment: string | null;
+  isGlobal: boolean;
 }

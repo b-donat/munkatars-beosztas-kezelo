@@ -8,20 +8,22 @@ interface CreateMockTaskOptions {
   id: number;
   locationName: string;
   status: CleaningTaskStatus;
-  title?: string;
+  title?: string | null;
   description?: string | null;
   inspectorComment?: string | null;
   cleanerComment?: string | null;
+  isGlobal?: boolean;
 }
 
 function createMockTask({
   id,
   locationName,
   status,
-  title = "Általános takarítás",
+  title = null,
   description = null,
   inspectorComment = null,
   cleanerComment = null,
+  isGlobal = false,
 }: CreateMockTaskOptions): CleaningTask {
   return {
     id,
@@ -32,6 +34,7 @@ function createMockTask({
     status,
     inspectorComment,
     cleanerComment,
+    isGlobal,
   };
 }
 
@@ -53,7 +56,7 @@ export const initialCleaningTasks: Area[] = [
       createMockTask({
         id: 3,
         locationName: "105-ös szoba",
-        status: "COMPLETED",
+        status: "PENDING",
       }),
       createMockTask({
         id: 4,
