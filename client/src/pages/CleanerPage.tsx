@@ -374,7 +374,11 @@ export default function CleanerPage() {
           key={`${openRecleanTaskData.task.id}-${openRecleanTaskData.task.cleanerComment ?? ""}`}
           open={openRecleanTaskId !== null}
           areaName={openRecleanTaskData.areaName}
-          taskName={`${openRecleanTaskData.task.title} - ${openRecleanTaskData.task.locationName}`}
+          taskName={
+            openRecleanTaskData.task.title
+              ? `${openRecleanTaskData.task.title} - ${openRecleanTaskData.task.locationName}`
+              : openRecleanTaskData.task.locationName
+          }
           inspectorNote={
             openRecleanTaskData.task.inspectorComment ??
             "Az ellenőr nem adott megjegyzést."
