@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { getManagerCleaningTasks } from "../../api/cleaningApi";
+import {
+  generateRoutineCleaningTasks,
+  getManagerCleaningTasks,
+} from "../../api/cleaningApi";
 
 import type {
   CreatedCleaningTask,
@@ -15,6 +18,7 @@ import SearchInput from "../SearchInput";
 import ManagerCleaningTaskSection from "./ManagerCleaningTaskSection";
 import CleaningTaskFilterButton from "./CleaningTaskFilterButton";
 import EditCleaningTaskPopup from "./EditCleaningTaskPopup";
+import Modal from "../common/Modal";
 
 import type { ManagerCleaningTaskFilter } from "../../types/managerCleaningTaskFilter";
 
@@ -70,6 +74,9 @@ export default function CleaningTaskList() {
   const [editingTask, setEditingTask] = useState<ManagerCleaningTask | null>(
     null,
   );
+
+  const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
+  const [isGeneratingRoutines, setIsGeneratingRoutines] = useState(false);
 
   const taskCounts = {
     unassigned: tasks.filter(
@@ -248,6 +255,45 @@ export default function CleaningTaskList() {
     setSuccessMsg("A feladat törlése sikeres.");
   }
 
+  async function handleGenerateRoutineTasks() {
+    if (isGeneratingRoutines) {
+      return;
+    }
+
+    setIsGeneratingRoutines(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    try {
+      const result = await generateRoutineCleaningTasks(selectedDate);
+
+      const refreshedTasks = await getManagerCleaningTasks(selectedDate);
+
+      setTasks(refreshedTasks);
+      setShowGenerateConfirm(false);
+      setStatusFilter("ALL");
+      setSearch("");
+
+      if (result.createdCount > 0) {
+        setSuccessMsg(
+          `${result.createdCount} rutin feladat sikeresen létrejött.`,
+        );
+      } else {
+        setSuccessMsg("Ehhez a dátumhoz nincs új létrehozható rutin feladat.");
+      }
+    } catch (error) {
+      setShowGenerateConfirm(false);
+
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "A rutin feladatok létrehozása sikertelen.",
+      );
+    } finally {
+      setIsGeneratingRoutines(false);
+    }
+  }
+
   return (
     <section>
       <div className="row g-2 mb-2">
@@ -288,6 +334,31 @@ export default function CleaningTaskList() {
             }}
             required
           />
+        </div>
+
+        <div className="col-12 col-md-auto">
+          <button
+            type="button"
+            className="btn btn-outline-primary h-100 w-100 px-3 d-flex align-items-center justify-content-center text-nowrap"
+            disabled={isGeneratingRoutines}
+            onClick={() => {
+              setErrorMsg("");
+              setSuccessMsg("");
+              setShowGenerateConfirm(true);
+            }}
+            aria-label="Rutin takarítási feladatok létrehozása"
+          >
+            {isGeneratingRoutines ? (
+              <span
+                className="spinner-border spinner-border-sm me-2"
+                aria-hidden="true"
+              />
+            ) : (
+              <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
+            )}
+
+            <span>Rutin feladatok</span>
+          </button>
         </div>
 
         <div className="col-12 col-md-auto">
@@ -448,6 +519,33 @@ export default function CleaningTaskList() {
           onUpdated={handleUpdated}
           onDeleted={handleDeleted}
         />
+      )}
+
+      {showGenerateConfirm && (
+        <Modal
+          id="generate-routine-cleaning-tasks"
+          open
+          title="Rutin feladatok létrehozása"
+          confirmText="Létrehozás"
+          loadingText="Létrehozás..."
+          cancelText="Mégse"
+          isLoading={isGeneratingRoutines}
+          onConfirm={() => {
+            void handleGenerateRoutineTasks();
+          }}
+          onClose={() => {
+            if (!isGeneratingRoutines) {
+              setShowGenerateConfirm(false);
+            }
+          }}
+        >
+          <div className="text-center">
+            <p className="text-center my-2">
+              Létrehozod a(z) <strong>{selectedDate}</strong> naphoz tartozó
+              rutin takarítási feladatokat?
+            </p>
+          </div>
+        </Modal>
       )}
     </section>
   );

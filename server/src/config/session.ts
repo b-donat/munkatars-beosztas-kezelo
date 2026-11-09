@@ -35,7 +35,7 @@ export const sessionMiddleware = session({
   store: new PgSession({
     pool: sessionPool,
     tableName: "user_sessions",
-    createTableIfMissing: true,
+    createTableIfMissing: false,
   }),
 
   secret: sessionSecret,

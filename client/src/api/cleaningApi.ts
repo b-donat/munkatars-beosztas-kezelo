@@ -158,6 +158,10 @@ export interface UpdateRoutineCleaningTaskRequest {
   isActive: boolean;
 }
 
+export interface GenerateRoutineCleaningTasksResult {
+  createdCount: number;
+}
+
 export function createCleaningTask(
   values: CreateCleaningTaskRequest,
 ): Promise<CreatedCleaningTask> {
@@ -293,5 +297,19 @@ export function getManagerCleaningTasks(
 
   return request<ManagerCleaningTask[]>(
     `${CLEANING_API_URL}?${params.toString()}`,
+  );
+}
+
+export function generateRoutineCleaningTasks(
+  date: string,
+): Promise<GenerateRoutineCleaningTasksResult> {
+  return request<GenerateRoutineCleaningTasksResult>(
+    `${CLEANING_ROUTINES_API_URL}/generate`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        date,
+      }),
+    },
   );
 }

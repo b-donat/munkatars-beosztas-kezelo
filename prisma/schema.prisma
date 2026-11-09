@@ -25,8 +25,9 @@ model User {
   inspectedCleaningTasks       CleaningTask[]        @relation("InspectorTasks")
   assignedRoutineCleaningTasks RoutineCleaningTask[] @relation("RoutineAssignedCleaner")
 
-  maintenanceAssignments MaintenanceTaskAssignment[]
-  transports             Transport[]
+  maintenanceAssignments     MaintenanceTaskAssignment[]
+  transports                 Transport[]
+  assignedEventTaskTemplates CleaningEventTaskTemplate[] @relation("EventTaskTemplateCleaner")
 
   @@map("users")
 }
@@ -41,15 +42,16 @@ model Area {
 }
 
 model Location {
-  id                   Int                   @id @default(autoincrement())
-  areaId               Int                   @map("area_id")
-  name                 String                @db.VarChar(50)
-  roomNumber           String?               @map("room_number") @db.VarChar(3)
-  isActive             Boolean               @default(true) @map("is_active")
-  cleaningTasks        CleaningTask[]
-  area                 Area                  @relation(fields: [areaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  maintenanceTasks     MaintenanceTask[]
-  routineCleaningTasks RoutineCleaningTask[]
+  id                         Int                         @id @default(autoincrement())
+  areaId                     Int                         @map("area_id")
+  name                       String                      @db.VarChar(50)
+  roomNumber                 String?                     @map("room_number") @db.VarChar(3)
+  isActive                   Boolean                     @default(true) @map("is_active")
+  cleaningTasks              CleaningTask[]
+  area                       Area                        @relation(fields: [areaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  maintenanceTasks           MaintenanceTask[]
+  routineCleaningTasks       RoutineCleaningTask[]
+  cleaningEventTaskTemplates CleaningEventTaskTemplate[]
 
   @@unique([areaId, name], map: "locations_area_name_without_room_unique_index", where: raw("(room_number IS NULL)"))
   @@unique([areaId, roomNumber], map: "locations_area_room_number_unique_index", where: raw("(room_number IS NOT NULL)"))
@@ -60,6 +62,7 @@ model CleaningTask {
   id                    Int                @id @default(autoincrement())
   title                 String?            @db.VarChar(100)
   taskDate              DateTime           @map("task_date") @db.Date
+  scheduledAt           DateTime?          @map("scheduled_at") @db.Timestamptz(6)
   locationId            Int                @map("location_id")
   cleanerId             Int?               @map("cleaner_id")
   inspectorId           Int?               @map("inspector_id")
@@ -68,15 +71,28 @@ model CleaningTask {
   cleanerComment        String?            @map("cleaner_comment")
   inspectorComment      String?            @map("inspector_comment")
   routineCleaningTaskId Int?               @map("routine_cleaning_task_id")
+  cleaningEventId       Int?               @map("cleaning_event_id")
+  eventTaskTemplateId   Int?               @map("event_task_template_id")
   status                CleaningTaskStatus @default(PENDING)
 
-  cleaner             User?                @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  inspector           User?                @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  location            Location             @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cleaner User? @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  inspector User? @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   routineCleaningTask RoutineCleaningTask? @relation(fields: [routineCleaningTaskId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
+  cleaningEvent CleaningEvent? @relation(fields: [cleaningEventId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  eventTaskTemplate CleaningEventTaskTemplate? @relation(fields: [eventTaskTemplateId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
   @@unique([taskDate, routineCleaningTaskId])
+  @@unique([cleaningEventId, eventTaskTemplateId], map: "cleaning_tasks_event_task_template_unique")
   @@index([status])
+  @@index([cleaningEventId])
+  @@index([scheduledAt])
+  @@index([eventTaskTemplateId])
   @@map("cleaning_tasks")
 }
 
@@ -97,6 +113,55 @@ model RoutineCleaningTask {
   @@index([isActive, routineType])
   @@index([cleanerId])
   @@map("routine_cleaning_tasks")
+}
+
+model CleaningEventTemplate {
+  id       Int     @id @default(autoincrement())
+  name     String  @unique @db.VarChar(100)
+  isActive Boolean @default(true) @map("is_active")
+
+  taskTemplates CleaningEventTaskTemplate[]
+  events        CleaningEvent[]
+
+  @@map("cleaning_event_templates")
+}
+
+model CleaningEvent {
+  id              Int      @id @default(autoincrement())
+  eventTemplateId Int      @map("event_template_id")
+  name            String   @db.VarChar(150)
+  startsAt        DateTime @map("starts_at") @db.Timestamptz(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  eventTemplate CleaningEventTemplate @relation(fields: [eventTemplateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  generatedTasks CleaningTask[]
+
+  @@index([startsAt])
+  @@index([eventTemplateId])
+  @@map("cleaning_events")
+}
+
+model CleaningEventTaskTemplate {
+  id              Int    @id @default(autoincrement())
+  eventTemplateId Int    @map("event_template_id")
+  locationId      Int    @map("location_id")
+  cleanerId       Int?   @map("cleaner_id")
+  title           String @db.VarChar(100)
+  offsetMinutes   Int    @default(0) @map("offset_minutes")
+
+  eventTemplate CleaningEventTemplate @relation(fields: [eventTemplateId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  cleaner User? @relation("EventTaskTemplateCleaner", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  generatedTasks CleaningTask[]
+
+  @@index([eventTemplateId])
+  @@index([locationId])
+  @@index([cleanerId])
+  @@map("cleaning_event_task_templates")
 }
 
 model TransportAddress {
@@ -225,6 +290,7 @@ model MaintenanceTaskAssignment {
   worker          User            @relation(fields: [maintenanceWorkerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([maintenanceTaskId, maintenanceWorkerId])
+  @@unique([maintenanceTaskId], map: "maintenance_task_single_primary_worker_index", where: raw("role = 'PRIMARY'::maintenance_assignment_role"))
   @@index([maintenanceWorkerId], map: "maintenance_task_assignments_worker_index")
   @@map("maintenance_task_assignments")
 }

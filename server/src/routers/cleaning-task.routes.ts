@@ -5,6 +5,8 @@ import { authenticate, requireRoles } from "../middlewares/auth.middleware.js";
 import { formatCleaningLocationName } from "../utils/cleaning.utils.js";
 import { parseDateOnly } from "../utils/date.utils.js";
 
+import { generateRoutineCleaningTasks } from "../services/cleaningRoutine.service.js";
+
 class InvalidTaskTransitionError extends Error {
   constructor() {
     super("Invalid cleaning task status transition.");
@@ -374,6 +376,31 @@ cleaningTaskRouter.post(
         },
 
         cleaner: routine.cleaner,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningTaskRouter.post(
+  "/routines/generate",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const taskDate = parseDateOnly(req.body?.date);
+
+      if (!taskDate) {
+        res.status(400).json({
+          msg: "Érvénytelen dátum. Használd az YYYY-MM-DD formátumot.",
+        });
+        return;
+      }
+      const createdCount = await generateRoutineCleaningTasks(taskDate);
+
+      res.status(200).json({
+        createdCount,
       });
     } catch (error) {
       next(error);
