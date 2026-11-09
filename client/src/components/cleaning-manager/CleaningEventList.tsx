@@ -7,10 +7,10 @@ import {
 
 import EmptyState from "../EmptyState";
 import ErrorMessage from "../ErrorMessage";
-import Modal from "../common/Modal";
 import SearchInput from "../SearchInput";
 
 import CreateCleaningEventTemplatePopup from "./CreateCleaningEventTemplatePopup";
+import CreateCleaningEventPopup from "./CreateCleaningEventPopup";
 
 function formatOffset(offsetMinutes: number): string {
   if (offsetMinutes === 0) {
@@ -34,7 +34,9 @@ function formatOffset(offsetMinutes: number): string {
 export default function CleaningEventList() {
   const [templates, setTemplates] = useState<CleaningEventTemplate[]>([]);
   const [loading, setLoading] = useState(true);
+
   const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const [search, setSearch] = useState("");
 
   const [createTemplateOpen, setCreateTemplateOpen] = useState(false);
@@ -108,15 +110,16 @@ export default function CleaningEventList() {
             value={search}
             onChange={(value) => {
               setSearch(value);
+              setSuccessMsg("");
             }}
-            placeholder="Rutin, helyszín vagy takarító keresése..."
+            placeholder="Sablon, feladat vagy helyszín keresése..."
             mobilePlaceholder="Keresés..."
-            ariaLabel="Ismétlődő rutinok keresése"
+            ariaLabel="Eseménysablonok keresése"
             disabled={loading}
           />
         </div>
 
-        {/* Mobile */}
+        {/* Mobil */}
         <div className="col-auto d-sm-none">
           <div className="dropdown h-100">
             <button
@@ -190,6 +193,22 @@ export default function CleaningEventList() {
         </div>
       </div>
 
+      {successMsg && (
+        <div
+          className="alert alert-success alert-dismissible mb-0"
+          role="status"
+        >
+          {successMsg}
+
+          <button
+            type="button"
+            className="btn-close"
+            aria-label="Bezárás"
+            onClick={() => setSuccessMsg("")}
+          />
+        </div>
+      )}
+
       {errorMsg && (
         <ErrorMessage message={errorMsg} onClose={() => setErrorMsg("")} />
       )}
@@ -209,10 +228,29 @@ export default function CleaningEventList() {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => setCreateTemplateOpen(true)}
+              onClick={() => {
+                setErrorMsg("");
+                setSuccessMsg("");
+                setCreateTemplateOpen(true);
+              }}
             >
               <i className="bi bi-file-earmark-plus me-2" aria-hidden="true" />
               Első sablon létrehozása
+            </button>
+          }
+        />
+      ) : visibleTemplates.length === 0 ? (
+        <EmptyState
+          icon="bi-search"
+          message="Nincs a keresésnek megfelelő eseménysablon."
+          action={
+            <button
+              type="button"
+              className="btn btn-outline-primary"
+              onClick={() => setSearch("")}
+            >
+              <i className="bi bi-x-lg me-2" aria-hidden="true" />
+              Keresés törlése
             </button>
           }
         />
@@ -242,7 +280,7 @@ export default function CleaningEventList() {
 
                         <div className="small text-body-secondary text-truncate">
                           {task.location.area.name}
-                          {" · "}
+                          {" - "}
                           {task.location.roomNumber
                             ? `${task.location.roomNumber} - ${task.location.name}`
                             : task.location.name}
@@ -293,17 +331,20 @@ export default function CleaningEventList() {
         }}
       />
 
-      <Modal
-        id="create-cleaning-event-placeholder"
-        open={createEventOpen}
-        title="Új esemény"
-        confirmText="Létrehozás"
-        confirmDisabled
-        onConfirm={() => undefined}
-        onClose={() => setCreateEventOpen(false)}
-      >
-        <p className="mb-0">Az esemény létrehozó űrlap következik.</p>
-      </Modal>
+      {createEventOpen && (
+        <CreateCleaningEventPopup
+          open
+          templates={templates}
+          onClose={() => setCreateEventOpen(false)}
+          onCreated={(createdEvent) => {
+            setCreateEventOpen(false);
+
+            setSuccessMsg(
+              `${createdEvent.createdCount} takarítási feladat létrejött a(z) ${createdEvent.name} eseményhez.`,
+            );
+          }}
+        />
+      )}
     </section>
   );
 }
