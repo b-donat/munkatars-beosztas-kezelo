@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import {
+  deleteCleaningTask,
   getCleaningCleaners,
   getCleaningLocations,
   updateCleaningTask,
@@ -16,17 +17,27 @@ import Modal from "../common/Modal";
 import AreaLocationPicker from "../common/AreaLocationPicker";
 import ErrorMessage from "../ErrorMessage";
 import StatusBadge from "../StatusBadge";
+import type { CleaningTaskStatus } from "../../types/status";
 
 interface EditCleaningTaskPopupProps {
   task: ManagerCleaningTask;
   onClose: () => void;
   onUpdated: (task: ManagerCleaningTask) => void;
+  onDeleted: (taskId: number) => void;
 }
+
+const statusLabels: Record<CleaningTaskStatus, string> = {
+  PENDING: "Takarítandó",
+  RECLEAN: "Újratakarítandó",
+  COMPLETED: "Teljesítve",
+  APPROVED: "Elfogadva",
+};
 
 export default function EditCleaningTaskPopup({
   task,
   onClose,
   onUpdated,
+  onDeleted,
 }: EditCleaningTaskPopupProps) {
   const [cleaners, setCleaners] = useState<CleaningCleanerOption[]>([]);
 
@@ -43,14 +54,19 @@ export default function EditCleaningTaskPopup({
   );
 
   const [taskDate, setTaskDate] = useState(task.taskDate);
-
   const [title, setTitle] = useState(task.title ?? "");
+  const [status, setStatus] = useState<CleaningTaskStatus>(task.status);
 
+  const [statusChangeReason, setStatusChangeReason] = useState("");
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const editable = task.status === "PENDING" || task.status === "RECLEAN";
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const statusChanged = status !== task.status;
 
   const cleaningLocations = locationGroups.flatMap((group) =>
     group.locations.map((location) => ({
@@ -65,10 +81,6 @@ export default function EditCleaningTaskPopup({
   );
 
   useEffect(() => {
-    if (!editable) {
-      return;
-    }
-
     let active = true;
 
     async function loadOptions() {
@@ -107,10 +119,10 @@ export default function EditCleaningTaskPopup({
     return () => {
       active = false;
     };
-  }, [editable]);
+  }, []);
 
   function handleClose() {
-    if (isSaving) {
+    if (isSaving || isDeleting) {
       return;
     }
 
@@ -118,7 +130,7 @@ export default function EditCleaningTaskPopup({
   }
 
   async function handleSave() {
-    if (!editable || isSaving || loadingOptions) {
+    if (isSaving || loadingOptions) {
       return;
     }
 
@@ -126,12 +138,23 @@ export default function EditCleaningTaskPopup({
 
     const selectedCleanerId = cleanerId === "" ? null : Number(cleanerId);
 
-    if (task.status === "RECLEAN" && selectedCleanerId === null) {
+    if (status === "RECLEAN" && selectedCleanerId === null) {
       setErrorMsg("Az újratakarítandó feladathoz takarítót kell rendelni.");
       return;
     }
 
     const normalizedTitle = title.trim();
+    const normalizedStatusReason = statusChangeReason.trim();
+
+    if (statusChanged && !normalizedStatusReason) {
+      setErrorMsg("Az állapot módosításának indoklása kötelező.");
+      return;
+    }
+
+    if (normalizedStatusReason.length > 250) {
+      setErrorMsg("A módosítás indoka legfeljebb 250 karakter lehet.");
+      return;
+    }
 
     if (!taskDate) {
       setErrorMsg("Add meg a feladat dátumát.");
@@ -165,6 +188,11 @@ export default function EditCleaningTaskPopup({
         taskDate,
         locationId: selectedLocationId,
         cleanerId: selectedCleanerId,
+        status,
+
+        ...(statusChanged && {
+          statusChangeReason: normalizedStatusReason,
+        }),
       });
 
       onUpdated(updatedTask);
@@ -179,30 +207,79 @@ export default function EditCleaningTaskPopup({
     }
   }
 
-  return (
-    <Modal
-      id="edit-cleaning-task"
-      open
-      title={editable ? "Szerkesztése" : "Részletek"}
-      headerEnd={<StatusBadge status={task.status} />}
-      confirmText={editable ? "Mentés" : "Bezárás"}
-      loadingText="Mentés..."
-      isLoading={isSaving}
-      confirmDisabled={editable && (loadingOptions || !taskDate || !locationId)}
-      onConfirm={() => {
-        if (editable) {
-          void handleSave();
-        } else {
-          onClose();
-        }
-      }}
-      onClose={handleClose}
-    >
-      {errorMsg && (
-        <ErrorMessage message={errorMsg} onClose={() => setErrorMsg("")} />
-      )}
+  async function handleDelete() {
+    const normalizedDeleteReason = deleteReason.trim();
 
-      {editable ? (
+    if (!normalizedDeleteReason || isDeleting) {
+      return;
+    }
+
+    if (normalizedDeleteReason.length > 250) {
+      setErrorMsg("A törlés indoka legfeljebb 250 karakter lehet.");
+      return;
+    }
+
+    setIsDeleting(true);
+    setErrorMsg("");
+
+    try {
+      await deleteCleaningTask(task.id, {
+        reason: normalizedDeleteReason,
+      });
+
+      onDeleted(task.id);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "A feladat törlése sikertelen.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  return (
+    <>
+      <Modal
+        id="edit-cleaning-task"
+        open={!showDeleteConfirm}
+        title="Feladat szerkesztése"
+        headerEnd={<StatusBadge status={task.status} />}
+        footerStart={
+          <button
+            type="button"
+            className="btn btn-outline-danger"
+            onClick={() => {
+              setErrorMsg("");
+              setDeleteReason("");
+              setShowDeleteConfirm(true);
+            }}
+            disabled={isSaving || isDeleting}
+          >
+            <i className="bi bi-trash3 me-2" aria-hidden="true" />
+            Törlés
+          </button>
+        }
+        confirmText="Mentés"
+        loadingText="Mentés..."
+        isLoading={isSaving}
+        confirmDisabled={
+          loadingOptions ||
+          !taskDate ||
+          !locationId ||
+          (statusChanged && !statusChangeReason.trim()) ||
+          (status === "RECLEAN" && !cleanerId)
+        }
+        onConfirm={() => {
+          void handleSave();
+        }}
+        onClose={handleClose}
+      >
+        {errorMsg && (
+          <ErrorMessage message={errorMsg} onClose={() => setErrorMsg("")} />
+        )}
+
         <div className="row g-3">
           <div className="col-12 col-sm-6">
             <div className="form-floating">
@@ -231,7 +308,7 @@ export default function EditCleaningTaskPopup({
                 disabled={isSaving || loadingOptions}
                 aria-label="Hozzárendelés"
               >
-                {task.status !== "RECLEAN" && (
+                {status !== "RECLEAN" && (
                   <option value="">Bárki elvállalhatja</option>
                 )}
 
@@ -277,54 +354,152 @@ export default function EditCleaningTaskPopup({
                 disabled={isSaving}
               />
 
-              <label htmlFor="edit-cleaning-task-title">
-                Részlet, például 08:00
-              </label>
+              <label htmlFor="edit-cleaning-task-title">Rövid részlet</label>
             </div>
 
-            {title.length >= 20 && (
-              <div className="form-text text-end">{title.length}/30</div>
-            )}
+            <div className="d-flex justify-content-between gap-3">
+              {title.length >= 20 && (
+                <div className="form-text text-nowrap">{title.length}/30</div>
+              )}
+            </div>
+          </div>
+
+          <div className="col-12">
+            <div className="border-top pt-3">
+              <div className="form-floating">
+                <select
+                  id="edit-cleaning-task-status"
+                  className="form-select"
+                  value={status}
+                  onChange={(event) => {
+                    const nextStatus = event.target.value as CleaningTaskStatus;
+
+                    setStatus(nextStatus);
+                    setStatusChangeReason("");
+                    setErrorMsg("");
+                  }}
+                  disabled={isSaving}
+                >
+                  <option value={task.status}>
+                    Jelenlegi: {statusLabels[task.status]}
+                  </option>
+
+                  {task.status !== "PENDING" && (
+                    <option value="PENDING">Takarítandó</option>
+                  )}
+
+                  {task.status !== "RECLEAN" && (
+                    <option value="RECLEAN">Újratakarítandó</option>
+                  )}
+                </select>
+
+                <label htmlFor="edit-cleaning-task-status">
+                  Állapot módosítása
+                </label>
+              </div>
+
+              {statusChanged && (
+                <div className="mt-3">
+                  <div className="form-floating">
+                    <textarea
+                      id="edit-cleaning-task-status-reason"
+                      className="form-control"
+                      value={statusChangeReason}
+                      onChange={(event) =>
+                        setStatusChangeReason(event.target.value)
+                      }
+                      maxLength={250}
+                      placeholder="Módosítás indoka"
+                      disabled={isSaving}
+                      required
+                      style={{ height: "6rem" }}
+                    />
+
+                    <label htmlFor="edit-cleaning-task-status-reason">
+                      Módosítás indoka *
+                    </label>
+                  </div>
+
+                  <div className="form-text text-end">
+                    {statusChangeReason.length}/250
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      ) : (
-        <dl className="row mb-0">
-          <dt className="col-5">Terület</dt>
-          <dd className="col-7">{task.area.name}</dd>
 
-          <dt className="col-5">Helyiség</dt>
-          <dd className="col-7">{task.locationName}</dd>
+        {task.inspectorComment && (
+          <div className="alert alert-warning py-2 px-3 mt-3 mb-0">
+            <div className="small fw-semibold mb-1">Ellenőri megjegyzés</div>
 
-          <dt className="col-5">Időpont / megjegyzés</dt>
-          <dd className="col-7">{task.title || "Nincs megadva"}</dd>
+            <div className="small text-break">{task.inspectorComment}</div>
+          </div>
+        )}
 
-          <dt className="col-5">Dátum</dt>
-          <dd className="col-7">{task.taskDate}</dd>
+        {task.cleanerComment && (
+          <div className="alert alert-secondary py-2 px-3 mt-2 mb-0">
+            <div className="small fw-semibold mb-1">Takarítói megjegyzés</div>
 
-          <dt className="col-5">Hozzárendelés</dt>
-          <dd className="col-7">
-            {task.cleaner
-              ? `${task.cleaner.lastName} ${task.cleaner.firstName}`
-              : "Szabad feladat"}
-          </dd>
-        </dl>
+            <div className="small text-break">{task.cleanerComment}</div>
+          </div>
+        )}
+      </Modal>
+
+      {showDeleteConfirm && (
+        <Modal
+          id="delete-cleaning-task"
+          open
+          title="Feladat törlése"
+          confirmText="Törlés"
+          loadingText="Törlés..."
+          cancelText="Mégse"
+          isLoading={isDeleting}
+          confirmDisabled={!deleteReason.trim()}
+          onConfirm={() => {
+            void handleDelete();
+          }}
+          onClose={() => {
+            if (!isDeleting) {
+              setErrorMsg("");
+              setShowDeleteConfirm(false);
+              setDeleteReason("");
+            }
+          }}
+        >
+          {errorMsg && (
+            <ErrorMessage message={errorMsg} onClose={() => setErrorMsg("")} />
+          )}
+
+          <p className="mb-3">Biztosan törlöd ezt a feladatot?</p>
+
+          <div className="alert alert-light border py-2">
+            <strong className="d-block">{task.locationName}</strong>
+
+            {task.title && (
+              <span className="small text-body-secondary">{task.title}</span>
+            )}
+          </div>
+
+          <div className="form-floating">
+            <textarea
+              id="delete-cleaning-task-reason"
+              className="form-control"
+              value={deleteReason}
+              onChange={(event) => setDeleteReason(event.target.value)}
+              maxLength={250}
+              rows={2}
+              placeholder="Törlés indoka"
+              disabled={isDeleting}
+              required
+            />
+
+            <label htmlFor="delete-cleaning-task-reason">Törlés indoka *</label>
+          </div>
+
+          <div className="form-text text-end">{deleteReason.length}/250</div>
+        </Modal>
       )}
-
-      {task.inspectorComment && (
-        <div className="alert alert-warning py-2 px-3 mt-3 mb-0">
-          <div className="small fw-semibold mb-1">Ellenőri megjegyzés</div>
-
-          <div className="small text-break">{task.inspectorComment}</div>
-        </div>
-      )}
-
-      {task.cleanerComment && (
-        <div className="alert alert-secondary py-2 px-3 mt-2 mb-0">
-          <div className="small fw-semibold mb-1">Takarítói megjegyzés</div>
-
-          <div className="small text-break">{task.cleanerComment}</div>
-        </div>
-      )}
-    </Modal>
+    </>
   );
 }

@@ -102,6 +102,28 @@ export interface ManagerCleaningTask {
   cleanerComment: string | null;
 }
 
+export interface UpdateCleaningTaskRequest {
+  title: string | null;
+  taskDate: string;
+  locationId: number;
+  cleanerId: number | null;
+  status: CleaningTaskStatus;
+  statusChangeReason?: string;
+}
+export interface DeleteCleaningTaskRequest {
+  reason: string;
+}
+
+export function deleteCleaningTask(
+  taskId: number,
+  values: DeleteCleaningTaskRequest,
+): Promise<void> {
+  return request<void>(`${CLEANING_API_URL}/${taskId}/delete`, {
+    method: "PATCH",
+    body: JSON.stringify(values),
+  });
+}
+
 export function createCleaningTask(
   values: CreateCleaningTaskRequest,
 ): Promise<CreatedCleaningTask> {
@@ -109,13 +131,6 @@ export function createCleaningTask(
     method: "POST",
     body: JSON.stringify(values),
   });
-}
-
-export interface UpdateCleaningTaskRequest {
-  title?: string | null;
-  taskDate: string;
-  locationId: number;
-  cleanerId: number | null;
 }
 
 export function updateCleaningTask(
