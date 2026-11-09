@@ -21,6 +21,7 @@ interface AreaLocationPickerProps {
   selectedLocationId: number;
   disabled?: boolean;
   required?: boolean;
+  floatingLabels?: boolean;
   onAreaChange: (areaId: number) => void;
   onLocationChange: (locationId: number) => void;
 }
@@ -36,6 +37,7 @@ export default function AreaLocationPicker({
   selectedLocationId,
   disabled = false,
   required = false,
+  floatingLabels = false,
   onAreaChange,
   onLocationChange,
 }: AreaLocationPickerProps) {
@@ -97,98 +99,205 @@ export default function AreaLocationPicker({
 
   return (
     <div className="row g-3">
-      <div className="col-12 col-sm-6">
-        <FormLabel htmlFor={`${idPrefix}-area`} required={required}>
-          Terület
-        </FormLabel>
+      <div className="col-6">
+        {floatingLabels ? (
+          <div className="form-floating">
+            <select
+              id={`${idPrefix}-area`}
+              className="form-select"
+              value={selectedAreaId || ""}
+              onChange={(event) => handleAreaChange(Number(event.target.value))}
+              disabled={disabled || areas.length === 0}
+              required={required}
+            >
+              {areas.length === 0 && (
+                <option value="">Nincs választható terület</option>
+              )}
 
-        <select
-          id={`${idPrefix}-area`}
-          className="form-select"
-          value={selectedAreaId || ""}
-          onChange={(event) => handleAreaChange(Number(event.target.value))}
-          disabled={disabled || areas.length === 0}
-          required={required}
-        >
-          {areas.length === 0 && (
-            <option value="">Nincs választható terület</option>
-          )}
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+            </select>
 
-          {areas.map((area) => (
-            <option value={area.id} key={area.id}>
-              {area.name}
-            </option>
-          ))}
-        </select>
+            <label htmlFor={`${idPrefix}-area`}>
+              Terület{required ? " *" : ""}
+            </label>
+          </div>
+        ) : (
+          <>
+            <FormLabel htmlFor={`${idPrefix}-area`} required={required}>
+              Terület
+            </FormLabel>
+
+            <select
+              id={`${idPrefix}-area`}
+              className="form-select"
+              value={selectedAreaId || ""}
+              onChange={(event) => handleAreaChange(Number(event.target.value))}
+              disabled={disabled || areas.length === 0}
+              required={required}
+            >
+              {areas.length === 0 && (
+                <option value="">Nincs választható terület</option>
+              )}
+
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
 
-      <div className="col-12 col-sm-6">
-        <FormLabel htmlFor={`${idPrefix}-location-search`} required={required}>
-          Helyiség
-        </FormLabel>
-
-        <div className="position-relative">
-          <input
-            id={`${idPrefix}-location-search`}
-            type="search"
-            className="form-control"
-            value={inputDisplayValue}
-            onChange={(event) => {
-              setLocationSearch(event.target.value);
-              setLocationListOpen(true);
-            }}
-            onFocus={() => {
-              setLocationSearch("");
-              setLocationListOpen(true);
-            }}
-            onBlur={() => {
-              window.setTimeout(() => {
+      <div className="col-6">
+        {floatingLabels ? (
+          <div className="form-floating position-relative">
+            <input
+              id={`${idPrefix}-location-search`}
+              type="search"
+              className="form-control"
+              value={inputDisplayValue}
+              onChange={(event) => {
+                setLocationSearch(event.target.value);
+                setLocationListOpen(true);
+              }}
+              onFocus={() => {
                 setLocationSearch("");
-                setLocationListOpen(false);
-              }, 100);
-            }}
-            placeholder="Helyiség keresése..."
-            autoComplete="off"
-            disabled={disabled || areaLocations.length === 0}
-            required={required && selectedLocationId === 0}
-            aria-expanded={locationListOpen}
-            aria-controls={`${idPrefix}-location-results`}
-          />
+                setLocationListOpen(true);
+              }}
+              onBlur={() => {
+                window.setTimeout(() => {
+                  setLocationSearch("");
+                  setLocationListOpen(false);
+                }, 100);
+              }}
+              placeholder="Helyiség"
+              autoComplete="off"
+              disabled={disabled || areaLocations.length === 0}
+              required={required && selectedLocationId === 0}
+              aria-expanded={locationListOpen}
+              aria-controls={`${idPrefix}-location-results`}
+            />
 
-          {locationListOpen && (
-            <div
-              id={`${idPrefix}-location-results`}
-              className="location-search-results list-group position-absolute start-0 end-0 mt-1 shadow-sm overflow-auto z-3"
+            <label htmlFor={`${idPrefix}-location-search`}>
+              Helyiség{required ? " *" : ""}
+            </label>
+
+            {locationListOpen && (
+              <div
+                id={`${idPrefix}-location-results`}
+                className="location-search-results list-group position-absolute start-0 end-0 mt-1 shadow-sm overflow-auto z-3"
+              >
+                {matchingLocations.length > 0 ? (
+                  matchingLocations.map((location) => {
+                    const isSelected = location.id === selectedLocationId;
+
+                    return (
+                      <button
+                        key={location.id}
+                        type="button"
+                        aria-current={isSelected ? "true" : undefined}
+                        className={`list-group-item list-group-item-action ${
+                          isSelected
+                            ? "bg-primary text-white border-primary"
+                            : ""
+                        }`}
+                        onMouseDown={(event) => {
+                          event.preventDefault();
+                          handleLocationSelection(location);
+                        }}
+                      >
+                        {formatLocationName(location)}
+                      </button>
+                    );
+                  })
+                ) : (
+                  <div className="list-group-item text-body-secondary">
+                    Nincs találat
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <FormLabel
+              htmlFor={`${idPrefix}-location-search`}
+              required={required}
             >
-              {matchingLocations.length > 0 ? (
-                matchingLocations.map((location) => {
-                  const isSelected = location.id === selectedLocationId;
+              Helyiség
+            </FormLabel>
 
-                  return (
-                    <button
-                      key={location.id}
-                      type="button"
-                      aria-current={isSelected ? "true" : undefined}
-                      className={`list-group-item list-group-item-action ${
-                        isSelected ? "bg-primary text-white border-primary" : ""
-                      }`}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                        handleLocationSelection(location);
-                      }}
-                    >
-                      {formatLocationName(location)}
-                    </button>
-                  );
-                })
-              ) : (
-                <div className="list-group-item text-body-secondary">
-                  Nincs találat
+            <div className="position-relative">
+              <input
+                id={`${idPrefix}-location-search`}
+                type="search"
+                className="form-control"
+                value={inputDisplayValue}
+                onChange={(event) => {
+                  setLocationSearch(event.target.value);
+                  setLocationListOpen(true);
+                }}
+                onFocus={() => {
+                  setLocationSearch("");
+                  setLocationListOpen(true);
+                }}
+                onBlur={() => {
+                  window.setTimeout(() => {
+                    setLocationSearch("");
+                    setLocationListOpen(false);
+                  }, 100);
+                }}
+                placeholder="Helyiség keresése..."
+                autoComplete="off"
+                disabled={disabled || areaLocations.length === 0}
+                required={required && selectedLocationId === 0}
+                aria-expanded={locationListOpen}
+                aria-controls={`${idPrefix}-location-results`}
+              />
+
+              {locationListOpen && (
+                <div
+                  id={`${idPrefix}-location-results`}
+                  className="location-search-results list-group position-absolute start-0 end-0 mt-1 shadow-sm overflow-auto z-3"
+                >
+                  {matchingLocations.length > 0 ? (
+                    matchingLocations.map((location) => {
+                      const isSelected = location.id === selectedLocationId;
+
+                      return (
+                        <button
+                          key={location.id}
+                          type="button"
+                          aria-current={isSelected ? "true" : undefined}
+                          className={`list-group-item list-group-item-action ${
+                            isSelected
+                              ? "bg-primary text-white border-primary"
+                              : ""
+                          }`}
+                          onMouseDown={(event) => {
+                            event.preventDefault();
+                            handleLocationSelection(location);
+                          }}
+                        >
+                          {formatLocationName(location)}
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="list-group-item text-body-secondary">
+                      Nincs találat
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

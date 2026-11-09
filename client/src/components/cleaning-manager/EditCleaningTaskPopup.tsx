@@ -15,7 +15,6 @@ import type {
 import Modal from "../common/Modal";
 import AreaLocationPicker from "../common/AreaLocationPicker";
 import ErrorMessage from "../ErrorMessage";
-import FormLabel from "../FormLabel";
 import StatusBadge from "../StatusBadge";
 
 interface EditCleaningTaskPopupProps {
@@ -110,10 +109,6 @@ export default function EditCleaningTaskPopup({
     };
   }, [editable]);
 
-  if (!task) {
-    return null;
-  }
-
   function handleClose() {
     if (isSaving) {
       return;
@@ -157,7 +152,7 @@ export default function EditCleaningTaskPopup({
     }
 
     if (normalizedTitle.length > 30) {
-      setErrorMsg("Az időpont / megjegyzés legfeljebb 30 karakter lehet.");
+      setErrorMsg("A részlet legfeljebb 30 karakter lehet.");
       return;
     }
 
@@ -188,7 +183,7 @@ export default function EditCleaningTaskPopup({
     <Modal
       id="edit-cleaning-task"
       open
-      title={editable ? "Feladat szerkesztése" : "Feladat részletei"}
+      title={editable ? "Szerkesztése" : "Részletek"}
       headerEnd={<StatusBadge status={task.status} />}
       confirmText={editable ? "Mentés" : "Bezárás"}
       loadingText="Mentés..."
@@ -208,13 +203,9 @@ export default function EditCleaningTaskPopup({
       )}
 
       {editable ? (
-        <>
-          <div className="row g-3 mb-3">
-            <div className="col-12 col-sm-6">
-              <FormLabel htmlFor="edit-cleaning-task-date" required>
-                Dátum
-              </FormLabel>
-
+        <div className="row g-3">
+          <div className="col-12 col-sm-6">
+            <div className="form-floating">
               <input
                 id="edit-cleaning-task-date"
                 type="date"
@@ -222,21 +213,23 @@ export default function EditCleaningTaskPopup({
                 value={taskDate}
                 onChange={(event) => setTaskDate(event.target.value)}
                 disabled={isSaving || loadingOptions}
+                placeholder="Dátum"
                 required
               />
+
+              <label htmlFor="edit-cleaning-task-date">Dátum *</label>
             </div>
+          </div>
 
-            <div className="col-12 col-sm-6">
-              <FormLabel htmlFor="edit-cleaning-task-cleaner">
-                Hozzárendelés
-              </FormLabel>
-
+          <div className="col-12 col-sm-6">
+            <div className="form-floating">
               <select
                 id="edit-cleaning-task-cleaner"
                 className="form-select"
                 value={cleanerId}
                 onChange={(event) => setCleanerId(event.target.value)}
                 disabled={isSaving || loadingOptions}
+                aria-label="Hozzárendelés"
               >
                 {task.status !== "RECLEAN" && (
                   <option value="">Bárki elvállalhatja</option>
@@ -248,10 +241,12 @@ export default function EditCleaningTaskPopup({
                   </option>
                 ))}
               </select>
+
+              <label htmlFor="edit-cleaning-task-cleaner">Hozzárendelés</label>
             </div>
           </div>
 
-          <div className="mb-3">
+          <div className="col-12">
             <AreaLocationPicker
               idPrefix="cleaning-edit"
               locations={cleaningLocations}
@@ -259,6 +254,7 @@ export default function EditCleaningTaskPopup({
               selectedLocationId={Number(locationId)}
               disabled={isSaving || loadingOptions}
               required
+              floatingLabels
               onAreaChange={setSelectedAreaId}
               onLocationChange={(nextLocationId) =>
                 setLocationId(
@@ -268,25 +264,29 @@ export default function EditCleaningTaskPopup({
             />
           </div>
 
-          <div>
-            <FormLabel htmlFor="edit-cleaning-task-title">
-              Időpont / megjegyzés
-            </FormLabel>
+          <div className="col-12">
+            <div className="form-floating">
+              <input
+                id="edit-cleaning-task-title"
+                type="text"
+                className="form-control"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                maxLength={30}
+                placeholder="Részlet"
+                disabled={isSaving}
+              />
 
-            <input
-              id="edit-cleaning-task-title"
-              type="text"
-              className="form-control"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={30}
-              placeholder="Például: 08:00 vagy rendezvény után"
-              disabled={isSaving}
-            />
+              <label htmlFor="edit-cleaning-task-title">
+                Részlet, például 08:00
+              </label>
+            </div>
 
-            <div className="form-text text-end">{title.length}/30</div>
+            {title.length >= 20 && (
+              <div className="form-text text-end">{title.length}/30</div>
+            )}
           </div>
-        </>
+        </div>
       ) : (
         <dl className="row mb-0">
           <dt className="col-5">Terület</dt>
