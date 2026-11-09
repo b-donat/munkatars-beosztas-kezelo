@@ -1,14 +1,50 @@
 import { useEffect, useState } from "react";
 
 import {
-  approveCleaningTask,
+  approveCleaningTasks,
   getCleaningInspectionTasks,
   returnCleaningTaskForReclean,
 } from "../../api/cleaningApi";
+
 import type { CleaningInspectionTask } from "../../api/cleaningApi";
 
 import EmptyState from "../EmptyState";
 import ErrorMessage from "../ErrorMessage";
+
+import SearchInput from "../SearchInput";
+import ConfirmPopup from "../ConfirmPopup";
+import InspectionTaskSection from "./InspectionTaskSection";
+import Modal from "../common/Modal";
+
+interface InspectionTaskArea {
+  id: number;
+  name: string;
+  tasks: CleaningInspectionTask[];
+}
+
+function groupInspectionTasksByArea(
+  tasks: CleaningInspectionTask[],
+): InspectionTaskArea[] {
+  const areaMap = new Map<number, InspectionTaskArea>();
+
+  for (const task of tasks) {
+    const existingArea = areaMap.get(task.area.id);
+
+    if (existingArea) {
+      existingArea.tasks.push(task);
+    } else {
+      areaMap.set(task.area.id, {
+        id: task.area.id,
+        name: task.area.name,
+        tasks: [task],
+      });
+    }
+  }
+
+  return Array.from(areaMap.values()).sort((first, second) =>
+    first.name.localeCompare(second.name, "hu-HU"),
+  );
+}
 
 export default function CleaningInspection() {
   const [tasks, setTasks] = useState<CleaningInspectionTask[]>([]);
@@ -19,6 +55,33 @@ export default function CleaningInspection() {
   );
   const [recleanComment, setRecleanComment] = useState("");
   const [processingTaskId, setProcessingTaskId] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+
+  const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
+  const [showApproveConfirm, setShowApproveConfirm] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
+
+  const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+
+  const visibleTasks = tasks.filter((task) => {
+    if (!normalizedSearch) {
+      return true;
+    }
+
+    const searchableText = [
+      task.title ?? "",
+      task.locationName,
+      task.area.name,
+      task.cleaner?.firstName ?? "",
+      task.cleaner?.lastName ?? "",
+    ]
+      .join(" ")
+      .toLocaleLowerCase("hu-HU");
+
+    return searchableText.includes(normalizedSearch);
+  });
+
+  const visibleAreas = groupInspectionTasksByArea(visibleTasks);
 
   useEffect(() => {
     let active = true;
@@ -26,6 +89,8 @@ export default function CleaningInspection() {
     async function loadTasks() {
       setLoading(true);
       setErrorMsg("");
+      setSelectedTaskIds([]);
+      setShowApproveConfirm(false);
 
       try {
         const loadedTasks = await getCleaningInspectionTasks();
@@ -55,33 +120,12 @@ export default function CleaningInspection() {
     };
   }, []);
 
-  async function handleApprove(taskId: number) {
-    if (processingTaskId !== null) {
-      return;
-    }
-
-    setProcessingTaskId(taskId);
-    setErrorMsg("");
-
-    try {
-      await approveCleaningTask(taskId);
-      setTasks((current) => current.filter((task) => task.id !== taskId));
-    } catch (error) {
-      setErrorMsg(
-        error instanceof Error
-          ? error.message
-          : "A feladat elfogadása sikertelen.",
-      );
-    } finally {
-      setProcessingTaskId(null);
-    }
-  }
-
   async function handleReclean() {
     if (!recleanTask || processingTaskId !== null) {
       return;
     }
 
+    const taskId = recleanTask.id;
     const comment = recleanComment.trim();
 
     if (!comment) {
@@ -89,14 +133,18 @@ export default function CleaningInspection() {
       return;
     }
 
-    setProcessingTaskId(recleanTask.id);
+    setProcessingTaskId(taskId);
     setErrorMsg("");
 
     try {
-      await returnCleaningTaskForReclean(recleanTask.id, comment);
+      await returnCleaningTaskForReclean(taskId, comment);
 
-      setTasks((current) =>
-        current.filter((task) => task.id !== recleanTask.id),
+      setTasks((currentTasks) =>
+        currentTasks.filter((task) => task.id !== taskId),
+      );
+
+      setSelectedTaskIds((currentIds) =>
+        currentIds.filter((id) => id !== taskId),
       );
 
       setRecleanTask(null);
@@ -110,6 +158,60 @@ export default function CleaningInspection() {
     } finally {
       setProcessingTaskId(null);
     }
+  }
+
+  async function handleApproveSelected() {
+    if (isApproving || recleanTask !== null || selectedTaskIds.length === 0) {
+      return;
+    }
+
+    const approvedTaskIds = [...selectedTaskIds];
+
+    setIsApproving(true);
+    setErrorMsg("");
+
+    try {
+      await approveCleaningTasks(approvedTaskIds);
+
+      setTasks((currentTasks) =>
+        currentTasks.filter((task) => !approvedTaskIds.includes(task.id)),
+      );
+
+      setSelectedTaskIds([]);
+      setShowApproveConfirm(false);
+    } catch (error) {
+      setShowApproveConfirm(false);
+
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "A feladatok elfogadása sikertelen.",
+      );
+    } finally {
+      setIsApproving(false);
+    }
+  }
+
+  function handleSelectChange(taskId: number, selected: boolean) {
+    setSelectedTaskIds((currentIds) => {
+      if (selected) {
+        return currentIds.includes(taskId)
+          ? currentIds
+          : [...currentIds, taskId];
+      }
+
+      return currentIds.filter((currentId) => currentId !== taskId);
+    });
+  }
+
+  function handleSelectMultiple(taskIds: number[], selected: boolean) {
+    setSelectedTaskIds((currentIds) => {
+      if (selected) {
+        return Array.from(new Set([...currentIds, ...taskIds]));
+      }
+
+      return currentIds.filter((currentId) => !taskIds.includes(currentId));
+    });
   }
 
   if (loading) {
@@ -130,153 +232,128 @@ export default function CleaningInspection() {
         <ErrorMessage message={errorMsg} onClose={() => setErrorMsg("")} />
       )}
 
-      {tasks.length === 0 ? (
+      <div className="mb-2">
+        <SearchInput
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setSelectedTaskIds([]);
+            setShowApproveConfirm(false);
+          }}
+          placeholder="Helyiség, terület vagy takarító keresése..."
+        />
+      </div>
+
+      {visibleAreas.length === 0 ? (
         <EmptyState
-          icon="bi-clipboard-check"
-          message="Nincs ellenőrzésre váró feladat."
+          icon={normalizedSearch ? "bi-search" : "bi-clipboard-check"}
+          message={
+            normalizedSearch
+              ? "Nincs találat."
+              : "Nincs ellenőrzésre váró feladat."
+          }
         />
       ) : (
-        <div className="vstack gap-3">
-          {tasks.map((task) => (
-            <article key={task.id} className="card border shadow-sm">
-              <div className="card-body p-3">
-                <div className="d-flex flex-column flex-lg-row justify-content-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="h5 mb-1 text-break">{task.locationName}</h2>
-
-                    {task.title && (
-                      <div className="text-body-secondary mb-2">
-                        {task.title}
-                      </div>
-                    )}
-
-                    <dl className="row small mb-0">
-                      <dt className="col-4 col-sm-3">Terület</dt>
-                      <dd className="col-8 col-sm-9">{task.area.name}</dd>
-
-                      <dt className="col-4 col-sm-3">Takarító</dt>
-                      <dd className="col-8 col-sm-9">
-                        {task.cleaner
-                          ? `${task.cleaner.lastName} ${task.cleaner.firstName}`
-                          : "Nincs hozzárendelve"}
-                      </dd>
-
-                      <dt className="col-4 col-sm-3">Dátum</dt>
-                      <dd className="col-8 col-sm-9">{task.taskDate}</dd>
-
-                      {task.cleanerComment && (
-                        <>
-                          <dt className="col-4 col-sm-3">Megjegyzés</dt>
-                          <dd className="col-8 col-sm-9 text-break">
-                            {task.cleanerComment}
-                          </dd>
-                        </>
-                      )}
-                    </dl>
-                  </div>
-
-                  <div className="d-grid d-sm-flex align-content-start gap-2 flex-shrink-0">
-                    <button
-                      type="button"
-                      className="btn btn-outline-warning"
-                      disabled={processingTaskId !== null}
-                      onClick={() => {
-                        setRecleanTask(task);
-                        setRecleanComment("");
-                      }}
-                    >
-                      <i
-                        className="bi bi-arrow-counterclockwise me-2"
-                        aria-hidden="true"
-                      />
-                      Újratakarítás
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      disabled={processingTaskId !== null}
-                      onClick={() => void handleApprove(task.id)}
-                    >
-                      <i className="bi bi-check-lg me-2" aria-hidden="true" />
-                      Elfogadás
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
+        <div className="vstack gap-2">
+          {visibleAreas.map((area) => (
+            <InspectionTaskSection
+              key={area.id}
+              area={area}
+              selectedTaskIds={selectedTaskIds}
+              onSelectChange={handleSelectChange}
+              onSelectMultiple={handleSelectMultiple}
+              onReclean={(task) => {
+                setSelectedTaskIds((currentIds) =>
+                  currentIds.filter((id) => id !== task.id),
+                );
+                setShowApproveConfirm(false);
+                setRecleanTask(task);
+                setRecleanComment("");
+              }}
+            />
           ))}
         </div>
       )}
 
-      {recleanTask && (
-        <div
-          className="modal d-block"
-          tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reclean-modal-title"
-        >
-          <div className="modal-dialog modal-dialog-centered">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h2 id="reclean-modal-title" className="modal-title h5">
-                  Újratakarítás
-                </h2>
-
-                <button
-                  type="button"
-                  className="btn-close"
-                  aria-label="Bezárás"
-                  disabled={processingTaskId !== null}
-                  onClick={() => setRecleanTask(null)}
-                />
-              </div>
-
-              <div className="modal-body">
-                <p className="mb-3">
-                  <strong>{recleanTask.locationName}</strong>
-                </p>
-
-                <label htmlFor="reclean-comment" className="form-label">
-                  Indoklás
-                </label>
-
-                <textarea
-                  id="reclean-comment"
-                  className="form-control"
-                  rows={4}
-                  maxLength={1000}
-                  value={recleanComment}
-                  onChange={(event) => setRecleanComment(event.target.value)}
-                />
-              </div>
-
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary"
-                  disabled={processingTaskId !== null}
-                  onClick={() => setRecleanTask(null)}
-                >
-                  Mégse
-                </button>
-
-                <button
-                  type="button"
-                  className="btn btn-warning"
-                  disabled={!recleanComment.trim() || processingTaskId !== null}
-                  onClick={() => void handleReclean()}
-                >
-                  Visszaküldés
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="modal-backdrop show" />
+      {selectedTaskIds.length > 0 && !showApproveConfirm && !recleanTask && (
+        <div className="sticky-bottom bg-white border-top p-2 mt-3">
+          <button
+            type="button"
+            className="btn btn-primary w-100 d-flex align-items-center justify-content-center fw-bold"
+            onClick={() => setShowApproveConfirm(true)}
+          >
+            <i className="bi bi-check-lg me-2" aria-hidden="true" />
+            Elfogadás
+            <span className="badge rounded-pill bg-white bg-opacity-50 text-primary ms-3 px-2 py-1">
+              {selectedTaskIds.length}
+            </span>
+          </button>
         </div>
       )}
+
+      {recleanTask && (
+        <Modal
+          id="reclean-task"
+          open
+          title="Újratakarítás"
+          confirmText="Visszaküldés"
+          loadingText="Visszaküldés..."
+          cancelText="Mégse"
+          isLoading={processingTaskId !== null}
+          confirmDisabled={!recleanComment.trim()}
+          onConfirm={() => {
+            void handleReclean();
+          }}
+          onClose={() => {
+            if (processingTaskId === null) {
+              setRecleanTask(null);
+              setRecleanComment("");
+            }
+          }}
+        >
+          <p className="mb-3">
+            <strong>{recleanTask.locationName}</strong>
+
+            {recleanTask.title && (
+              <span className="d-block small text-body-secondary mt-1">
+                {recleanTask.title}
+              </span>
+            )}
+          </p>
+
+          <div className="form-floating">
+            <textarea
+              id="reclean-comment"
+              className="form-control"
+              rows={2}
+              maxLength={250}
+              value={recleanComment}
+              onChange={(event) => setRecleanComment(event.target.value)}
+              placeholder="Indoklás"
+              disabled={processingTaskId !== null}
+            />
+
+            <label htmlFor="reclean-comment">Indoklás *</label>
+          </div>
+
+          <div className="form-text text-end">{recleanComment.length}/250</div>
+        </Modal>
+      )}
+      <ConfirmPopup
+        open={showApproveConfirm}
+        title="Feladatok elfogadása"
+        message={`Biztosan elfogadod a kijelölt ${selectedTaskIds.length} feladatot?`}
+        confText="Igen, elfogadás"
+        loading={isApproving}
+        onConfirm={() => {
+          void handleApproveSelected();
+        }}
+        onClose={() => {
+          if (!isApproving) {
+            setShowApproveConfirm(false);
+          }
+        }}
+      />
     </>
   );
 }
