@@ -110,6 +110,7 @@ export default function CleaningEventList() {
             value={search}
             onChange={(value) => {
               setSearch(value);
+              setErrorMsg("");
               setSuccessMsg("");
             }}
             placeholder="Sablon, feladat vagy helyszín keresése..."
@@ -138,8 +139,12 @@ export default function CleaningEventList() {
                 <button
                   type="button"
                   className="dropdown-item"
-                  disabled={templates.length === 0}
-                  onClick={() => setCreateEventOpen(true)}
+                  disabled={loading || templates.length === 0}
+                  onClick={() => {
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                    setCreateEventOpen(true);
+                  }}
                 >
                   <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
                   Új esemény
@@ -150,7 +155,12 @@ export default function CleaningEventList() {
                 <button
                   type="button"
                   className="dropdown-item"
-                  onClick={() => setCreateTemplateOpen(true)}
+                  disabled={loading}
+                  onClick={() => {
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                    setCreateEventOpen(true);
+                  }}
                 >
                   <i
                     className="bi bi-file-earmark-plus me-2"
@@ -168,7 +178,12 @@ export default function CleaningEventList() {
           <button
             type="button"
             className="btn btn-outline-primary text-nowrap"
-            onClick={() => setCreateTemplateOpen(true)}
+            disabled={loading}
+            onClick={() => {
+              setErrorMsg("");
+              setSuccessMsg("");
+              setCreateTemplateOpen(true);
+            }}
           >
             <i className="bi bi-file-earmark-plus me-2" aria-hidden="true" />
             Új sablon
@@ -179,13 +194,17 @@ export default function CleaningEventList() {
           <button
             type="button"
             className="btn btn-primary text-nowrap"
-            disabled={templates.length === 0}
+            disabled={loading || templates.length === 0}
             title={
               templates.length === 0
                 ? "Először hozz létre egy eseménysablont."
                 : undefined
             }
-            onClick={() => setCreateEventOpen(true)}
+            onClick={() => {
+              setErrorMsg("");
+              setSuccessMsg("");
+              setCreateEventOpen(true);
+            }}
           >
             <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
             Új esemény
@@ -247,7 +266,11 @@ export default function CleaningEventList() {
             <button
               type="button"
               className="btn btn-outline-primary"
-              onClick={() => setSearch("")}
+              onClick={() => {
+                setSearch("");
+                setErrorMsg("");
+                setSuccessMsg("");
+              }}
             >
               <i className="bi bi-x-lg me-2" aria-hidden="true" />
               Keresés törlése
@@ -316,20 +339,23 @@ export default function CleaningEventList() {
           ))}
         </div>
       )}
-      <CreateCleaningEventTemplatePopup
-        open={createTemplateOpen}
-        onClose={() => setCreateTemplateOpen(false)}
-        onCreated={(createdTemplate) => {
-          setTemplates((currentTemplates) =>
-            [...currentTemplates, createdTemplate].sort((first, second) =>
-              first.name.localeCompare(second.name, "hu-HU"),
-            ),
-          );
+      {createTemplateOpen && (
+        <CreateCleaningEventTemplatePopup
+          open
+          onClose={() => setCreateTemplateOpen(false)}
+          onCreated={(createdTemplate) => {
+            setTemplates((currentTemplates) =>
+              [...currentTemplates, createdTemplate].sort((first, second) =>
+                first.name.localeCompare(second.name, "hu-HU"),
+              ),
+            );
 
-          setSearch("");
-          setCreateTemplateOpen(false);
-        }}
-      />
+            setSearch("");
+            setCreateTemplateOpen(false);
+            setSuccessMsg("Az eseménysablon sikeresen létrejött.");
+          }}
+        />
+      )}
 
       {createEventOpen && (
         <CreateCleaningEventPopup
