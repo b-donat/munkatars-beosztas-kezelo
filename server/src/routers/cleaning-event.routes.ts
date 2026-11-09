@@ -330,4 +330,43 @@ cleaningEventRouter.post(
   },
 );
 
+cleaningEventRouter.patch(
+  "/event-templates/:templateId/deactivate",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const templateId = Number(req.params.templateId);
+
+      if (!Number.isInteger(templateId) || templateId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen eseménysablon-azonosító.",
+        });
+        return;
+      }
+
+      const result = await prisma.cleaningEventTemplate.updateMany({
+        where: {
+          id: templateId,
+          isActive: true,
+        },
+        data: {
+          isActive: false,
+        },
+      });
+
+      if (result.count === 0) {
+        res.status(404).json({
+          msg: "Az aktív eseménysablon nem található.",
+        });
+        return;
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 export default cleaningEventRouter;

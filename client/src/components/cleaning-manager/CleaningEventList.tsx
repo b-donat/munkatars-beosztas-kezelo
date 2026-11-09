@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import {
+  deactivateCleaningEventTemplate,
   getCleaningEventTemplates,
   type CleaningEventTemplate,
 } from "../../api/cleaningEventApi";
@@ -8,6 +9,7 @@ import {
 import EmptyState from "../EmptyState";
 import ErrorMessage from "../ErrorMessage";
 import SearchInput from "../SearchInput";
+import Modal from "../common/Modal";
 
 import CreateCleaningEventTemplatePopup from "./CreateCleaningEventTemplatePopup";
 import CreateCleaningEventPopup from "./CreateCleaningEventPopup";
@@ -41,6 +43,11 @@ export default function CleaningEventList() {
 
   const [createTemplateOpen, setCreateTemplateOpen] = useState(false);
   const [createEventOpen, setCreateEventOpen] = useState(false);
+
+  const [deactivatingTemplate, setDeactivatingTemplate] =
+    useState<CleaningEventTemplate | null>(null);
+
+  const [deactivating, setDeactivating] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -101,6 +108,38 @@ export default function CleaningEventList() {
 
     return searchableText.includes(normalizedSearch);
   });
+
+  async function handleDeactivateTemplate() {
+    if (!deactivatingTemplate || deactivating) {
+      return;
+    }
+
+    const templateId = deactivatingTemplate.id;
+
+    setDeactivating(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    try {
+      await deactivateCleaningEventTemplate(templateId);
+
+      setTemplates((currentTemplates) =>
+        currentTemplates.filter((template) => template.id !== templateId),
+      );
+
+      setSearch("");
+      setDeactivatingTemplate(null);
+      setSuccessMsg("Az eseménysablon deaktiválása sikeres.");
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "Az eseménysablon deaktiválása sikertelen.",
+      );
+    } finally {
+      setDeactivating(false);
+    }
+  }
 
   return (
     <section className="d-flex flex-column gap-3">
@@ -284,12 +323,28 @@ export default function CleaningEventList() {
               key={template.id}
               className="card border shadow-sm overflow-hidden"
             >
-              <div className="card-header task-section-head border-0 px-3 py-2 text-white">
-                <span className="fw-bold">{template.name}</span>
+              <div className="card-header task-section-head border-0 px-3 py-2 text-white d-flex align-items-center justify-content-between gap-2">
+                <div className="min-w-0 text-truncate">
+                  <span className="fw-bold">{template.name}</span>
 
-                <span className="fw-normal ms-2">
-                  ({template.taskTemplates.length} feladat)
-                </span>
+                  <span className="fw-normal ms-2">
+                    ({template.taskTemplates.length} feladat)
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-light flex-shrink-0"
+                  title="Deaktiválás"
+                  aria-label={`${template.name} deaktiválása`}
+                  onClick={() => {
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                    setDeactivatingTemplate(template);
+                  }}
+                >
+                  <i className="bi bi-archive" aria-hidden="true" />
+                </button>
               </div>
 
               <div className="list-group list-group-flush">
@@ -370,6 +425,36 @@ export default function CleaningEventList() {
             );
           }}
         />
+      )}
+
+      {deactivatingTemplate && (
+        <Modal
+          id="deactivate-cleaning-event-template"
+          open
+          title="Eseménysablon deaktiválása"
+          confirmText="Deaktiválás"
+          loadingText="Deaktiválás..."
+          cancelText="Mégse"
+          isLoading={deactivating}
+          onConfirm={() => {
+            void handleDeactivateTemplate();
+          }}
+          onClose={() => {
+            if (!deactivating) {
+              setDeactivatingTemplate(null);
+            }
+          }}
+        >
+          <p className="mb-2">
+            Biztosan deaktiválod a(z){" "}
+            <strong>{deactivatingTemplate.name}</strong> eseménysablont?
+          </p>
+
+          <p className="small text-body-secondary mb-0">
+            A korábban létrehozott események és takarítási feladatok nem
+            változnak.
+          </p>
+        </Modal>
       )}
     </section>
   );

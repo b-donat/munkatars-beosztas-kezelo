@@ -128,3 +128,14 @@ export function createCleaningEvent(
     body: JSON.stringify(values),
   });
 }
+
+export function deactivateCleaningEventTemplate(
+  templateId: number,
+): Promise<void> {
+  return request<void>(
+    `${CLEANING_API_URL}/event-templates/${templateId}/deactivate`,
+    {
+      method: "PATCH",
+    },
+  );
+}
