@@ -76,12 +76,23 @@ cleaningTaskRouter.get(
           taskDate: task.taskDate.toISOString().slice(0, 10),
           status: task.status,
           isGlobal: task.cleanerId === null,
+
+          location: {
+            id: task.location.id,
+            name: task.location.name,
+            roomNumber: task.location.roomNumber,
+          },
+
           locationName: formatCleaningLocationName(task.location),
+
           area: {
             id: task.location.area.id,
             name: task.location.area.name,
           },
+
           cleaner: task.cleaner,
+          inspectorComment: task.inspectorComment,
+          cleanerComment: task.cleanerComment,
         })),
       );
     } catch (error) {
@@ -268,6 +279,225 @@ cleaningTaskRouter.patch(
       }
 
       res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningTaskRouter.patch(
+  "/tasks/:taskId",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const taskId = Number(req.params.taskId);
+      const locationId = Number(req.body?.locationId);
+      const taskDate = parseDateOnly(req.body?.taskDate);
+
+      const rawCleanerId = req.body?.cleanerId;
+
+      const cleanerId =
+        rawCleanerId === null ||
+        rawCleanerId === undefined ||
+        rawCleanerId === ""
+          ? null
+          : Number(rawCleanerId);
+
+      const title =
+        typeof req.body?.title === "string" ? req.body.title.trim() : "";
+
+      if (!Number.isInteger(taskId) || taskId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen feladatazonosító.",
+        });
+        return;
+      }
+
+      if (!Number.isInteger(locationId) || locationId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen helyszínazonosító.",
+        });
+        return;
+      }
+
+      if (
+        cleanerId !== null &&
+        (!Number.isInteger(cleanerId) || cleanerId < 1)
+      ) {
+        res.status(400).json({
+          msg: "Érvénytelen takarítóazonosító.",
+        });
+        return;
+      }
+
+      if (!taskDate) {
+        res.status(400).json({
+          msg: "Érvénytelen feladatdátum. Használd az YYYY-MM-DD formátumot.",
+        });
+        return;
+      }
+
+      if (title.length > 30) {
+        res.status(400).json({
+          msg: "A rövid részlet legfeljebb 30 karakter lehet.",
+        });
+        return;
+      }
+
+      const existingTask = await prisma.cleaningTask.findUnique({
+        where: {
+          id: taskId,
+        },
+        select: {
+          id: true,
+          status: true,
+        },
+      });
+
+      if (!existingTask) {
+        res.status(404).json({
+          msg: "A takarítási feladat nem található.",
+        });
+        return;
+      }
+
+      if (
+        existingTask.status !== "PENDING" &&
+        existingTask.status !== "RECLEAN"
+      ) {
+        res.status(409).json({
+          msg: "Teljesített vagy elfogadott feladat nem módosítható.",
+        });
+        return;
+      }
+
+      if (existingTask.status === "RECLEAN" && cleanerId === null) {
+        res.status(400).json({
+          msg: "Az újratakarítandó feladathoz takarítót kell rendelni.",
+        });
+        return;
+      }
+
+      const locationPromise = prisma.location.findFirst({
+        where: {
+          id: locationId,
+          isActive: true,
+          area: {
+            isActive: true,
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      const cleanerPromise =
+        cleanerId === null
+          ? Promise.resolve(null)
+          : prisma.user.findFirst({
+              where: {
+                id: cleanerId,
+                role: "CLEANER",
+                isActive: true,
+              },
+              select: {
+                id: true,
+              },
+            });
+
+      const [location, cleaner] = await Promise.all([
+        locationPromise,
+        cleanerPromise,
+      ]);
+
+      if (!location) {
+        res.status(404).json({
+          msg: "Az aktív helyszín nem található.",
+        });
+        return;
+      }
+
+      if (cleanerId !== null && !cleaner) {
+        res.status(404).json({
+          msg: "Az aktív takarító nem található.",
+        });
+        return;
+      }
+
+      const updateResult = await prisma.cleaningTask.updateMany({
+        where: {
+          id: taskId,
+          status: {
+            in: ["PENDING", "RECLEAN"],
+          },
+        },
+        data: {
+          title: title || null,
+          taskDate,
+          locationId,
+          cleanerId,
+        },
+      });
+
+      if (updateResult.count === 0) {
+        res.status(409).json({
+          msg: "A feladat időközben megváltozott, ezért nem módosítható.",
+        });
+        return;
+      }
+
+      const updatedTask = await prisma.cleaningTask.findUnique({
+        where: {
+          id: taskId,
+        },
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          cleaner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+      });
+
+      if (!updatedTask) {
+        res.status(404).json({
+          msg: "A takarítási feladat nem található.",
+        });
+        return;
+      }
+
+      res.status(200).json({
+        id: updatedTask.id,
+        title: updatedTask.title,
+        taskDate: updatedTask.taskDate.toISOString().slice(0, 10),
+        status: updatedTask.status,
+        isGlobal: updatedTask.cleanerId === null,
+
+        location: {
+          id: updatedTask.location.id,
+          name: updatedTask.location.name,
+          roomNumber: updatedTask.location.roomNumber,
+        },
+
+        locationName: formatCleaningLocationName(updatedTask.location),
+
+        area: {
+          id: updatedTask.location.area.id,
+          name: updatedTask.location.area.name,
+        },
+
+        cleaner: updatedTask.cleaner,
+        inspectorComment: updatedTask.inspectorComment,
+        cleanerComment: updatedTask.cleanerComment,
+      });
     } catch (error) {
       next(error);
     }

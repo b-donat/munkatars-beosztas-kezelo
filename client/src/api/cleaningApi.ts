@@ -111,6 +111,23 @@ export function createCleaningTask(
   });
 }
 
+export interface UpdateCleaningTaskRequest {
+  title?: string | null;
+  taskDate: string;
+  locationId: number;
+  cleanerId: number | null;
+}
+
+export function updateCleaningTask(
+  taskId: number,
+  values: UpdateCleaningTaskRequest,
+): Promise<ManagerCleaningTask> {
+  return request<ManagerCleaningTask>(`${CLEANING_API_URL}/${taskId}`, {
+    method: "PATCH",
+    body: JSON.stringify(values),
+  });
+}
+
 export function getMyCleaningTasks(): Promise<Area[]> {
   return request<Area[]>(`${CLEANING_API_URL}/my`);
 }

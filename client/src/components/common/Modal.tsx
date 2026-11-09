@@ -5,6 +5,7 @@ interface ModalProps {
   open: boolean;
   title: string;
   children: ReactNode;
+  headerEnd?: ReactNode;
   footerStart?: ReactNode;
 
   confirmText?: string;
@@ -22,6 +23,7 @@ export default function Modal({
   open,
   title,
   children,
+  headerEnd,
   footerStart,
   confirmText = "Mentés",
   loadingText = "Mentés...",
@@ -82,13 +84,17 @@ export default function Modal({
                 {title}
               </h2>
 
-              <button
-                type="button"
-                className="btn-close"
-                aria-label="Bezárás"
-                disabled={isLoading}
-                onClick={onClose}
-              />
+              <div className="d-flex align-items-center gap-3 ms-auto">
+                {headerEnd}
+
+                <button
+                  type="button"
+                  className="btn-close"
+                  aria-label="Bezárás"
+                  disabled={isLoading}
+                  onClick={onClose}
+                />
+              </div>
             </div>
 
             <div className="modal-body">{children}</div>

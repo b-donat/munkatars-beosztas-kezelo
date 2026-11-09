@@ -198,6 +198,8 @@ export default function CleaningTaskList() {
     }
 
     setShowCreatePopup(false);
+    setStatusFilter("ALL");
+    setSearch("");
 
     setSuccessMsg(
       `A(z) ${createdManagerTask.locationName} feladat sikeresen létrejött.`,
@@ -210,6 +212,23 @@ export default function CleaningTaskList() {
     );
 
     setSuccessMsg("");
+  }
+
+  function handleUpdated(updatedTask: ManagerCleaningTask) {
+    setTasks((currentTasks) => {
+      if (updatedTask.taskDate !== selectedDate) {
+        return currentTasks.filter((task) => task.id !== updatedTask.id);
+      }
+
+      return currentTasks.map((task) =>
+        task.id === updatedTask.id ? updatedTask : task,
+      );
+    });
+
+    setEditingTask(null);
+    setStatusFilter("ALL");
+    setSearch("");
+    setSuccessMsg("A feladat módosítása sikeres.");
   }
 
   return (
@@ -248,6 +267,7 @@ export default function CleaningTaskList() {
               setStatusFilter("ALL");
               setSearch("");
               setSuccessMsg("");
+              setEditingTask(null);
             }}
             required
           />
@@ -403,10 +423,14 @@ export default function CleaningTaskList() {
         onCreated={handleCreated}
       />
 
-      <EditCleaningTaskPopup
-        task={editingTask}
-        onClose={() => setEditingTask(null)}
-      />
+      {editingTask && (
+        <EditCleaningTaskPopup
+          key={editingTask.id}
+          task={editingTask}
+          onClose={() => setEditingTask(null)}
+          onUpdated={handleUpdated}
+        />
+      )}
     </section>
   );
 }
