@@ -1,0 +1,309 @@
+import { useEffect, useState } from "react";
+
+import {
+  getCleaningEventTemplates,
+  type CleaningEventTemplate,
+} from "../../api/cleaningEventApi";
+
+import EmptyState from "../EmptyState";
+import ErrorMessage from "../ErrorMessage";
+import Modal from "../common/Modal";
+import SearchInput from "../SearchInput";
+
+import CreateCleaningEventTemplatePopup from "./CreateCleaningEventTemplatePopup";
+
+function formatOffset(offsetMinutes: number): string {
+  if (offsetMinutes === 0) {
+    return "Az esemény kezdetekor";
+  }
+
+  const absoluteMinutes = Math.abs(offsetMinutes);
+  const hours = Math.floor(absoluteMinutes / 60);
+  const minutes = absoluteMinutes % 60;
+
+  const parts = [
+    hours > 0 ? `${hours} óra` : "",
+    minutes > 0 ? `${minutes} perc` : "",
+  ].filter(Boolean);
+
+  return `${parts.join(" ")} ${
+    offsetMinutes < 0 ? "az esemény előtt" : "az esemény után"
+  }`;
+}
+
+export default function CleaningEventList() {
+  const [templates, setTemplates] = useState<CleaningEventTemplate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [search, setSearch] = useState("");
+
+  const [createTemplateOpen, setCreateTemplateOpen] = useState(false);
+  const [createEventOpen, setCreateEventOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadTemplates() {
+      setLoading(true);
+      setErrorMsg("");
+
+      try {
+        const loadedTemplates = await getCleaningEventTemplates();
+
+        if (active) {
+          setTemplates(loadedTemplates);
+        }
+      } catch (error) {
+        if (active) {
+          setErrorMsg(
+            error instanceof Error
+              ? error.message
+              : "Az eseménysablonok betöltése sikertelen.",
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadTemplates();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+
+  const visibleTemplates = templates.filter((template) => {
+    if (!normalizedSearch) {
+      return true;
+    }
+
+    const searchableText = [
+      template.name,
+
+      ...template.taskTemplates.flatMap((task) => [
+        task.title,
+        task.location.name,
+        task.location.roomNumber ?? "",
+        task.location.area.name,
+        task.cleaner?.firstName ?? "",
+        task.cleaner?.lastName ?? "",
+      ]),
+    ]
+      .join(" ")
+      .toLocaleLowerCase("hu-HU");
+
+    return searchableText.includes(normalizedSearch);
+  });
+
+  return (
+    <section className="d-flex flex-column gap-3">
+      <div className="row g-2 align-items-center">
+        <div className="col min-w-0">
+          <SearchInput
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+            }}
+            placeholder="Rutin, helyszín vagy takarító keresése..."
+            mobilePlaceholder="Keresés..."
+            ariaLabel="Ismétlődő rutinok keresése"
+            disabled={loading}
+          />
+        </div>
+
+        {/* Mobile */}
+        <div className="col-auto d-sm-none">
+          <div className="dropdown h-100">
+            <button
+              type="button"
+              className="btn btn-primary dropdown-toggle h-100"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Létrehozási műveletek"
+              disabled={loading}
+            >
+              <i className="bi bi-plus-lg" aria-hidden="true" />
+            </button>
+
+            <ul className="dropdown-menu dropdown-menu-end">
+              <li>
+                <button
+                  type="button"
+                  className="dropdown-item"
+                  disabled={templates.length === 0}
+                  onClick={() => setCreateEventOpen(true)}
+                >
+                  <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
+                  Új esemény
+                </button>
+              </li>
+
+              <li>
+                <button
+                  type="button"
+                  className="dropdown-item"
+                  onClick={() => setCreateTemplateOpen(true)}
+                >
+                  <i
+                    className="bi bi-file-earmark-plus me-2"
+                    aria-hidden="true"
+                  />
+                  Új eseménysablon
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Asztali nézet */}
+        <div className="col-auto d-none d-sm-block">
+          <button
+            type="button"
+            className="btn btn-outline-primary text-nowrap"
+            onClick={() => setCreateTemplateOpen(true)}
+          >
+            <i className="bi bi-file-earmark-plus me-2" aria-hidden="true" />
+            Új sablon
+          </button>
+        </div>
+
+        <div className="col-auto d-none d-sm-block">
+          <button
+            type="button"
+            className="btn btn-primary text-nowrap"
+            disabled={templates.length === 0}
+            title={
+              templates.length === 0
+                ? "Először hozz létre egy eseménysablont."
+                : undefined
+            }
+            onClick={() => setCreateEventOpen(true)}
+          >
+            <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
+            Új esemény
+          </button>
+        </div>
+      </div>
+
+      {errorMsg && (
+        <ErrorMessage message={errorMsg} onClose={() => setErrorMsg("")} />
+      )}
+      {loading ? (
+        <div className="text-center py-5">
+          <div
+            className="spinner-border text-primary"
+            role="status"
+            aria-label="Eseménysablonok betöltése"
+          />
+        </div>
+      ) : templates.length === 0 ? (
+        <EmptyState
+          icon="bi-calendar-event"
+          message="Még nincs eseménysablon."
+          action={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setCreateTemplateOpen(true)}
+            >
+              <i className="bi bi-file-earmark-plus me-2" aria-hidden="true" />
+              Első sablon létrehozása
+            </button>
+          }
+        />
+      ) : (
+        <div className="vstack gap-2">
+          {visibleTemplates.map((template) => (
+            <article
+              key={template.id}
+              className="card border shadow-sm overflow-hidden"
+            >
+              <div className="card-header task-section-head border-0 px-3 py-2 text-white">
+                <span className="fw-bold">{template.name}</span>
+
+                <span className="fw-normal ms-2">
+                  ({template.taskTemplates.length} feladat)
+                </span>
+              </div>
+
+              <div className="list-group list-group-flush">
+                {template.taskTemplates.map((task) => (
+                  <div key={task.id} className="list-group-item px-3 py-2">
+                    <div className="row g-2 align-items-center">
+                      <div className="col-12 col-md-5 min-w-0">
+                        <div className="fw-semibold text-break">
+                          {task.title}
+                        </div>
+
+                        <div className="small text-body-secondary text-truncate">
+                          {task.location.area.name}
+                          {" · "}
+                          {task.location.roomNumber
+                            ? `${task.location.roomNumber} - ${task.location.name}`
+                            : task.location.name}
+                        </div>
+                      </div>
+
+                      <div className="col-6 col-md-3">
+                        <span className="small text-body-secondary">
+                          {formatOffset(task.offsetMinutes)}
+                        </span>
+                      </div>
+
+                      <div className="col-6 col-md-4 text-end">
+                        {task.cleaner ? (
+                          <span className="small text-body-secondary">
+                            {task.cleaner.lastName} {task.cleaner.firstName}
+                          </span>
+                        ) : (
+                          <span className="small text-warning-emphasis">
+                            <i
+                              className="bi bi-people me-1"
+                              aria-hidden="true"
+                            />
+                            Bárki elvállalhatja
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <CreateCleaningEventTemplatePopup
+        open={createTemplateOpen}
+        onClose={() => setCreateTemplateOpen(false)}
+        onCreated={(createdTemplate) => {
+          setTemplates((currentTemplates) =>
+            [...currentTemplates, createdTemplate].sort((first, second) =>
+              first.name.localeCompare(second.name, "hu-HU"),
+            ),
+          );
+
+          setSearch("");
+          setCreateTemplateOpen(false);
+        }}
+      />
+
+      <Modal
+        id="create-cleaning-event-placeholder"
+        open={createEventOpen}
+        title="Új esemény"
+        confirmText="Létrehozás"
+        confirmDisabled
+        onConfirm={() => undefined}
+        onClose={() => setCreateEventOpen(false)}
+      >
+        <p className="mb-0">Az esemény létrehozó űrlap következik.</p>
+      </Modal>
+    </section>
+  );
+}

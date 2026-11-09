@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 
-import {
-  generateRoutineCleaningTasks,
-  getManagerCleaningTasks,
-} from "../../api/cleaningApi";
+import { getManagerCleaningTasks } from "../../api/cleaningApi";
 
 import type {
   CreatedCleaningTask,
@@ -18,7 +15,6 @@ import SearchInput from "../SearchInput";
 import ManagerCleaningTaskSection from "./ManagerCleaningTaskSection";
 import CleaningTaskFilterButton from "./CleaningTaskFilterButton";
 import EditCleaningTaskPopup from "./EditCleaningTaskPopup";
-import Modal from "../common/Modal";
 
 import type { ManagerCleaningTaskFilter } from "../../types/managerCleaningTaskFilter";
 
@@ -75,8 +71,7 @@ export default function CleaningTaskList() {
     null,
   );
 
-  const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
-  const [isGeneratingRoutines, setIsGeneratingRoutines] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const taskCounts = {
     unassigned: tasks.filter(
@@ -255,205 +250,238 @@ export default function CleaningTaskList() {
     setSuccessMsg("A feladat törlése sikeres.");
   }
 
-  async function handleGenerateRoutineTasks() {
-    if (isGeneratingRoutines) {
-      return;
-    }
-
-    setIsGeneratingRoutines(true);
-    setErrorMsg("");
-    setSuccessMsg("");
-
-    try {
-      const result = await generateRoutineCleaningTasks(selectedDate);
-
-      const refreshedTasks = await getManagerCleaningTasks(selectedDate);
-
-      setTasks(refreshedTasks);
-      setShowGenerateConfirm(false);
-      setStatusFilter("ALL");
-      setSearch("");
-
-      if (result.createdCount > 0) {
-        setSuccessMsg(
-          `${result.createdCount} rutin feladat sikeresen létrejött.`,
-        );
-      } else {
-        setSuccessMsg("Ehhez a dátumhoz nincs új létrehozható rutin feladat.");
-      }
-    } catch (error) {
-      setShowGenerateConfirm(false);
-
-      setErrorMsg(
-        error instanceof Error
-          ? error.message
-          : "A rutin feladatok létrehozása sikertelen.",
-      );
-    } finally {
-      setIsGeneratingRoutines(false);
-    }
-  }
-
   return (
     <section>
-      <div className="row g-2 mb-2">
-        <div className="col-12 col-md">
-          <SearchInput
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setSuccessMsg("");
-            }}
-            placeholder="Helyiség, terület vagy takarító keresése..."
-          />
-        </div>
-
-        <div className="col-12 col-md-3">
-          <label
-            htmlFor="cleaning-manager-task-date"
-            className="visually-hidden"
-          >
-            Feladat dátuma
-          </label>
-
-          <input
-            id="cleaning-manager-task-date"
-            type="date"
-            className="form-control h-100 shadow-sm"
-            value={selectedDate}
-            onChange={(event) => {
-              if (!event.target.value) {
-                return;
-              }
-
-              setSelectedDate(event.target.value);
-              setStatusFilter("ALL");
-              setSearch("");
-              setSuccessMsg("");
-              setEditingTask(null);
-            }}
-            required
-          />
-        </div>
-
-        <div className="col-12 col-md-auto">
-          <button
-            type="button"
-            className="btn btn-outline-primary h-100 w-100 px-3 d-flex align-items-center justify-content-center text-nowrap"
-            disabled={isGeneratingRoutines}
-            onClick={() => {
-              setErrorMsg("");
-              setSuccessMsg("");
-              setShowGenerateConfirm(true);
-            }}
-            aria-label="Rutin takarítási feladatok létrehozása"
-          >
-            {isGeneratingRoutines ? (
-              <span
-                className="spinner-border spinner-border-sm me-2"
-                aria-hidden="true"
-              />
-            ) : (
-              <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
-            )}
-
-            <span>Rutin feladatok</span>
-          </button>
-        </div>
-
-        <div className="col-12 col-md-auto">
-          <button
-            type="button"
-            className="btn btn-primary h-100 w-100 px-3 d-flex align-items-center justify-content-center text-nowrap"
-            onClick={() => setShowCreatePopup(true)}
-            aria-label="Új takarítási feladat létrehozása"
-          >
-            <i className="bi bi-plus-lg me-2" aria-hidden="true" />
-            <span>Új feladat</span>
-          </button>
-        </div>
-      </div>
-
       {!loading && !errorMsg && (
-        <div
-          className="row row-cols-3 row-cols-md-auto g-2 mb-2"
-          role="group"
-          aria-label="Feladatok szűrése"
-        >
-          <div className="col">
-            <CleaningTaskFilterButton
-              filter="ALL"
-              activeFilter={statusFilter}
-              count={tasks.length}
-              onSelect={handleStatusFilterClick}
-            >
-              Összes
-            </CleaningTaskFilterButton>
+        <>
+          {/* Mobile toolbar */}
+          <div className="d-md-none mb-2">
+            <div className="row g-2 align-items-stretch">
+              <div className="col-auto">
+                <button
+                  type="button"
+                  className={`btn h-100 px-3 ${
+                    mobileSearchOpen || search
+                      ? "btn-primary"
+                      : "btn-outline-primary"
+                  }`}
+                  onClick={() => setMobileSearchOpen((current) => !current)}
+                  aria-expanded={mobileSearchOpen}
+                  aria-controls="mobile-cleaning-task-search"
+                  aria-label={
+                    mobileSearchOpen ? "Keresés bezárása" : "Keresés megnyitása"
+                  }
+                  title="Keresés"
+                >
+                  <i className="bi bi-search" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="col min-w-0">
+                <label
+                  htmlFor="cleaning-manager-task-date-mobile"
+                  className="visually-hidden"
+                >
+                  Feladat dátuma
+                </label>
+
+                <input
+                  id="cleaning-manager-task-date-mobile"
+                  type="date"
+                  className="form-control h-100 shadow-sm"
+                  value={selectedDate}
+                  disabled={loading}
+                  onChange={(event) => {
+                    if (!event.target.value) {
+                      return;
+                    }
+
+                    setSelectedDate(event.target.value);
+                    setStatusFilter("ALL");
+                    setSearch("");
+                    setMobileSearchOpen(false);
+                    setSuccessMsg("");
+                    setEditingTask(null);
+                  }}
+                  required
+                />
+              </div>
+
+              <div className="col-auto">
+                <button
+                  type="button"
+                  className="btn btn-primary h-100 px-3"
+                  disabled={loading}
+                  onClick={() => {
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                    setShowCreatePopup(true);
+                  }}
+                  aria-label="Új takarítási feladat létrehozása"
+                  title="Új feladat"
+                >
+                  <i className="bi bi-plus-lg" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {(mobileSearchOpen || search) && (
+              <div id="mobile-cleaning-task-search" className="mt-2">
+                <SearchInput
+                  value={search}
+                  onChange={(value) => {
+                    setSearch(value);
+                    setSuccessMsg("");
+                  }}
+                  placeholder="Helyiség, terület vagy takarító keresése..."
+                  ariaLabel="Takarítási feladatok keresése"
+                  disabled={loading}
+                />
+              </div>
+            )}
           </div>
 
-          <div className="col">
-            <CleaningTaskFilterButton
-              filter="UNASSIGNED"
-              activeFilter={statusFilter}
-              count={taskCounts.unassigned}
-              activeClassName="btn-warning"
-              inactiveClassName="bg-warning-subtle text-warning-emphasis border"
-              onSelect={handleStatusFilterClick}
-            >
-              Szabad
-            </CleaningTaskFilterButton>
+          {/* Tablet and desktop toolbar */}
+          <div className="row g-2 align-items-stretch mb-2 d-none d-md-flex">
+            <div className="col min-w-0">
+              <SearchInput
+                value={search}
+                onChange={(value) => {
+                  setSearch(value);
+                  setSuccessMsg("");
+                }}
+                placeholder="Rutin, helyszín vagy takarító keresése..."
+                mobilePlaceholder="Keresés..."
+                ariaLabel="Ismétlődő rutinok keresése"
+                disabled={loading}
+              />
+            </div>
+
+            <div className="col-3">
+              <label
+                htmlFor="cleaning-manager-task-date-desktop"
+                className="visually-hidden"
+              >
+                Feladat dátuma
+              </label>
+
+              <input
+                id="cleaning-manager-task-date-desktop"
+                type="date"
+                className="form-control h-100 shadow-sm"
+                value={selectedDate}
+                disabled={loading}
+                onChange={(event) => {
+                  if (!event.target.value) {
+                    return;
+                  }
+
+                  setSelectedDate(event.target.value);
+                  setStatusFilter("ALL");
+                  setSearch("");
+                  setSuccessMsg("");
+                  setEditingTask(null);
+                }}
+                required
+              />
+            </div>
+
+            <div className="col-auto">
+              <button
+                type="button"
+                className="btn btn-primary h-100 px-3 text-nowrap"
+                disabled={loading}
+                onClick={() => {
+                  setErrorMsg("");
+                  setSuccessMsg("");
+                  setShowCreatePopup(true);
+                }}
+              >
+                <i className="bi bi-plus-lg me-2" aria-hidden="true" />
+                Új feladat
+              </button>
+            </div>
           </div>
 
-          <div className="col">
-            <CleaningTaskFilterButton
-              filter="RECLEAN"
-              activeFilter={statusFilter}
-              count={taskCounts.reclean}
-              mobileLabel="Újra"
-              activeClassName="btn-warning"
-              inactiveClassName="bg-warning-subtle text-warning-emphasis border"
-              onSelect={handleStatusFilterClick}
-            >
-              Újratakarítandó
-            </CleaningTaskFilterButton>
-          </div>
+          {/* Desktop status buttons */}
+          <div
+            className="row row-cols-auto g-2 mb-2 d-none d-md-flex"
+            role="group"
+            aria-label="Feladatok szűrése"
+          >
+            <div className="col">
+              <CleaningTaskFilterButton
+                filter="ALL"
+                activeFilter={statusFilter}
+                count={tasks.length}
+                onSelect={handleStatusFilterClick}
+              >
+                Összes
+              </CleaningTaskFilterButton>
+            </div>
 
-          <div className="col">
-            <CleaningTaskFilterButton
-              filter="PENDING"
-              activeFilter={statusFilter}
-              count={taskCounts.pending}
-              mobileLabel="Teendő"
-              onSelect={handleStatusFilterClick}
-            >
-              Takarítandó
-            </CleaningTaskFilterButton>
-          </div>
+            <div className="col">
+              <CleaningTaskFilterButton
+                filter="UNASSIGNED"
+                activeFilter={statusFilter}
+                count={taskCounts.unassigned}
+                activeClassName="btn-warning"
+                inactiveClassName="bg-warning-subtle text-warning-emphasis border"
+                onSelect={handleStatusFilterClick}
+              >
+                Szabad
+              </CleaningTaskFilterButton>
+            </div>
 
-          <div className="col">
-            <CleaningTaskFilterButton
-              filter="COMPLETED"
-              activeFilter={statusFilter}
-              count={taskCounts.completed}
-              onSelect={handleStatusFilterClick}
-            >
-              Teljesítve
-            </CleaningTaskFilterButton>
-          </div>
+            <div className="col">
+              <CleaningTaskFilterButton
+                filter="RECLEAN"
+                activeFilter={statusFilter}
+                count={taskCounts.reclean}
+                activeClassName="btn-warning"
+                inactiveClassName="bg-warning-subtle text-warning-emphasis border"
+                onSelect={handleStatusFilterClick}
+              >
+                Újratakarítandó
+              </CleaningTaskFilterButton>
+            </div>
 
-          <div className="col">
-            <CleaningTaskFilterButton
-              filter="APPROVED"
-              activeFilter={statusFilter}
-              count={taskCounts.approved}
-              activeClassName="btn-success"
-              inactiveClassName="bg-success-subtle text-success-emphasis border"
-              onSelect={handleStatusFilterClick}
-            >
-              Elfogadva
-            </CleaningTaskFilterButton>
+            <div className="col">
+              <CleaningTaskFilterButton
+                filter="PENDING"
+                activeFilter={statusFilter}
+                count={taskCounts.pending}
+                onSelect={handleStatusFilterClick}
+              >
+                Takarítandó
+              </CleaningTaskFilterButton>
+            </div>
+
+            <div className="col">
+              <CleaningTaskFilterButton
+                filter="COMPLETED"
+                activeFilter={statusFilter}
+                count={taskCounts.completed}
+                onSelect={handleStatusFilterClick}
+              >
+                Teljesítve
+              </CleaningTaskFilterButton>
+            </div>
+
+            <div className="col">
+              <CleaningTaskFilterButton
+                filter="APPROVED"
+                activeFilter={statusFilter}
+                count={taskCounts.approved}
+                activeClassName="btn-success"
+                inactiveClassName="bg-success-subtle text-success-emphasis border"
+                onSelect={handleStatusFilterClick}
+              >
+                Elfogadva
+              </CleaningTaskFilterButton>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {successMsg && (
@@ -519,33 +547,6 @@ export default function CleaningTaskList() {
           onUpdated={handleUpdated}
           onDeleted={handleDeleted}
         />
-      )}
-
-      {showGenerateConfirm && (
-        <Modal
-          id="generate-routine-cleaning-tasks"
-          open
-          title="Rutin feladatok létrehozása"
-          confirmText="Létrehozás"
-          loadingText="Létrehozás..."
-          cancelText="Mégse"
-          isLoading={isGeneratingRoutines}
-          onConfirm={() => {
-            void handleGenerateRoutineTasks();
-          }}
-          onClose={() => {
-            if (!isGeneratingRoutines) {
-              setShowGenerateConfirm(false);
-            }
-          }}
-        >
-          <div className="text-center">
-            <p className="text-center my-2">
-              Létrehozod a(z) <strong>{selectedDate}</strong> naphoz tartozó
-              rutin takarítási feladatokat?
-            </p>
-          </div>
-        </Modal>
       )}
     </section>
   );
