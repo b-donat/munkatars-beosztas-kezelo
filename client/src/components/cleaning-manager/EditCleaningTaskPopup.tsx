@@ -31,6 +31,7 @@ const statusLabels: Record<CleaningTaskStatus, string> = {
   RECLEAN: "Újratakarítandó",
   COMPLETED: "Teljesítve",
   APPROVED: "Elfogadva",
+  DELETED: "Törölve",
 };
 
 export default function EditCleaningTaskPopup({
@@ -63,7 +64,6 @@ export default function EditCleaningTaskPopup({
   const [errorMsg, setErrorMsg] = useState("");
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteReason, setDeleteReason] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
   const statusChanged = status !== task.status;
@@ -208,14 +208,7 @@ export default function EditCleaningTaskPopup({
   }
 
   async function handleDelete() {
-    const normalizedDeleteReason = deleteReason.trim();
-
-    if (!normalizedDeleteReason || isDeleting) {
-      return;
-    }
-
-    if (normalizedDeleteReason.length > 250) {
-      setErrorMsg("A törlés indoka legfeljebb 250 karakter lehet.");
+    if (isDeleting) {
       return;
     }
 
@@ -223,10 +216,7 @@ export default function EditCleaningTaskPopup({
     setErrorMsg("");
 
     try {
-      await deleteCleaningTask(task.id, {
-        reason: normalizedDeleteReason,
-      });
-
+      await deleteCleaningTask(task.id);
       onDeleted(task.id);
     } catch (error) {
       setErrorMsg(
@@ -252,7 +242,6 @@ export default function EditCleaningTaskPopup({
             className="btn btn-outline-danger"
             onClick={() => {
               setErrorMsg("");
-              setDeleteReason("");
               setShowDeleteConfirm(true);
             }}
             disabled={isSaving || isDeleting}
@@ -365,7 +354,7 @@ export default function EditCleaningTaskPopup({
           </div>
 
           <div className="col-12">
-            <div className="border-top pt-3">
+            <div>
               <div className="form-floating">
                 <select
                   id="edit-cleaning-task-status"
@@ -455,7 +444,6 @@ export default function EditCleaningTaskPopup({
           loadingText="Törlés..."
           cancelText="Mégse"
           isLoading={isDeleting}
-          confirmDisabled={!deleteReason.trim()}
           onConfirm={() => {
             void handleDelete();
           }}
@@ -463,7 +451,6 @@ export default function EditCleaningTaskPopup({
             if (!isDeleting) {
               setErrorMsg("");
               setShowDeleteConfirm(false);
-              setDeleteReason("");
             }
           }}
         >
@@ -473,31 +460,13 @@ export default function EditCleaningTaskPopup({
 
           <p className="mb-3">Biztosan törlöd ezt a feladatot?</p>
 
-          <div className="alert alert-light border py-2">
+          <div className="alert alert-light border py-2 mb-0">
             <strong className="d-block">{task.locationName}</strong>
 
             {task.title && (
               <span className="small text-body-secondary">{task.title}</span>
             )}
           </div>
-
-          <div className="form-floating">
-            <textarea
-              id="delete-cleaning-task-reason"
-              className="form-control"
-              value={deleteReason}
-              onChange={(event) => setDeleteReason(event.target.value)}
-              maxLength={250}
-              rows={2}
-              placeholder="Törlés indoka"
-              disabled={isDeleting}
-              required
-            />
-
-            <label htmlFor="delete-cleaning-task-reason">Törlés indoka *</label>
-          </div>
-
-          <div className="form-text text-end">{deleteReason.length}/250</div>
         </Modal>
       )}
     </>

@@ -12,6 +12,29 @@ class InvalidTaskTransitionError extends Error {
   }
 }
 
+function formatTimeOnly(value: Date | null): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const hours = String(value.getUTCHours()).padStart(2, "0");
+  const minutes = String(value.getUTCMinutes()).padStart(2, "0");
+
+  return `${hours}:${minutes}`;
+}
+
+function parseTimeOnly(value: unknown): Date | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+    return null;
+  }
+
+  return new Date(`1970-01-01T${value}:00.000Z`);
+}
+
 const cleaningTaskRouter = Router();
 
 cleaningTaskRouter.get(
@@ -32,6 +55,9 @@ cleaningTaskRouter.get(
       const tasks = await prisma.cleaningTask.findMany({
         where: {
           taskDate,
+          status: {
+            not: "DELETED",
+          },
         },
         include: {
           location: {
@@ -102,6 +128,516 @@ cleaningTaskRouter.get(
 );
 
 cleaningTaskRouter.get(
+  "/routines",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (_req, res, next) => {
+    try {
+      const routines = await prisma.routineCleaningTask.findMany({
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          cleaner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+        orderBy: [
+          {
+            location: {
+              area: {
+                name: "asc",
+              },
+            },
+          },
+          {
+            location: {
+              name: "asc",
+            },
+          },
+          {
+            cleaningTime: "asc",
+          },
+        ],
+      });
+
+      res.status(200).json(
+        routines.map((routine) => ({
+          id: routine.id,
+          title: routine.title,
+          routineType: routine.routineType,
+          cleaningTime: formatTimeOnly(routine.cleaningTime),
+          weekdays: routine.weekdays,
+          isActive: routine.isActive,
+
+          location: {
+            id: routine.location.id,
+            name: routine.location.name,
+            roomNumber: routine.location.roomNumber,
+            area: {
+              id: routine.location.area.id,
+              name: routine.location.area.name,
+            },
+          },
+
+          cleaner: routine.cleaner,
+        })),
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningTaskRouter.post(
+  "/routines",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const locationId = Number(req.body?.locationId);
+
+      const rawCleanerId = req.body?.cleanerId;
+      const cleanerId =
+        rawCleanerId === null ||
+        rawCleanerId === undefined ||
+        rawCleanerId === ""
+          ? null
+          : Number(rawCleanerId);
+
+      const title =
+        typeof req.body?.title === "string" ? req.body.title.trim() : "";
+
+      const routineType = req.body?.routineType;
+
+      const rawCleaningTime = req.body?.cleaningTime;
+      const cleaningTime = parseTimeOnly(rawCleaningTime);
+
+      const rawWeekdays: unknown[] = Array.isArray(req.body?.weekdays)
+        ? req.body.weekdays
+        : [];
+
+      const weekdays = Array.from(
+        new Set(rawWeekdays.map((value) => Number(value))),
+      ).sort((first, second) => first - second);
+
+      if (!Number.isInteger(locationId) || locationId < 1) {
+        res.status(400).json({
+          msg: "Válassz érvényes helyiséget.",
+        });
+        return;
+      }
+
+      if (
+        cleanerId !== null &&
+        (!Number.isInteger(cleanerId) || cleanerId < 1)
+      ) {
+        res.status(400).json({
+          msg: "Válassz érvényes takarítót.",
+        });
+        return;
+      }
+
+      if (title.length > 30) {
+        res.status(400).json({
+          msg: "A rövid részlet legfeljebb 30 karakter lehet.",
+        });
+        return;
+      }
+
+      if (routineType !== "DAILY" && routineType !== "WEEKLY") {
+        res.status(400).json({
+          msg: "Érvénytelen gyakoriság.",
+        });
+        return;
+      }
+
+      if (
+        rawCleaningTime !== null &&
+        rawCleaningTime !== undefined &&
+        rawCleaningTime !== "" &&
+        !cleaningTime
+      ) {
+        res.status(400).json({
+          msg: "Az időpont formátuma HH:mm legyen.",
+        });
+        return;
+      }
+
+      if (
+        weekdays.some(
+          (weekday) => !Number.isInteger(weekday) || weekday < 1 || weekday > 7,
+        )
+      ) {
+        res.status(400).json({
+          msg: "Érvénytelen hétköznap.",
+        });
+        return;
+      }
+
+      if (routineType === "WEEKLY" && weekdays.length === 0) {
+        res.status(400).json({
+          msg: "Heti rutinhoz legalább egy napot válassz.",
+        });
+        return;
+      }
+
+      const [location, cleaner] = await Promise.all([
+        prisma.location.findFirst({
+          where: {
+            id: locationId,
+            isActive: true,
+            area: {
+              isActive: true,
+            },
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        cleanerId === null
+          ? Promise.resolve(null)
+          : prisma.user.findFirst({
+              where: {
+                id: cleanerId,
+                role: "CLEANER",
+                isActive: true,
+              },
+              select: {
+                id: true,
+              },
+            }),
+      ]);
+
+      if (!location) {
+        res.status(404).json({
+          msg: "Az aktív helyiség nem található.",
+        });
+        return;
+      }
+
+      if (cleanerId !== null && !cleaner) {
+        res.status(404).json({
+          msg: "Az aktív takarító nem található.",
+        });
+        return;
+      }
+
+      const routine = await prisma.routineCleaningTask.create({
+        data: {
+          locationId,
+          cleanerId,
+          title: title || null,
+          routineType,
+          cleaningTime,
+          weekdays: routineType === "WEEKLY" ? weekdays : [],
+        },
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          cleaner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+      });
+
+      res.status(201).json({
+        id: routine.id,
+        title: routine.title,
+        routineType: routine.routineType,
+        cleaningTime: formatTimeOnly(routine.cleaningTime),
+        weekdays: routine.weekdays,
+        isActive: routine.isActive,
+
+        location: {
+          id: routine.location.id,
+          name: routine.location.name,
+          roomNumber: routine.location.roomNumber,
+          area: {
+            id: routine.location.area.id,
+            name: routine.location.area.name,
+          },
+        },
+
+        cleaner: routine.cleaner,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningTaskRouter.patch(
+  "/routines/:routineId",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const routineId = Number(req.params.routineId);
+      const locationId = Number(req.body?.locationId);
+
+      const rawCleanerId = req.body?.cleanerId;
+      const cleanerId =
+        rawCleanerId === null ||
+        rawCleanerId === undefined ||
+        rawCleanerId === ""
+          ? null
+          : Number(rawCleanerId);
+
+      const title =
+        typeof req.body?.title === "string" ? req.body.title.trim() : "";
+
+      const routineType = req.body?.routineType;
+      const rawCleaningTime = req.body?.cleaningTime;
+      const cleaningTime = parseTimeOnly(rawCleaningTime);
+      const isActive = req.body?.isActive;
+
+      const rawWeekdays: unknown[] = Array.isArray(req.body?.weekdays)
+        ? req.body.weekdays
+        : [];
+
+      const weekdays = Array.from(
+        new Set(rawWeekdays.map((value) => Number(value))),
+      ).sort((first, second) => first - second);
+
+      if (!Number.isInteger(routineId) || routineId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen rutinazonosító.",
+        });
+        return;
+      }
+
+      if (!Number.isInteger(locationId) || locationId < 1) {
+        res.status(400).json({
+          msg: "Válassz érvényes helyiséget.",
+        });
+        return;
+      }
+
+      if (
+        cleanerId !== null &&
+        (!Number.isInteger(cleanerId) || cleanerId < 1)
+      ) {
+        res.status(400).json({
+          msg: "Válassz érvényes takarítót.",
+        });
+        return;
+      }
+
+      if (title.length > 30) {
+        res.status(400).json({
+          msg: "A rövid részlet legfeljebb 30 karakter lehet.",
+        });
+        return;
+      }
+
+      if (routineType !== "DAILY" && routineType !== "WEEKLY") {
+        res.status(400).json({
+          msg: "Érvénytelen gyakoriság.",
+        });
+        return;
+      }
+
+      if (typeof isActive !== "boolean") {
+        res.status(400).json({
+          msg: "Érvénytelen aktív állapot.",
+        });
+        return;
+      }
+
+      if (
+        rawCleaningTime !== null &&
+        rawCleaningTime !== undefined &&
+        rawCleaningTime !== "" &&
+        !cleaningTime
+      ) {
+        res.status(400).json({
+          msg: "Az időpont formátuma HH:mm legyen.",
+        });
+        return;
+      }
+
+      if (
+        weekdays.some(
+          (weekday) => !Number.isInteger(weekday) || weekday < 1 || weekday > 7,
+        )
+      ) {
+        res.status(400).json({
+          msg: "Érvénytelen hétköznap.",
+        });
+        return;
+      }
+
+      if (routineType === "WEEKLY" && weekdays.length === 0) {
+        res.status(400).json({
+          msg: "Heti rutinhoz legalább egy napot válassz.",
+        });
+        return;
+      }
+
+      const [routineExists, location, cleaner] = await Promise.all([
+        prisma.routineCleaningTask.findUnique({
+          where: {
+            id: routineId,
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        prisma.location.findFirst({
+          where: {
+            id: locationId,
+            isActive: true,
+            area: {
+              isActive: true,
+            },
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        cleanerId === null
+          ? Promise.resolve(null)
+          : prisma.user.findFirst({
+              where: {
+                id: cleanerId,
+                role: "CLEANER",
+                isActive: true,
+              },
+              select: {
+                id: true,
+              },
+            }),
+      ]);
+
+      if (!routineExists) {
+        res.status(404).json({
+          msg: "A rutin nem található.",
+        });
+        return;
+      }
+
+      if (!location) {
+        res.status(404).json({
+          msg: "Az aktív helyiség nem található.",
+        });
+        return;
+      }
+
+      if (cleanerId !== null && !cleaner) {
+        res.status(404).json({
+          msg: "Az aktív takarító nem található.",
+        });
+        return;
+      }
+
+      const routine = await prisma.routineCleaningTask.update({
+        where: {
+          id: routineId,
+        },
+        data: {
+          locationId,
+          cleanerId,
+          title: title || null,
+          routineType,
+          cleaningTime,
+          weekdays: routineType === "WEEKLY" ? weekdays : [],
+          isActive,
+        },
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          cleaner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+      });
+
+      res.status(200).json({
+        id: routine.id,
+        title: routine.title,
+        routineType: routine.routineType,
+        cleaningTime: formatTimeOnly(routine.cleaningTime),
+        weekdays: routine.weekdays,
+        isActive: routine.isActive,
+
+        location: {
+          id: routine.location.id,
+          name: routine.location.name,
+          roomNumber: routine.location.roomNumber,
+          area: {
+            id: routine.location.area.id,
+            name: routine.location.area.name,
+          },
+        },
+
+        cleaner: routine.cleaner,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningTaskRouter.delete(
+  "/routines/:routineId",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const routineId = Number(req.params.routineId);
+
+      if (!Number.isInteger(routineId) || routineId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen rutinazonosító.",
+        });
+        return;
+      }
+
+      const result = await prisma.routineCleaningTask.deleteMany({
+        where: {
+          id: routineId,
+        },
+      });
+
+      if (result.count === 0) {
+        res.status(404).json({
+          msg: "A rutin nem található.",
+        });
+        return;
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningTaskRouter.get(
   "/tasks/my",
   authenticate,
   requireRoles("CLEANER"),
@@ -118,6 +654,10 @@ cleaningTaskRouter.get(
 
       const tasks = await prisma.cleaningTask.findMany({
         where: {
+          status: {
+            not: "DELETED",
+          },
+
           OR: [
             {
               cleanerId,
@@ -286,6 +826,47 @@ cleaningTaskRouter.patch(
 );
 
 cleaningTaskRouter.patch(
+  "/tasks/:taskId/delete",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const taskId = Number(req.params.taskId);
+
+      if (!Number.isInteger(taskId) || taskId < 1) {
+        res.status(400).json({
+          msg: "Érvénytelen feladatazonosító.",
+        });
+        return;
+      }
+
+      const result = await prisma.cleaningTask.updateMany({
+        where: {
+          id: taskId,
+          status: {
+            not: "DELETED",
+          },
+        },
+        data: {
+          status: "DELETED",
+        },
+      });
+
+      if (result.count === 0) {
+        res.status(404).json({
+          msg: "A feladat nem található vagy már törölték.",
+        });
+        return;
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningTaskRouter.patch(
   "/tasks/:taskId",
   authenticate,
   requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
@@ -306,6 +887,14 @@ cleaningTaskRouter.patch(
 
       const title =
         typeof req.body?.title === "string" ? req.body.title.trim() : "";
+
+      const requestedStatus =
+        typeof req.body?.status === "string" ? req.body.status : null;
+
+      const statusChangeReason =
+        typeof req.body?.statusChangeReason === "string"
+          ? req.body.statusChangeReason.trim()
+          : "";
 
       if (!Number.isInteger(taskId) || taskId < 1) {
         res.status(400).json({
@@ -345,9 +934,12 @@ cleaningTaskRouter.patch(
         return;
       }
 
-      const existingTask = await prisma.cleaningTask.findUnique({
+      const existingTask = await prisma.cleaningTask.findFirst({
         where: {
           id: taskId,
+          status: {
+            not: "DELETED",
+          },
         },
         select: {
           id: true,
@@ -357,22 +949,51 @@ cleaningTaskRouter.patch(
 
       if (!existingTask) {
         res.status(404).json({
-          msg: "A takarítási feladat nem található.",
+          msg: "A takarítási feladat nem található vagy törölték.",
         });
         return;
       }
 
       if (
-        existingTask.status !== "PENDING" &&
-        existingTask.status !== "RECLEAN"
+        requestedStatus !== "PENDING" &&
+        requestedStatus !== "RECLEAN" &&
+        requestedStatus !== "COMPLETED" &&
+        requestedStatus !== "APPROVED"
       ) {
-        res.status(409).json({
-          msg: "Teljesített vagy elfogadott feladat nem módosítható.",
+        res.status(400).json({
+          msg: "Érvénytelen feladatállapot.",
         });
         return;
       }
 
-      if (existingTask.status === "RECLEAN" && cleanerId === null) {
+      const statusChanged = requestedStatus !== existingTask.status;
+
+      if (
+        statusChanged &&
+        requestedStatus !== "PENDING" &&
+        requestedStatus !== "RECLEAN"
+      ) {
+        res.status(400).json({
+          msg: "Csak takarítandó vagy újratakarítandó állapot állítható be.",
+        });
+        return;
+      }
+
+      if (statusChanged && !statusChangeReason) {
+        res.status(400).json({
+          msg: "Az állapot módosításának indoklása kötelező.",
+        });
+        return;
+      }
+
+      if (statusChangeReason.length > 250) {
+        res.status(400).json({
+          msg: "A módosítás indoka legfeljebb 250 karakter lehet.",
+        });
+        return;
+      }
+
+      if (requestedStatus === "RECLEAN" && cleanerId === null) {
         res.status(400).json({
           msg: "Az újratakarítandó feladathoz takarítót kell rendelni.",
         });
@@ -428,15 +1049,20 @@ cleaningTaskRouter.patch(
       const updateResult = await prisma.cleaningTask.updateMany({
         where: {
           id: taskId,
-          status: {
-            in: ["PENDING", "RECLEAN"],
-          },
+          status: existingTask.status,
         },
         data: {
           title: title || null,
           taskDate,
           locationId,
           cleanerId,
+          status: requestedStatus,
+
+          ...(statusChanged && {
+            cleanedAt: null,
+            inspectedAt: null,
+            inspectorId: null,
+          }),
         },
       });
 
@@ -447,9 +1073,12 @@ cleaningTaskRouter.patch(
         return;
       }
 
-      const updatedTask = await prisma.cleaningTask.findUnique({
+      const updatedTask = await prisma.cleaningTask.findFirst({
         where: {
           id: taskId,
+          status: {
+            not: "DELETED",
+          },
         },
         include: {
           location: {

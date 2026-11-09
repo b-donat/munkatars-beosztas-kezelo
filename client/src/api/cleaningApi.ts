@@ -5,6 +5,7 @@ import type { CleaningTaskStatus } from "../types/status";
 
 const CLEANING_API_BASE_URL = "/api/cleaning";
 const CLEANING_API_URL = `${CLEANING_API_BASE_URL}/tasks`;
+const CLEANING_ROUTINES_API_URL = `${CLEANING_API_BASE_URL}/routines`;
 
 export interface CreateCleaningTaskRequest {
   title?: string;
@@ -110,24 +111,79 @@ export interface UpdateCleaningTaskRequest {
   status: CleaningTaskStatus;
   statusChangeReason?: string;
 }
-export interface DeleteCleaningTaskRequest {
-  reason: string;
+
+export type CleaningRoutineType = "DAILY" | "WEEKLY";
+
+export interface RoutineCleaningTask {
+  id: number;
+  title: string | null;
+  routineType: CleaningRoutineType;
+  cleaningTime: string | null;
+  weekdays: number[];
+  isActive: boolean;
+
+  location: {
+    id: number;
+    name: string;
+    roomNumber: string | null;
+    area: {
+      id: number;
+      name: string;
+    };
+  };
+
+  cleaner: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  } | null;
 }
 
-export function deleteCleaningTask(
-  taskId: number,
-  values: DeleteCleaningTaskRequest,
-): Promise<void> {
-  return request<void>(`${CLEANING_API_URL}/${taskId}/delete`, {
-    method: "PATCH",
-    body: JSON.stringify(values),
-  });
+export interface CreateRoutineCleaningTaskRequest {
+  locationId: number;
+  cleanerId: number | null;
+  title: string | null;
+  routineType: CleaningRoutineType;
+  cleaningTime: string | null;
+  weekdays: number[];
+}
+
+export interface UpdateRoutineCleaningTaskRequest {
+  locationId: number;
+  cleanerId: number | null;
+  title: string | null;
+  routineType: CleaningRoutineType;
+  cleaningTime: string | null;
+  weekdays: number[];
+  isActive: boolean;
 }
 
 export function createCleaningTask(
   values: CreateCleaningTaskRequest,
 ): Promise<CreatedCleaningTask> {
   return request<CreatedCleaningTask>(CLEANING_API_URL, {
+    method: "POST",
+    body: JSON.stringify(values),
+  });
+}
+
+export function updateRoutineCleaningTask(
+  routineId: number,
+  values: UpdateRoutineCleaningTaskRequest,
+): Promise<RoutineCleaningTask> {
+  return request<RoutineCleaningTask>(
+    `${CLEANING_ROUTINES_API_URL}/${routineId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(values),
+    },
+  );
+}
+
+export function createRoutineCleaningTask(
+  values: CreateRoutineCleaningTaskRequest,
+): Promise<RoutineCleaningTask> {
+  return request<RoutineCleaningTask>(CLEANING_ROUTINES_API_URL, {
     method: "POST",
     body: JSON.stringify(values),
   });
@@ -143,8 +199,24 @@ export function updateCleaningTask(
   });
 }
 
+export function deleteCleaningTask(taskId: number): Promise<void> {
+  return request<void>(`${CLEANING_API_URL}/${taskId}/delete`, {
+    method: "PATCH",
+  });
+}
+
+export function deleteRoutineCleaningTask(routineId: number): Promise<void> {
+  return request<void>(`${CLEANING_ROUTINES_API_URL}/${routineId}`, {
+    method: "DELETE",
+  });
+}
+
 export function getMyCleaningTasks(): Promise<Area[]> {
   return request<Area[]>(`${CLEANING_API_URL}/my`);
+}
+
+export function getRoutineCleaningTasks(): Promise<RoutineCleaningTask[]> {
+  return request<RoutineCleaningTask[]>(CLEANING_ROUTINES_API_URL);
 }
 
 export function claimCleaningTask(taskId: number): Promise<void> {

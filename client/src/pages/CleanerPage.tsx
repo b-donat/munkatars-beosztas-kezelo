@@ -18,25 +18,37 @@ import {
   saveCleanerNote,
 } from "../api/cleaningApi";
 
-type CleaningStatusFilter = "ALL" | "ACTIVE" | CleaningTaskStatus;
+type CleaningStatusFilter =
+  | "ALL"
+  | "ACTIVE"
+  | "PENDING"
+  | "RECLEAN"
+  | "COMPLETED"
+  | "APPROVED";
 
 function getCleaningTaskPriority(task: {
   isGlobal: boolean;
   status: CleaningTaskStatus;
 }): number {
-  if (task.isGlobal) {
+  if (task.status === "PENDING" && task.isGlobal) {
     return 0;
   }
 
   switch (task.status) {
     case "RECLEAN":
       return 1;
+
     case "PENDING":
       return 2;
+
     case "COMPLETED":
       return 3;
+
     case "APPROVED":
       return 4;
+
+    case "DELETED":
+      return 5;
   }
 }
 
@@ -108,7 +120,14 @@ export default function CleanerPage() {
         const loadedAreas = await getMyCleaningTasks();
 
         if (active) {
-          setAreas(loadedAreas);
+          setAreas(
+            loadedAreas
+              .map((area) => ({
+                ...area,
+                tasks: area.tasks.filter((task) => task.status !== "DELETED"),
+              }))
+              .filter((area) => area.tasks.length > 0),
+          );
         }
       } catch (error) {
         if (active) {
@@ -345,8 +364,10 @@ export default function CleanerPage() {
             <select
               className="form-select h-100 shadow-sm"
               value={statusFilter}
-              onChange={(e) =>
-                handleStatusFilterChange(e.target.value as CleaningStatusFilter)
+              onChange={(event) =>
+                handleStatusFilterChange(
+                  event.target.value as CleaningStatusFilter,
+                )
               }
               aria-label="Feladatok szűrése státusz szerint"
             >

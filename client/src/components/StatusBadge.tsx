@@ -64,6 +64,12 @@ const statusConfig: Record<
       "bg-danger-subtle text-danger-emphasis border border-danger-subtle",
     icon: "bi-x-circle",
   },
+  DELETED: {
+    label: "Törölve",
+    className:
+      "bg-danger-subtle text-danger-emphasis border border-danger-subtle",
+    icon: "bi-trash3",
+  },
 };
 
 export default function StatusBadge({

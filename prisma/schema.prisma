@@ -21,8 +21,10 @@ model User {
   role         UserRole
   isActive     Boolean   @default(true) @map("is_active")
 
-  cleaningTasks          CleaningTask[]              @relation("CleanerTasks")
-  inspectedCleaningTasks CleaningTask[]              @relation("InspectorTasks")
+  cleaningTasks                CleaningTask[]        @relation("CleanerTasks")
+  inspectedCleaningTasks       CleaningTask[]        @relation("InspectorTasks")
+  assignedRoutineCleaningTasks RoutineCleaningTask[] @relation("RoutineAssignedCleaner")
+
   maintenanceAssignments MaintenanceTaskAssignment[]
   transports             Transport[]
 
@@ -71,20 +73,29 @@ model CleaningTask {
   cleaner             User?                @relation("CleanerTasks", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   inspector           User?                @relation("InspectorTasks", fields: [inspectorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   location            Location             @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  routineCleaningTask RoutineCleaningTask? @relation(fields: [routineCleaningTaskId], references: [id], onUpdate: NoAction)
+  routineCleaningTask RoutineCleaningTask? @relation(fields: [routineCleaningTaskId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([taskDate, routineCleaningTaskId])
+  @@index([status])
   @@map("cleaning_tasks")
 }
 
 model RoutineCleaningTask {
-  id            Int            @id @default(autoincrement())
-  locationId    Int            @map("location_id")
-  cleaningTime  DateTime?      @map("cleaning_time") @db.Time(6)
-  isActive      Boolean        @default(true) @map("is_active")
-  cleaningTasks CleaningTask[]
-  location      Location       @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id           Int                 @id @default(autoincrement())
+  locationId   Int                 @map("location_id")
+  cleanerId    Int?                @map("cleaner_id")
+  title        String?             @db.VarChar(30)
+  routineType  CleaningRoutineType @default(DAILY) @map("routine_type")
+  cleaningTime DateTime?           @map("cleaning_time") @db.Time(6)
+  weekdays     Int[]               @default([])
+  isActive     Boolean             @default(true) @map("is_active")
 
+  location      Location       @relation(fields: [locationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cleaner       User?          @relation("RoutineAssignedCleaner", fields: [cleanerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cleaningTasks CleaningTask[]
+
+  @@index([isActive, routineType])
+  @@index([cleanerId])
   @@map("routine_cleaning_tasks")
 }
 
@@ -223,8 +234,16 @@ enum CleaningTaskStatus {
   COMPLETED
   APPROVED
   RECLEAN
+  DELETED
 
   @@map("cleaning_task_status")
+}
+
+enum CleaningRoutineType {
+  DAILY
+  WEEKLY
+
+  @@map("cleaning_routine_type")
 }
 
 enum TransportStatus {

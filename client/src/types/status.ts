@@ -1,8 +1,9 @@
 export type CleaningTaskStatus =
   | "PENDING"
+  | "RECLEAN"
   | "COMPLETED"
   | "APPROVED"
-  | "RECLEAN";
+  | "DELETED";
 
 export type TransportStatus = "PLANNED" | "COMPLETED" | "CANCELLED";
 

@@ -44,6 +44,12 @@ function getManagerTaskPriority(task: ManagerCleaningTask): number {
 
     case "APPROVED":
       return 4;
+
+    case "DELETED":
+      return 5;
+
+    default:
+      return 99;
   }
 }
 
@@ -229,6 +235,17 @@ export default function CleaningTaskList() {
     setStatusFilter("ALL");
     setSearch("");
     setSuccessMsg("A feladat módosítása sikeres.");
+  }
+
+  function handleDeleted(taskId: number) {
+    setTasks((currentTasks) =>
+      currentTasks.filter((task) => task.id !== taskId),
+    );
+
+    setEditingTask(null);
+    setStatusFilter("ALL");
+    setSearch("");
+    setSuccessMsg("A feladat törlése sikeres.");
   }
 
   return (
@@ -429,6 +446,7 @@ export default function CleaningTaskList() {
           task={editingTask}
           onClose={() => setEditingTask(null)}
           onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
         />
       )}
     </section>
