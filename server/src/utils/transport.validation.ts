@@ -134,3 +134,224 @@ export function parseCreateTransportAddressInput(
     locationDetail,
   };
 }
+
+export interface CreateTransportInput {
+  customerId: number;
+  contactId: number;
+  vehicleId: number;
+  driverId: number | null;
+
+  departureAddressId: number;
+  arrivalAddressId: number;
+
+  departureTime: Date;
+  garageDepartureTime: Date | null;
+  expectedArrivalTime: Date | null;
+
+  passengerCount: number;
+  description: string | null;
+  stopAddressIds: number[];
+}
+
+function getPositiveInteger(
+  input: Record<string, unknown>,
+  fieldName: string,
+  label: string,
+): number {
+  const value = input[fieldName];
+
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`${label} érvénytelen.`);
+  }
+
+  return value;
+}
+
+function getOptionalPositiveInteger(
+  input: Record<string, unknown>,
+  fieldName: string,
+  label: string,
+): number | null {
+  const value = input[fieldName];
+
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`${label} érvénytelen.`);
+  }
+
+  return value;
+}
+
+function getRequiredDate(
+  input: Record<string, unknown>,
+  fieldName: string,
+  label: string,
+): Date {
+  const value = input[fieldName];
+
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`${label} megadása kötelező.`);
+  }
+
+  const parsedDate = new Date(value);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    throw new Error(`${label} érvénytelen.`);
+  }
+
+  return parsedDate;
+}
+
+function getOptionalDate(
+  input: Record<string, unknown>,
+  fieldName: string,
+  label: string,
+): Date | null {
+  const value = input[fieldName];
+
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "string") {
+    throw new Error(`${label} érvénytelen.`);
+  }
+
+  const parsedDate = new Date(value);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    throw new Error(`${label} érvénytelen.`);
+  }
+
+  return parsedDate;
+}
+
+export function parseCreateTransportInput(body: unknown): CreateTransportInput {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new Error("Érvénytelen kérés.");
+  }
+
+  const input = body as Record<string, unknown>;
+
+  const departureTime = getRequiredDate(
+    input,
+    "departureTime",
+    "Az indulási idő",
+  );
+
+  const garageDepartureTime = getOptionalDate(
+    input,
+    "garageDepartureTime",
+    "A kiállási idő",
+  );
+
+  const expectedArrivalTime = getOptionalDate(
+    input,
+    "expectedArrivalTime",
+    "A várható érkezési idő",
+  );
+
+  if (
+    garageDepartureTime &&
+    garageDepartureTime.getTime() > departureTime.getTime()
+  ) {
+    throw new Error("A kiállási idő nem lehet későbbi az indulási időnél.");
+  }
+
+  if (
+    expectedArrivalTime &&
+    expectedArrivalTime.getTime() < departureTime.getTime()
+  ) {
+    throw new Error(
+      "A várható érkezési idő nem lehet korábbi az indulási időnél.",
+    );
+  }
+
+  const passengerCount = getPositiveInteger(
+    input,
+    "passengerCount",
+    "Az utaslétszám",
+  );
+
+  const rawStopAddressIds = input.stopAddressIds ?? [];
+
+  if (!Array.isArray(rawStopAddressIds)) {
+    throw new Error("A köztes megállók listája érvénytelen.");
+  }
+
+  if (
+    !rawStopAddressIds.every(
+      (value) =>
+        typeof value === "number" && Number.isSafeInteger(value) && value > 0,
+    )
+  ) {
+    throw new Error("A köztes megállók listája érvénytelen.");
+  }
+
+  if (new Set(rawStopAddressIds).size !== rawStopAddressIds.length) {
+    throw new Error("Ugyanaz a köztes megálló csak egyszer szerepelhet.");
+  }
+
+  const rawDescription = input.description;
+
+  if (
+    rawDescription !== undefined &&
+    rawDescription !== null &&
+    typeof rawDescription !== "string"
+  ) {
+    throw new Error("A megjegyzés érvénytelen.");
+  }
+
+  const description =
+    typeof rawDescription === "string" ? rawDescription.trim() || null : null;
+
+  if (description && description.length > 20) {
+    throw new Error("A megjegyzés legfeljebb 20 karakter lehet.");
+  }
+
+  const departureAddressId = getPositiveInteger(
+    input,
+    "departureAddressId",
+    "Az indulási cím",
+  );
+
+  const arrivalAddressId = getPositiveInteger(
+    input,
+    "arrivalAddressId",
+    "Az érkezési cím",
+  );
+
+  if (departureAddressId === arrivalAddressId) {
+    throw new Error("Az indulási és érkezési cím nem lehet azonos.");
+  }
+
+  if (
+    rawStopAddressIds.includes(departureAddressId) ||
+    rawStopAddressIds.includes(arrivalAddressId)
+  ) {
+    throw new Error(
+      "A köztes megálló nem lehet azonos az indulási vagy érkezési címmel.",
+    );
+  }
+
+  return {
+    customerId: getPositiveInteger(input, "customerId", "A megrendelő"),
+    contactId: getPositiveInteger(input, "contactId", "A kapcsolattartó"),
+    vehicleId: getPositiveInteger(input, "vehicleId", "A jármű"),
+    driverId: getOptionalPositiveInteger(input, "driverId", "A sofőr"),
+
+    departureAddressId,
+    arrivalAddressId,
+
+    departureTime,
+    garageDepartureTime,
+    expectedArrivalTime,
+
+    passengerCount,
+    description,
+    stopAddressIds: rawStopAddressIds,
+  };
+}

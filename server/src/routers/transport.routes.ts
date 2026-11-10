@@ -4,10 +4,28 @@ import { prisma } from "../lib/prisma.js";
 import { authenticate, requireRoles } from "../middlewares/auth.middleware.js";
 import {
   parseCreateTransportAddressInput,
+  parseCreateTransportInput,
   parseCreateVehicleInput,
 } from "../utils/transport.validation.js";
 
 const router = Router();
+
+const transportInclude = {
+  driver: true,
+  customer: true,
+  contact: true,
+  vehicle: true,
+  departureAddress: true,
+  arrivalAddress: true,
+  stops: {
+    orderBy: {
+      stopNumber: "asc" as const,
+    },
+    include: {
+      address: true,
+    },
+  },
+};
 
 router.post(
   "/vehicles",
@@ -244,6 +262,281 @@ router.delete(
       });
 
       response.status(200).json(deletedAddress);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.get(
+  "/transports",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (_request, response, next) => {
+    try {
+      const transports = await prisma.transport.findMany({
+        include: transportInclude,
+        orderBy: {
+          departureTime: "asc",
+        },
+      });
+
+      response.status(200).json(transports);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.post(
+  "/transports",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (request, response, next) => {
+    let input: ReturnType<typeof parseCreateTransportInput>;
+
+    try {
+      input = parseCreateTransportInput(request.body);
+    } catch (error) {
+      response.status(400).json({
+        msg: error instanceof Error ? error.message : "Érvénytelen kérés.",
+      });
+      return;
+    }
+
+    try {
+      const [
+        customer,
+        contact,
+        vehicle,
+        departureAddress,
+        arrivalAddress,
+        driver,
+        activeStopCount,
+      ] = await Promise.all([
+        prisma.transportCustomer.findFirst({
+          where: {
+            id: input.customerId,
+            isActive: true,
+          },
+        }),
+
+        prisma.transportContact.findFirst({
+          where: {
+            id: input.contactId,
+            isActive: true,
+          },
+        }),
+
+        prisma.vehicle.findFirst({
+          where: {
+            id: input.vehicleId,
+            isActive: true,
+          },
+        }),
+
+        prisma.transportAddress.findFirst({
+          where: {
+            id: input.departureAddressId,
+            isActive: true,
+          },
+        }),
+
+        prisma.transportAddress.findFirst({
+          where: {
+            id: input.arrivalAddressId,
+            isActive: true,
+          },
+        }),
+
+        input.driverId === null
+          ? Promise.resolve(null)
+          : prisma.user.findFirst({
+              where: {
+                id: input.driverId,
+                role: "DRIVER",
+                isActive: true,
+              },
+            }),
+
+        prisma.transportAddress.count({
+          where: {
+            id: {
+              in: input.stopAddressIds,
+            },
+            isActive: true,
+          },
+        }),
+      ]);
+
+      if (!customer) {
+        response.status(400).json({
+          msg: "A kiválasztott megrendelő nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (!contact) {
+        response.status(400).json({
+          msg: "A kiválasztott kapcsolattartó nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (!vehicle) {
+        response.status(400).json({
+          msg: "A kiválasztott jármű nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (input.passengerCount > vehicle.capacity) {
+        response.status(400).json({
+          msg: `Az utaslétszám nem lehet több a jármű ${vehicle.capacity} fős kapacitásánál.`,
+        });
+        return;
+      }
+
+      if (!departureAddress) {
+        response.status(400).json({
+          msg: "A kiválasztott indulási cím nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (!arrivalAddress) {
+        response.status(400).json({
+          msg: "A kiválasztott érkezési cím nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (input.driverId !== null && !driver) {
+        response.status(400).json({
+          msg: "A kiválasztott sofőr nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (activeStopCount !== input.stopAddressIds.length) {
+        response.status(400).json({
+          msg: "Egy vagy több köztes megálló nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      const transport = await prisma.transport.create({
+        data: {
+          customerId: input.customerId,
+          contactId: input.contactId,
+          vehicleId: input.vehicleId,
+          driverId: input.driverId,
+
+          departureAddressId: input.departureAddressId,
+
+          arrivalAddressId: input.arrivalAddressId,
+
+          departureTime: input.departureTime,
+
+          garageDepartureTime: input.garageDepartureTime,
+
+          expectedArrivalTime: input.expectedArrivalTime,
+
+          passengerCount: input.passengerCount,
+
+          description: input.description,
+
+          status: "PLANNED",
+
+          stops: {
+            create: input.stopAddressIds.map((addressId, index) => ({
+              addressId,
+              stopNumber: index + 1,
+            })),
+          },
+        },
+
+        include: transportInclude,
+      });
+
+      response.status(201).json(transport);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.get(
+  "/customers",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (_request, response, next) => {
+    try {
+      const customers = await prisma.transportCustomer.findMany({
+        where: {
+          isActive: true,
+        },
+        orderBy: {
+          name: "asc",
+        },
+      });
+
+      response.status(200).json(customers);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.get(
+  "/contacts",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (_request, response, next) => {
+    try {
+      const contacts = await prisma.transportContact.findMany({
+        where: {
+          isActive: true,
+        },
+        orderBy: {
+          name: "asc",
+        },
+      });
+
+      response.status(200).json(contacts);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.get(
+  "/drivers",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (_request, response, next) => {
+    try {
+      const drivers = await prisma.user.findMany({
+        where: {
+          role: "DRIVER",
+          isActive: true,
+        },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+        },
+        orderBy: [
+          {
+            lastName: "asc",
+          },
+          {
+            firstName: "asc",
+          },
+        ],
+      });
+
+      response.status(200).json(drivers);
     } catch (error) {
       next(error);
     }

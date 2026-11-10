@@ -173,6 +173,38 @@ export default function DriverManagerPage() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInitialAddresses() {
+      try {
+        const loadedAddresses = await getTransportAddresses();
+
+        if (!cancelled) {
+          setAddresses(loadedAddresses);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setAddressesError(
+            error instanceof Error
+              ? error.message
+              : "A címek betöltése sikertelen.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setAddressesLoading(false);
+        }
+      }
+    }
+
+    void loadInitialAddresses();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const visibleTransports = transports
     .filter((transport) => inSelectedWeek(weekFilter, transport))
     .filter((transport) => {
@@ -220,38 +252,6 @@ export default function DriverManagerPage() {
     setSearch("");
   }
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadInitialAddresses() {
-      try {
-        const loadedAddresses = await getTransportAddresses();
-
-        if (!cancelled) {
-          setAddresses(loadedAddresses);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setAddressesError(
-            error instanceof Error
-              ? error.message
-              : "A címek betöltése sikertelen.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setAddressesLoading(false);
-        }
-      }
-    }
-
-    void loadInitialAddresses();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Header pageTitle="Sofőrvezetői felület" />
@@ -286,15 +286,15 @@ export default function DriverManagerPage() {
         </div>
 
         <div className="row gx-3 gy-2">
-          <div className="col-12 col-lg-5">
+          <div className="col-12 col-lg-4">
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Fuvar, helyszín, jármű vagy kapcsolattartó keresése..."
+              placeholder="Fuvar keresése..."
             />
           </div>
 
-          <div className="col-12 col-sm-6 col-lg-3">
+          <div className="col-12 col-sm-6 col-lg-2">
             <div className="dropdown h-100">
               <button
                 type="button"
@@ -358,27 +358,8 @@ export default function DriverManagerPage() {
             </div>
           </div>
 
-          <div className="col-12 col-sm-6 col-lg-4">
+          <div className="col-12 col-sm-6 col-lg-6">
             <div className="row g-2 h-100">
-              <div className="col-4">
-                <button
-                  type="button"
-                  title="Feladatok"
-                  className="btn btn-primary w-100 h-100 text-nowrap"
-                  onClick={() => {
-                    setEditingTransport(null);
-                    setAddressManagerOpen(false);
-                    setVehicleManagerOpen(false);
-                    setTaskManagerOpen(true);
-                  }}
-                  aria-label="Feladatok kezelése"
-                >
-                  <i className="bi bi-list-task" aria-hidden="true" />
-
-                  <span className="d-none d-xl-inline ms-2">Feladatok</span>
-                </button>
-              </div>
-
               <div className="col-4">
                 <button
                   type="button"
@@ -430,6 +411,25 @@ export default function DriverManagerPage() {
                   )}
 
                   <span className="d-none d-xl-inline ms-2">Járművek</span>
+                </button>
+              </div>
+
+              <div className="col-4">
+                <button
+                  type="button"
+                  title="Feladatok"
+                  className="btn btn-primary w-100 h-100 text-nowrap"
+                  onClick={() => {
+                    setEditingTransport(null);
+                    setAddressManagerOpen(false);
+                    setVehicleManagerOpen(false);
+                    setTaskManagerOpen(true);
+                  }}
+                  aria-label="Feladatok kezelése"
+                >
+                  <i className="bi bi-list-task" aria-hidden="true" />
+
+                  <span className="d-none d-xl-inline ms-2">Feladatok</span>
                 </button>
               </div>
             </div>
