@@ -4,17 +4,29 @@ import Header from "../components/Header";
 import PageContainer from "../components/PageContainer";
 import SearchInput from "../components/SearchInput";
 import TransportCard from "../components/TransportCard";
-import EditTransportPopup from "../components/EditTransportPopup";
+import TransportFormPopup from "../components/TransportFormPopup";
 import VehicleManagerPopup from "../components/VehicleManagerPopup";
-import Modal from "../components/common/Modal";
 
-import { initialTransports, mockDrivers } from "../data/mockTransport";
-
-import type { Transport, TransportAddress, Vehicle } from "../types/transport";
+import { getTransports } from "../api/transportApi";
 
 import { deactivateVehicle, getVehicles } from "../api/vehicleApi";
 
 import AddressManagerPopup from "../components/AddressManagerPopup";
+
+import type {
+  Transport,
+  TransportAddress,
+  TransportContact,
+  TransportCustomer,
+  TransportDriver,
+  Vehicle,
+} from "../types/transport";
+
+import {
+  getTransportContacts,
+  getTransportCustomers,
+  getTransportDrivers,
+} from "../api/transportSupportApi";
 
 import {
   deleteTransportAddress,
@@ -118,7 +130,10 @@ function getStatusFilterLabel(statusFilter: StatusFilter): string {
 }
 
 export default function DriverManagerPage() {
-  const [transports, setTransports] = useState<Transport[]>(initialTransports);
+  const [transports, setTransports] = useState<Transport[]>([]);
+  const [transportsLoading, setTransportsLoading] = useState(true);
+  const [transportsError, setTransportsError] = useState("");
+
   const [search, setSearch] = useState("");
   const [weekFilter, setWeekFilter] = useState<WeekFilter>("CURRENT");
 
@@ -137,9 +152,33 @@ export default function DriverManagerPage() {
   const [addressesLoading, setAddressesLoading] = useState(true);
   const [addressesError, setAddressesError] = useState("");
 
-  const [taskManagerOpen, setTaskManagerOpen] = useState(false);
+  const [createTransportOpen, setCreateTransportOpen] = useState(false);
+
+  const [customers, setCustomers] = useState<TransportCustomer[]>([]);
+  const [contacts, setContacts] = useState<TransportContact[]>([]);
+  const [drivers, setDrivers] = useState<TransportDriver[]>([]);
+  const [supportDataLoading, setSupportDataLoading] = useState(true);
+  const [supportDataError, setSupportDataError] = useState("");
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+  async function refreshAddresses() {
+    setAddressesLoading(true);
+    setAddressesError("");
+
+    try {
+      const loadedAddresses = await getTransportAddresses();
+
+      setAddresses(loadedAddresses);
+    } catch (error) {
+      setAddressesError(
+        error instanceof Error
+          ? error.message
+          : "A címek betöltése sikertelen.",
+      );
+    } finally {
+      setAddressesLoading(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -199,6 +238,77 @@ export default function DriverManagerPage() {
     }
 
     void loadInitialAddresses();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInitialTransports() {
+      try {
+        const loadedTransports = await getTransports();
+
+        if (!cancelled) {
+          setTransports(loadedTransports);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setTransportsError(
+            error instanceof Error
+              ? error.message
+              : "A fuvarok betöltése sikertelen.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setTransportsLoading(false);
+        }
+      }
+    }
+
+    void loadInitialTransports();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSupportData() {
+      try {
+        const [loadedCustomers, loadedContacts, loadedDrivers] =
+          await Promise.all([
+            getTransportCustomers(),
+            getTransportContacts(),
+            getTransportDrivers(),
+          ]);
+
+        if (!cancelled) {
+          setCustomers(loadedCustomers);
+          setContacts(loadedContacts);
+          setDrivers(loadedDrivers);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setSupportDataError(
+            error instanceof Error
+              ? error.message
+              : "A fuvaradatok betöltése sikertelen.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setSupportDataLoading(false);
+        }
+      }
+    }
+
+    void loadSupportData();
 
     return () => {
       cancelled = true;
@@ -368,9 +478,10 @@ export default function DriverManagerPage() {
                   title="Címek"
                   onClick={() => {
                     setEditingTransport(null);
-                    setTaskManagerOpen(false);
                     setVehicleManagerOpen(false);
                     setAddressManagerOpen(true);
+
+                    void refreshAddresses();
                   }}
                   aria-label="Címek kezelése"
                 >
@@ -395,7 +506,6 @@ export default function DriverManagerPage() {
                   disabled={vehiclesLoading}
                   onClick={() => {
                     setEditingTransport(null);
-                    setTaskManagerOpen(false);
                     setAddressManagerOpen(false);
                     setVehicleManagerOpen(true);
                   }}
@@ -423,13 +533,21 @@ export default function DriverManagerPage() {
                     setEditingTransport(null);
                     setAddressManagerOpen(false);
                     setVehicleManagerOpen(false);
-                    setTaskManagerOpen(true);
+                    setCreateTransportOpen(true);
                   }}
-                  aria-label="Feladatok kezelése"
+                  aria-label="Új fuvar létrehozása"
+                  disabled={
+                    supportDataLoading ||
+                    vehiclesLoading ||
+                    addressesLoading ||
+                    customers.length === 0 ||
+                    contacts.length === 0 ||
+                    vehicles.length === 0 ||
+                    addresses.length === 0
+                  }
                 >
                   <i className="bi bi-list-task" aria-hidden="true" />
-
-                  <span className="d-none d-xl-inline ms-2">Feladatok</span>
+                  <span className="d-none d-xl-inline ms-2">Új fuvar</span>
                 </button>
               </div>
             </div>
@@ -467,8 +585,47 @@ export default function DriverManagerPage() {
             />
           </div>
         )}
+        {transportsError && (
+          <div
+            className="alert alert-danger alert-dismissible mb-0"
+            role="alert"
+          >
+            {transportsError}
 
-        {visibleTransports.length > 0 ? (
+            <button
+              type="button"
+              className="btn-close"
+              aria-label="Bezárás"
+              onClick={() => setTransportsError("")}
+            />
+          </div>
+        )}
+
+        {supportDataError && (
+          <div
+            className="alert alert-danger alert-dismissible mb-0"
+            role="alert"
+          >
+            {supportDataError}
+
+            <button
+              type="button"
+              className="btn-close"
+              aria-label="Bezárás"
+              onClick={() => setSupportDataError("")}
+            />
+          </div>
+        )}
+
+        {transportsLoading ? (
+          <div className="text-center py-5">
+            <span className="spinner-border" aria-hidden="true" />
+
+            <p className="text-body-secondary mt-2 mb-0">
+              Fuvarok betöltése...
+            </p>
+          </div>
+        ) : visibleTransports.length > 0 ? (
           <div className="row g-3 align-items-start">
             {visibleTransports.map((transport) => (
               <div key={transport.id} className="col-12 col-xl-6">
@@ -504,17 +661,23 @@ export default function DriverManagerPage() {
         )}
       </PageContainer>
       {editingTransport && (
-        <EditTransportPopup
+        <TransportFormPopup
           key={editingTransport.id}
           transport={editingTransport}
-          drivers={mockDrivers}
-          onClose={() => setEditingTransport(null)}
-          onSave={(updatedTransport) => {
+          customers={customers}
+          contacts={contacts}
+          drivers={drivers}
+          vehicles={vehicles}
+          addresses={addresses}
+          onClose={() => {
+            setEditingTransport(null);
+          }}
+          onSaved={(savedTransport) => {
             setTransports((currentTransports) =>
-              currentTransports.map((transport) =>
-                transport.id === updatedTransport.id
-                  ? updatedTransport
-                  : transport,
+              currentTransports.map((currentTransport) =>
+                currentTransport.id === savedTransport.id
+                  ? savedTransport
+                  : currentTransport,
               ),
             );
 
@@ -582,29 +745,30 @@ export default function DriverManagerPage() {
         />
       )}
 
-      {taskManagerOpen && (
-        <Modal
-          id="transport-task-manager"
-          open
-          title="Feladatok"
-          confirmText="Új fuvar"
-          cancelText="Bezárás"
-          onConfirm={() => {
-            console.log("Új fuvar létrehozása");
+      {createTransportOpen && (
+        <TransportFormPopup
+          customers={customers}
+          contacts={contacts}
+          drivers={drivers}
+          vehicles={vehicles}
+          addresses={addresses}
+          onClose={() => {
+            setCreateTransportOpen(false);
           }}
-          onClose={() => setTaskManagerOpen(false)}
-        >
-          <div className="text-center text-body-secondary py-4">
-            <i
-              className="bi bi-list-task fs-2 d-block mb-2"
-              aria-hidden="true"
-            />
+          onSaved={(savedTransport) => {
+            setTransports((currentTransports) =>
+              [
+                ...currentTransports.filter(
+                  (currentTransport) =>
+                    currentTransport.id !== savedTransport.id,
+                ),
+                savedTransport,
+              ].sort(compareTransports),
+            );
 
-            <p className="mb-0">
-              A fuvarfeladatok kezelése még nincs elkészítve.
-            </p>
-          </div>
-        </Modal>
+            setCreateTransportOpen(false);
+          }}
+        />
       )}
     </div>
   );

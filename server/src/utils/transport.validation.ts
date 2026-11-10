@@ -324,10 +324,6 @@ export function parseCreateTransportInput(body: unknown): CreateTransportInput {
     "Az érkezési cím",
   );
 
-  if (departureAddressId === arrivalAddressId) {
-    throw new Error("Az indulási és érkezési cím nem lehet azonos.");
-  }
-
   if (
     rawStopAddressIds.includes(departureAddressId) ||
     rawStopAddressIds.includes(arrivalAddressId)

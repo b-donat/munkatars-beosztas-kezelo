@@ -30,6 +30,30 @@ export default function AddressManagerPopup({
 
   const [errorMsg, setErrorMsg] = useState("");
 
+  const [search, setSearch] = useState("");
+
+  const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
+
+  const filteredAddresses = addresses.filter((address) => {
+    if (!normalizedSearch) {
+      return true;
+    }
+
+    const searchableValues = [
+      address.name,
+      address.country,
+      address.postalCode,
+      address.city,
+      address.street,
+      address.houseNumber,
+      address.locationDetail,
+    ];
+
+    return searchableValues.some((value) =>
+      value.toLocaleLowerCase("hu-HU").includes(normalizedSearch),
+    );
+  });
+
   async function handleDelete() {
     if (!addressToDelete) {
       return;
@@ -73,6 +97,7 @@ export default function AddressManagerPopup({
         cancelText="Mégse"
         loadingText="Törlés..."
         isLoading={isDeleting}
+        scrollable={true}
         onConfirm={() => {
           void handleDelete();
         }}
@@ -97,9 +122,39 @@ export default function AddressManagerPopup({
     <Modal
       id="address-manager"
       open
+      scrollable
       title="Címek"
       confirmText="Új cím"
       cancelText="Bezárás"
+      bodyHeader={
+        <div className="input-group">
+          <input
+            type="search"
+            className="form-control"
+            value={search}
+            placeholder="Keresés név, város vagy cím alapján..."
+            aria-label="Címek keresése"
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
+          />
+          <span className="input-group-text">
+            <i className="bi bi-search" aria-hidden="true" />
+          </span>
+
+          {search && (
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              title="Keresés törlése"
+              aria-label="Keresés törlése"
+              onClick={() => setSearch("")}
+            >
+              <i className="bi bi-x-lg" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      }
       onConfirm={() => {
         setErrorMsg("");
         setCreateOpen(true);
@@ -112,7 +167,7 @@ export default function AddressManagerPopup({
         </div>
       )}
 
-      {addresses.length === 0 ? (
+      {filteredAddresses.length === 0 ? (
         <div className="text-center text-body-secondary py-4">
           <i className="bi bi-geo-alt fs-2 d-block mb-2" aria-hidden="true" />
 
@@ -120,7 +175,7 @@ export default function AddressManagerPopup({
         </div>
       ) : (
         <div className="list-group list-group-flush">
-          {addresses.map((address) => (
+          {filteredAddresses.map((address) => (
             <div key={address.id} className="list-group-item px-0">
               <div className="d-flex align-items-start justify-content-between gap-3">
                 <div className="min-w-0">

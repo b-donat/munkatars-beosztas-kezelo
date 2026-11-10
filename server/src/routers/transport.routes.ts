@@ -11,7 +11,13 @@ import {
 const router = Router();
 
 const transportInclude = {
-  driver: true,
+  driver: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+    },
+  },
   customer: true,
   contact: true,
   vehicle: true,
@@ -433,19 +439,13 @@ router.post(
           driverId: input.driverId,
 
           departureAddressId: input.departureAddressId,
-
           arrivalAddressId: input.arrivalAddressId,
-
           departureTime: input.departureTime,
-
           garageDepartureTime: input.garageDepartureTime,
-
           expectedArrivalTime: input.expectedArrivalTime,
 
           passengerCount: input.passengerCount,
-
           description: input.description,
-
           status: "PLANNED",
 
           stops: {
@@ -537,6 +537,242 @@ router.get(
       });
 
       response.status(200).json(drivers);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.put(
+  "/transports/:transportId",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (request, response, next) => {
+    const transportId = Number(request.params.transportId);
+
+    if (!Number.isSafeInteger(transportId) || transportId < 1) {
+      response.status(400).json({
+        msg: "Érvénytelen fuvarazonosító.",
+      });
+      return;
+    }
+
+    let input: ReturnType<typeof parseCreateTransportInput>;
+
+    try {
+      input = parseCreateTransportInput(request.body);
+    } catch (error) {
+      response.status(400).json({
+        msg: error instanceof Error ? error.message : "Érvénytelen kérés.",
+      });
+      return;
+    }
+
+    try {
+      const existingTransport = await prisma.transport.findUnique({
+        where: {
+          id: transportId,
+        },
+        select: {
+          id: true,
+          status: true,
+        },
+      });
+
+      if (!existingTransport) {
+        response.status(404).json({
+          msg: "A fuvar nem található.",
+        });
+        return;
+      }
+
+      if (existingTransport.status !== "PLANNED") {
+        response.status(409).json({
+          msg: "Csak tervezett fuvar módosítható.",
+        });
+        return;
+      }
+
+      const [
+        customer,
+        contact,
+        vehicle,
+        departureAddress,
+        arrivalAddress,
+        driver,
+        activeStopCount,
+      ] = await Promise.all([
+        prisma.transportCustomer.findFirst({
+          where: {
+            id: input.customerId,
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        prisma.transportContact.findFirst({
+          where: {
+            id: input.contactId,
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        prisma.vehicle.findFirst({
+          where: {
+            id: input.vehicleId,
+            isActive: true,
+          },
+          select: {
+            id: true,
+            capacity: true,
+          },
+        }),
+
+        prisma.transportAddress.findFirst({
+          where: {
+            id: input.departureAddressId,
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        prisma.transportAddress.findFirst({
+          where: {
+            id: input.arrivalAddressId,
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        input.driverId === null
+          ? Promise.resolve(null)
+          : prisma.user.findFirst({
+              where: {
+                id: input.driverId,
+                role: "DRIVER",
+                isActive: true,
+              },
+              select: {
+                id: true,
+              },
+            }),
+
+        prisma.transportAddress.count({
+          where: {
+            id: {
+              in: input.stopAddressIds,
+            },
+            isActive: true,
+          },
+        }),
+      ]);
+
+      if (!customer) {
+        response.status(400).json({
+          msg: "A kiválasztott megrendelő nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (!contact) {
+        response.status(400).json({
+          msg: "A kiválasztott kapcsolattartó nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (!vehicle) {
+        response.status(400).json({
+          msg: "A kiválasztott jármű nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (input.passengerCount > vehicle.capacity) {
+        response.status(400).json({
+          msg: `Az utaslétszám nem lehet több a jármű ${vehicle.capacity} fős kapacitásánál.`,
+        });
+        return;
+      }
+
+      if (!departureAddress) {
+        response.status(400).json({
+          msg: "A kiválasztott indulási cím nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (!arrivalAddress) {
+        response.status(400).json({
+          msg: "A kiválasztott érkezési cím nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (input.driverId !== null && !driver) {
+        response.status(400).json({
+          msg: "A kiválasztott sofőr nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      if (activeStopCount !== input.stopAddressIds.length) {
+        response.status(400).json({
+          msg: "Egy vagy több köztes megálló nem aktív vagy nem található.",
+        });
+        return;
+      }
+
+      const updatedTransport = await prisma.$transaction(
+        async (transaction) => {
+          await transaction.transportStop.deleteMany({
+            where: {
+              transportId,
+            },
+          });
+
+          return transaction.transport.update({
+            where: {
+              id: transportId,
+            },
+            data: {
+              customerId: input.customerId,
+              contactId: input.contactId,
+              vehicleId: input.vehicleId,
+              driverId: input.driverId,
+
+              departureAddressId: input.departureAddressId,
+              arrivalAddressId: input.arrivalAddressId,
+              departureTime: input.departureTime,
+              garageDepartureTime: input.garageDepartureTime,
+              expectedArrivalTime: input.expectedArrivalTime,
+
+              passengerCount: input.passengerCount,
+              description: input.description,
+              updated_at: new Date(),
+
+              stops: {
+                create: input.stopAddressIds.map((addressId, index) => ({
+                  addressId,
+                  stopNumber: index + 1,
+                })),
+              },
+            },
+            include: transportInclude,
+          });
+        },
+      );
+
+      response.status(200).json(updatedTransport);
     } catch (error) {
       next(error);
     }

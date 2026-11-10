@@ -7,6 +7,8 @@ interface ModalProps {
   children: ReactNode;
   headerEnd?: ReactNode;
   footerStart?: ReactNode;
+  bodyHeader?: ReactNode;
+  scrollable?: boolean;
 
   confirmText?: string;
   loadingText?: string;
@@ -25,7 +27,9 @@ export default function Modal({
   title,
   children,
   headerEnd,
+  bodyHeader,
   footerStart,
+  scrollable = false,
   confirmText = "Mentés",
   loadingText = "Mentés...",
   cancelText = "Mégse",
@@ -79,7 +83,11 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
       >
-        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div
+          className={`modal-dialog modal-dialog-centered ${
+            scrollable ? "modal-dialog-scrollable" : ""
+          }`}
+        >
           <div className="modal-content shadow">
             <div className="modal-header">
               <h2 id={`${id}-title`} className="modal-title fs-4">
@@ -98,6 +106,10 @@ export default function Modal({
                 />
               </div>
             </div>
+
+            {bodyHeader && (
+              <div className="border-bottom p-3">{bodyHeader}</div>
+            )}
 
             <div className="modal-body">{children}</div>
 
