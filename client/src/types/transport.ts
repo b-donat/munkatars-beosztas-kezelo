@@ -48,9 +48,16 @@ export interface TransportStop {
   address: TransportAddress;
 }
 
+export interface TransportDriver {
+  id: number;
+  firstName: string;
+  lastName: string;
+}
+
 export interface Transport {
   id: number;
   driverId: number | null;
+  driver: TransportDriver | null;
 
   customer: TransportCustomer;
   contact: TransportContact;

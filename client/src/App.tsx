@@ -1,35 +1,38 @@
+import type { ReactElement } from "react";
 import { Route, Routes } from "react-router-dom";
-import LoginPage from "./pages/LoginPage";
+
+import ProtectedRoute from "./auth/ProtectedRoute";
+
+import AdminPage from "./pages/AdminPage";
+import CleanerManagerPage from "./pages/CleanerManagerPage";
+import CleanerPage from "./pages/CleanerPage";
+import DriverManagerPage from "./pages/DriverManagerPage";
+import DriverPage from "./pages/DriverPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import LoginPage from "./pages/LoginPage";
+import MaintenanceManagerPage from "./pages/MaintenanceManagerPage";
+import MaintenancePage from "./pages/MaintenancePage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import VerifyOtpPage from "./pages/VerifyOtpPage";
 
-import CleanerManagerPage from "./pages/CleanerManagerPage";
-import CleanerPage from "./pages/CleanerPage";
-
-import DriverPage from "./pages/DriverPage";
-
-import MaintenanceManagerPage from "./pages/MaintenanceManagerPage";
-import MaintenancePage from "./pages/MaintenancePage";
-
-import AdminPage from "./pages/AdminPage";
-
-import ProtectedRoute from "./auth/ProtectedRoute";
 import type { UserRole } from "./types/auth";
-import type { ReactElement } from "react";
 
 function protectedPage(page: ReactElement, allowedRoles: UserRole[]) {
   return <ProtectedRoute allowedRoles={allowedRoles}>{page}</ProtectedRoute>;
 }
 
-function App() {
+export default function App() {
   return (
     <Routes>
+      {/* Nyilvános útvonalak */}
       <Route path="/" element={<LoginPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-otp" element={<VerifyOtpPage />} />
+
+      {/* Védett útvonalak */}
+      <Route path="/admin" element={protectedPage(<AdminPage />, ["ADMIN"])} />
 
       <Route
         path="/cleaner-manager"
@@ -45,13 +48,13 @@ function App() {
       />
 
       <Route
-        path="/driver"
-        element={protectedPage(<DriverPage />, ["DRIVER"])}
+        path="/driver-manager"
+        element={protectedPage(<DriverManagerPage />, ["DRIVER_MANAGER"])}
       />
 
       <Route
-        path="dirver-manager"
-        element={protectedPage(<DriverPage />, ["DRIVER_MANAGER"])}
+        path="/driver"
+        element={protectedPage(<DriverPage />, ["DRIVER"])}
       />
 
       <Route
@@ -66,11 +69,7 @@ function App() {
         element={protectedPage(<MaintenancePage />, ["MAINTENANCE_WORKER"])}
       />
 
-      <Route path="/admin" element={protectedPage(<AdminPage />, ["ADMIN"])} />
-
       <Route path="*" element={<LoginPage />} />
     </Routes>
   );
 }
-
-export default App;

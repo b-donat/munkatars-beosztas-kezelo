@@ -3,10 +3,12 @@ import type {
   TransportAddress,
   TransportContact,
   TransportCustomer,
+  TransportDriver,
   Vehicle,
 } from "../types/transport";
 
-/* dayOffset:
+/*
+ * dayOffset:
  *   0 = hétfő
  *   1 = kedd
  *   2 = szerda
@@ -19,7 +21,6 @@ import type {
  *   0 = aktuális hét
  *   1 = következő hét
  */
-
 function createWeekDate(
   weekOffset: number,
   dayOffset: number,
@@ -45,6 +46,32 @@ function createWeekDate(
 
   return `${year}-${month}-${day}T${hours}:${minutes}:00`;
 }
+
+/* Sofőrök */
+
+const nagyPeter: TransportDriver = {
+  id: 25,
+  firstName: "Péter",
+  lastName: "Nagy",
+};
+
+const szaboJanos: TransportDriver = {
+  id: 27,
+  firstName: "János",
+  lastName: "Szabó",
+};
+
+const benceJanos: TransportDriver = {
+  id: 12,
+  firstName: "János",
+  lastName: "Bence",
+};
+
+export const mockDrivers: TransportDriver[] = [
+  benceJanos,
+  nagyPeter,
+  szaboJanos,
+];
 
 /* Közös címek */
 
@@ -132,7 +159,7 @@ const szegedSportCenter: TransportAddress = {
   isActive: true,
 };
 
-/* járművek */
+/* Járművek */
 
 const teamBus: Vehicle = {
   id: 1,
@@ -174,7 +201,7 @@ const largeBus: Vehicle = {
   isActive: true,
 };
 
-/* Megrendelők  */
+/* Megrendelők */
 
 const youthCustomer: TransportCustomer = {
   id: 1,
@@ -250,14 +277,18 @@ const farkasBence: TransportContact = {
   isActive: true,
 };
 
-export const initialTransports: Transport[] = [
-  /* Jelenlegi hét */
+/*
+ * The raw records do not contain the populated
+ * driver relation yet. The mapping at the bottom
+ * adds both driverId and driver consistently.
+ */
+type MockTransport = Omit<Transport, "driver" | "driverId">;
 
-  // Hétfő, egyszerű buszos fuvar
+const rawTransports: MockTransport[] = [
+  /* Aktuális hét */
+
   {
     id: 1042,
-    driverId: 12,
-
     customer: youthCustomer,
     contact: nagyJanos,
     vehicle: teamBus,
@@ -280,11 +311,8 @@ export const initialTransports: Transport[] = [
     description: "Utánpótláscsapat szállítása.",
   },
 
-  // Szerda, személyautó kiállási idő nélkül
   {
     id: 1043,
-    driverId: 12,
-
     customer: etoCustomer,
     contact: kissPeter,
     vehicle: companyCar,
@@ -307,11 +335,8 @@ export const initialTransports: Transport[] = [
     description: "Vendégek szállítása a vasútállomásra.",
   },
 
-  // Péntek, kisbusz három köztes megállóval
   {
     id: 1044,
-    driverId: 12,
-
     customer: academyCustomer,
     contact: tothGabor,
     vehicle: minibus,
@@ -376,11 +401,8 @@ export const initialTransports: Transport[] = [
     description: "Akadémiai csapat szállítása három köztes megállóval.",
   },
 
-  // Vasárnap, két köztes megálló
   {
     id: 1045,
-    driverId: 12,
-
     customer: eventCustomer,
     contact: szaboAnna,
     vehicle: minibus,
@@ -440,11 +462,9 @@ export const initialTransports: Transport[] = [
     status: "PLANNED",
     description: "Játékosok felvétele két találkozási ponton.",
   },
-  // Hétfő délután, személyautó a repülőtérre
+
   {
     id: 1050,
-    driverId: 12,
-
     customer: eventCustomer,
     contact: szaboAnna,
     vehicle: secondCar,
@@ -467,11 +487,8 @@ export const initialTransports: Transport[] = [
     description: "Vendégek szállítása a repülőtérre.",
   },
 
-  // Kedd reggel, kisbusz egy megállóval
   {
     id: 1051,
-    driverId: 12,
-
     customer: academyCustomer,
     contact: tothGabor,
     vehicle: minibus,
@@ -506,11 +523,8 @@ export const initialTransports: Transport[] = [
     description: "Utánpótlás-játékosok szállítása az edzőközpontba.",
   },
 
-  // Szerda délelőtt, teljesített személyautós fuvar
   {
     id: 1052,
-    driverId: 12,
-
     customer: etoCustomer,
     contact: kissPeter,
     vehicle: companyCar,
@@ -518,15 +532,9 @@ export const initialTransports: Transport[] = [
     departureAddress: gyorStation,
 
     arrivalAddress: {
+      ...etoPark,
       id: 114,
-      name: "ETO Stadion",
-      country: "Magyarország",
-      postalCode: "9027",
-      city: "Győr",
-      street: "Nagysándor József utca",
-      houseNumber: "33.",
       locationDetail: "Főbejárat",
-      isActive: true,
     },
 
     departureTime: createWeekDate(0, 2, 10, 30),
@@ -540,11 +548,8 @@ export const initialTransports: Transport[] = [
     description: "Vendégek felvétele a vasútállomáson.",
   },
 
-  // Csütörtök délután, buszos fuvar két megállóval
   {
     id: 1053,
-    driverId: 12,
-
     customer: youthCustomer,
     contact: vargaAdam,
     vehicle: teamBus,
@@ -598,11 +603,8 @@ export const initialTransports: Transport[] = [
     description: "Csapat és szakmai stáb szállítása bajnoki mérkőzésre.",
   },
 
-  // Szombat délelőtt, törölt személyautós fuvar
   {
     id: 1054,
-    driverId: 12,
-
     customer: eventCustomer,
     contact: szaboAnna,
     vehicle: secondCar,
@@ -621,11 +623,8 @@ export const initialTransports: Transport[] = [
     description: "A vendégek programváltozása miatt törölve.",
   },
 
-  // Vasárnap délután, kisbusz három köztes megállóval
   {
     id: 1055,
-    driverId: 12,
-
     customer: etoCustomer,
     contact: nagyJanos,
     vehicle: minibus,
@@ -702,13 +701,10 @@ export const initialTransports: Transport[] = [
       "Játékosok felvétele három találkozási ponton, majd utazás Zalaegerszegre.",
   },
 
-  /*Kövi hét*/
+  /* Következő hét */
 
-  // Kedd, buszos fuvar Budapestre
   {
     id: 1046,
-    driverId: 12,
-
     customer: youthCustomer,
     contact: vargaAdam,
     vehicle: teamBus,
@@ -731,11 +727,8 @@ export const initialTransports: Transport[] = [
     description: "Csapat és szakmai stáb szállítása.",
   },
 
-  // Csütörtök, személyautó a repülőtérre
   {
     id: 1047,
-    driverId: 12,
-
     customer: eventCustomer,
     contact: szaboAnna,
     vehicle: secondCar,
@@ -754,11 +747,8 @@ export const initialTransports: Transport[] = [
     description: "Vendégek szállítása a repülőtérre.",
   },
 
-  // Péntek, fuvar 5 köztes megállóval
   {
     id: 1048,
-    driverId: 12,
-
     customer: academyCustomer,
     contact: farkasBence,
     vehicle: largeBus,
@@ -857,11 +847,8 @@ export const initialTransports: Transport[] = [
     description: "Csapat és kísérők szállítása öt köztes megálló érintésével.",
   },
 
-  // Szombat, törölt fuvar kisbusszal
   {
     id: 1049,
-    driverId: 12,
-
     customer: academyCustomer,
 
     contact: {
@@ -898,3 +885,33 @@ export const initialTransports: Transport[] = [
     description: "A program változása miatt törölve.",
   },
 ];
+
+const driverAssignments: Record<number, TransportDriver | null> = {
+  /* Aktuális hét */
+  1042: benceJanos,
+  1043: benceJanos,
+  1044: null,
+  1045: nagyPeter,
+  1050: benceJanos,
+  1051: nagyPeter,
+  1052: szaboJanos,
+  1053: null,
+  1054: benceJanos,
+  1055: szaboJanos,
+
+  /* Következő hét */
+  1046: null,
+  1047: benceJanos,
+  1048: nagyPeter,
+  1049: szaboJanos,
+};
+
+export const initialTransports: Transport[] = rawTransports.map((transport) => {
+  const driver = driverAssignments[transport.id] ?? null;
+
+  return {
+    ...transport,
+    driverId: driver?.id ?? null,
+    driver,
+  };
+});

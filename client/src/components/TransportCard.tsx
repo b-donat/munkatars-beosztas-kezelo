@@ -7,14 +7,22 @@ import RoutePoint from "./RoutePoint";
 
 interface TransportCardProps {
   transport: Transport;
-  onComplete: (id: number) => void;
-  onOpenDetails: (id: number) => void;
+  variant?: "DRIVER" | "MANAGER";
+
+  onOpenDetails: (transportId: number) => void;
+
+  onComplete?: (transportId: number) => void;
+  onAssignDriver?: (transport: Transport) => void;
+  onEdit?: (transport: Transport) => void;
 }
 
 export default function TransportCard({
   transport,
-  onComplete,
+  variant = "DRIVER",
   onOpenDetails,
+  onComplete,
+  onAssignDriver,
+  onEdit,
 }: TransportCardProps) {
   const [everyStopVisible, setEveryStopVisible] = useState(false);
 
@@ -99,7 +107,7 @@ export default function TransportCard({
                 aria-label="Teljesítve"
                 title="Teljesítve"
               >
-                <i className="bi bi-check-lg fs-4" aria-label-hidden="true"></i>
+                <i className="bi bi-check-lg fs-4" aria-hidden="true" />
               </span>
             )}
             {transport.status === "CANCELLED" && (
@@ -233,14 +241,42 @@ export default function TransportCard({
         {canComplete && (
           <div className="row justify-content-end mt-3">
             <div className="col-12 col-sm-auto">
-              <button
-                type="button"
-                className="btn btn-primary w-100 px-sm-4"
-                onClick={() => onComplete(transport.id)}
-              >
-                <i className="bi bi-check-circle me-2" aria-hidden="true"></i>
-                Teljesítés
-              </button>
+              {variant === "DRIVER" ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!onComplete}
+                  onClick={() => onComplete?.(transport.id)}
+                >
+                  <i className="bi bi-check-circle me-2" aria-hidden="true" />
+                  Teljesítés
+                </button>
+              ) : (
+                <div className="d-grid d-sm-flex justify-content-sm-end gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary"
+                    disabled={!onAssignDriver}
+                    onClick={() => onAssignDriver?.(transport)}
+                  >
+                    <i className="bi bi-person-plus me-2" aria-hidden="true" />
+                    Sofőr kijelölése
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!onEdit}
+                    onClick={() => onEdit?.(transport)}
+                  >
+                    <i
+                      className="bi bi-pencil-square me-2"
+                      aria-hidden="true"
+                    />
+                    Módosítás
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

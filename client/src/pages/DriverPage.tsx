@@ -343,6 +343,7 @@ export default function DriverPage() {
               <div key={transp.id} className="col-12 col-xl-6">
                 <TransportCard
                   transport={transp}
+                  variant="DRIVER"
                   onComplete={handleRequestComplete}
                   onOpenDetails={setDetailsTransportId}
                 />
