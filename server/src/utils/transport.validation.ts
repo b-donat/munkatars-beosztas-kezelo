@@ -351,3 +351,84 @@ export function parseCreateTransportInput(body: unknown): CreateTransportInput {
     stopAddressIds: rawStopAddressIds,
   };
 }
+
+export interface CreateTransportCustomerInput {
+  name: string;
+}
+
+export function parseCreateTransportCustomerInput(
+  body: unknown,
+): CreateTransportCustomerInput {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new Error("Érvénytelen kérés.");
+  }
+
+  const input = body as Record<string, unknown>;
+
+  return {
+    name: getRequiredString(input, "name", "A csapat neve", 255),
+  };
+}
+
+export interface CreateTransportContactInput {
+  name: string;
+  phone: string | null;
+  email: string | null;
+}
+
+function getOptionalString(
+  input: Record<string, unknown>,
+  fieldName: string,
+  label: string,
+  maxLength: number,
+): string | null {
+  const value = input[fieldName];
+
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "string") {
+    throw new Error(`${label} érvénytelen.`);
+  }
+
+  const normalizedValue = value.trim();
+
+  if (!normalizedValue) {
+    return null;
+  }
+
+  if (normalizedValue.length > maxLength) {
+    throw new Error(`${label} legfeljebb ${maxLength} karakter lehet.`);
+  }
+
+  return normalizedValue;
+}
+
+export function parseCreateTransportContactInput(
+  body: unknown,
+): CreateTransportContactInput {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new Error("Érvénytelen kérés.");
+  }
+
+  const input = body as Record<string, unknown>;
+
+  const phone = getOptionalString(input, "phone", "A telefonszám", 25);
+
+  const email = getOptionalString(input, "email", "Az e-mail-cím", 255);
+
+  if (!phone && !email) {
+    throw new Error("Legalább telefonszám vagy e-mail-cím megadása kötelező.");
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Érvénytelen e-mail-cím.");
+  }
+
+  return {
+    name: getRequiredString(input, "name", "A kapcsolattartó neve", 255),
+    phone,
+    email: email?.toLowerCase() ?? null,
+  };
+}

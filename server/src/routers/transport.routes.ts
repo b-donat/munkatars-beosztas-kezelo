@@ -4,6 +4,8 @@ import { prisma } from "../lib/prisma.js";
 import { authenticate, requireRoles } from "../middlewares/auth.middleware.js";
 import {
   parseCreateTransportAddressInput,
+  parseCreateTransportContactInput,
+  parseCreateTransportCustomerInput,
   parseCreateTransportInput,
   parseCreateVehicleInput,
 } from "../utils/transport.validation.js";
@@ -488,6 +490,133 @@ router.get(
   },
 );
 
+router.post(
+  "/customers",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (request, response, next) => {
+    let input: ReturnType<typeof parseCreateTransportCustomerInput>;
+
+    try {
+      input = parseCreateTransportCustomerInput(request.body);
+    } catch (error) {
+      response.status(400).json({
+        msg: error instanceof Error ? error.message : "Érvénytelen kérés.",
+      });
+      return;
+    }
+
+    try {
+      const existingCustomer = await prisma.transportCustomer.findFirst({
+        where: {
+          name: {
+            equals: input.name,
+            mode: "insensitive",
+          },
+        },
+      });
+
+      if (existingCustomer?.isActive) {
+        response.status(409).json({
+          msg: "Ez a csapat már szerepel az aktív csapatok között.",
+        });
+        return;
+      }
+
+      if (existingCustomer) {
+        const restoredCustomer = await prisma.transportCustomer.update({
+          where: {
+            id: existingCustomer.id,
+          },
+          data: {
+            name: input.name,
+            isActive: true,
+          },
+        });
+
+        response.status(200).json(restoredCustomer);
+        return;
+      }
+
+      const createdCustomer = await prisma.transportCustomer.create({
+        data: input,
+      });
+
+      response.status(201).json(createdCustomer);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.delete(
+  "/customers/:customerId",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (request, response, next) => {
+    try {
+      const customerId = Number(request.params.customerId);
+
+      if (!Number.isSafeInteger(customerId) || customerId < 1) {
+        response.status(400).json({
+          msg: "Érvénytelen csapatazonosító.",
+        });
+        return;
+      }
+
+      const customer = await prisma.transportCustomer.findUnique({
+        where: {
+          id: customerId,
+        },
+      });
+
+      if (!customer) {
+        response.status(404).json({
+          msg: "A csapat nem található.",
+        });
+        return;
+      }
+
+      if (!customer.isActive) {
+        response.status(409).json({
+          msg: "A csapat már inaktív.",
+        });
+        return;
+      }
+
+      const plannedTransportCount = await prisma.transport.count({
+        where: {
+          customerId,
+          status: "PLANNED",
+          departureTime: {
+            gte: new Date(),
+          },
+        },
+      });
+
+      if (plannedTransportCount > 0) {
+        response.status(409).json({
+          msg: "A csapat jövőbeli tervezett fuvarhoz tartozik, ezért nem törölhető.",
+        });
+        return;
+      }
+
+      const deactivatedCustomer = await prisma.transportCustomer.update({
+        where: {
+          id: customerId,
+        },
+        data: {
+          isActive: false,
+        },
+      });
+
+      response.status(200).json(deactivatedCustomer);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 router.get(
   "/contacts",
   authenticate,
@@ -504,6 +633,138 @@ router.get(
       });
 
       response.status(200).json(contacts);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.post(
+  "/contacts",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (request, response, next) => {
+    let input: ReturnType<typeof parseCreateTransportContactInput>;
+
+    try {
+      input = parseCreateTransportContactInput(request.body);
+    } catch (error) {
+      response.status(400).json({
+        msg: error instanceof Error ? error.message : "Érvénytelen kérés.",
+      });
+      return;
+    }
+
+    try {
+      const existingContact = await prisma.transportContact.findFirst({
+        where: {
+          name: {
+            equals: input.name,
+            mode: "insensitive",
+          },
+          phone: input.phone,
+          email: input.email,
+        },
+      });
+
+      if (existingContact?.isActive) {
+        response.status(409).json({
+          msg: "Ez a kapcsolattartó már aktív.",
+        });
+        return;
+      }
+
+      if (existingContact) {
+        const restoredContact = await prisma.transportContact.update({
+          where: {
+            id: existingContact.id,
+          },
+          data: {
+            ...input,
+            isActive: true,
+          },
+        });
+
+        response.status(200).json(restoredContact);
+        return;
+      }
+
+      const createdContact = await prisma.transportContact.create({
+        data: input,
+      });
+
+      response.status(201).json(createdContact);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.delete(
+  "/contacts/:contactId",
+  authenticate,
+  requireRoles("DRIVER_MANAGER"),
+  async (request, response, next) => {
+    try {
+      const contactId = Number(request.params.contactId);
+
+      if (!Number.isSafeInteger(contactId) || contactId < 1) {
+        response.status(400).json({
+          msg: "Érvénytelen kapcsolattartó-azonosító.",
+        });
+        return;
+      }
+
+      const existingContact = await prisma.transportContact.findUnique({
+        where: {
+          id: contactId,
+        },
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          email: true,
+          isActive: true,
+        },
+      });
+
+      if (!existingContact) {
+        response.status(404).json({
+          msg: "A kapcsolattartó nem található.",
+        });
+        return;
+      }
+
+      const alreadyAnonymized =
+        existingContact.name === "Törölt kapcsolattartó" &&
+        existingContact.phone === null &&
+        existingContact.email === null &&
+        !existingContact.isActive;
+
+      if (alreadyAnonymized) {
+        response.status(409).json({
+          msg: "A kapcsolattartó személyes adatai már törölve vannak.",
+        });
+        return;
+      }
+
+      await prisma.transportContact.update({
+        where: {
+          id: contactId,
+        },
+        data: {
+          name: "Törölt kapcsolattartó",
+          phone: null,
+          email: null,
+          isActive: false,
+        },
+      });
+
+      response.status(200).json({
+        id: contactId,
+        isActive: false,
+        personalDataErased: true,
+      });
     } catch (error) {
       next(error);
     }

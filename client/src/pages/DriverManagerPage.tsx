@@ -12,6 +12,8 @@ import { getTransports } from "../api/transportApi";
 import { deactivateVehicle, getVehicles } from "../api/vehicleApi";
 
 import AddressManagerPopup from "../components/AddressManagerPopup";
+import ContactManagerPopup from "../components/ContactManagerPopup";
+import CustomerManagerPopup from "../components/CustomerManagerPopup";
 
 import type {
   Transport,
@@ -159,6 +161,9 @@ export default function DriverManagerPage() {
   const [drivers, setDrivers] = useState<TransportDriver[]>([]);
   const [supportDataLoading, setSupportDataLoading] = useState(true);
   const [supportDataError, setSupportDataError] = useState("");
+
+  const [customerManagerOpen, setCustomerManagerOpen] = useState(false);
+  const [contactManagerOpen, setContactManagerOpen] = useState(false);
 
   const normalizedSearch = search.trim().toLocaleLowerCase("hu-HU");
   async function refreshAddresses() {
@@ -471,31 +476,80 @@ export default function DriverManagerPage() {
           <div className="col-12 col-sm-6 col-lg-6">
             <div className="row g-2 h-100">
               <div className="col-4">
-                <button
-                  type="button"
-                  className="btn btn-outline-primary w-100 h-100 text-nowrap"
-                  disabled={addressesLoading}
-                  title="Címek"
-                  onClick={() => {
-                    setEditingTransport(null);
-                    setVehicleManagerOpen(false);
-                    setAddressManagerOpen(true);
+                <div className="dropdown h-100">
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary dropdown-toggle w-100 h-100 text-nowrap"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Törzsadatok kezelése"
+                  >
+                    <i className="bi bi-database" aria-hidden="true" />
 
-                    void refreshAddresses();
-                  }}
-                  aria-label="Címek kezelése"
-                >
-                  {addressesLoading ? (
-                    <span
-                      className="spinner-border spinner-border-sm"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <i className="bi bi-geo-alt" aria-hidden="true" />
-                  )}
+                    <span className="d-none d-xl-inline ms-2">Törzsadatok</span>
+                  </button>
 
-                  <span className="d-none d-xl-inline ms-2">Címek</span>
-                </button>
+                  <ul className="dropdown-menu">
+                    <li>
+                      <button
+                        type="button"
+                        className="dropdown-item"
+                        onClick={() => {
+                          setEditingTransport(null);
+                          setCreateTransportOpen(false);
+                          setVehicleManagerOpen(false);
+                          setCustomerManagerOpen(false);
+                          setContactManagerOpen(false);
+                          setAddressManagerOpen(true);
+
+                          void refreshAddresses();
+                        }}
+                      >
+                        <i className="bi bi-geo-alt me-2" aria-hidden="true" />
+                        Címek
+                      </button>
+                    </li>
+
+                    <li>
+                      <button
+                        type="button"
+                        className="dropdown-item"
+                        onClick={() => {
+                          setEditingTransport(null);
+                          setCreateTransportOpen(false);
+                          setVehicleManagerOpen(false);
+                          setAddressManagerOpen(false);
+                          setContactManagerOpen(false);
+                          setCustomerManagerOpen(true);
+                        }}
+                      >
+                        <i className="bi bi-people me-2" aria-hidden="true" />
+                        Csapatok
+                      </button>
+                    </li>
+
+                    <li>
+                      <button
+                        type="button"
+                        className="dropdown-item"
+                        onClick={() => {
+                          setEditingTransport(null);
+                          setCreateTransportOpen(false);
+                          setVehicleManagerOpen(false);
+                          setAddressManagerOpen(false);
+                          setCustomerManagerOpen(false);
+                          setContactManagerOpen(true);
+                        }}
+                      >
+                        <i
+                          className="bi bi-person-lines-fill me-2"
+                          aria-hidden="true"
+                        />
+                        Kapcsolattartók
+                      </button>
+                    </li>
+                  </ul>
+                </div>
               </div>
 
               <div className="col-4">
@@ -506,7 +560,10 @@ export default function DriverManagerPage() {
                   disabled={vehiclesLoading}
                   onClick={() => {
                     setEditingTransport(null);
+                    setCreateTransportOpen(false);
                     setAddressManagerOpen(false);
+                    setCustomerManagerOpen(false);
+                    setContactManagerOpen(false);
                     setVehicleManagerOpen(true);
                   }}
                   aria-label="Járművek kezelése"
@@ -527,15 +584,8 @@ export default function DriverManagerPage() {
               <div className="col-4">
                 <button
                   type="button"
-                  title="Feladatok"
                   className="btn btn-primary w-100 h-100 text-nowrap"
-                  onClick={() => {
-                    setEditingTransport(null);
-                    setAddressManagerOpen(false);
-                    setVehicleManagerOpen(false);
-                    setCreateTransportOpen(true);
-                  }}
-                  aria-label="Új fuvar létrehozása"
+                  title="Új fuvar"
                   disabled={
                     supportDataLoading ||
                     vehiclesLoading ||
@@ -545,8 +595,25 @@ export default function DriverManagerPage() {
                     vehicles.length === 0 ||
                     addresses.length === 0
                   }
+                  onClick={() => {
+                    setEditingTransport(null);
+                    setAddressManagerOpen(false);
+                    setCustomerManagerOpen(false);
+                    setContactManagerOpen(false);
+                    setVehicleManagerOpen(false);
+                    setCreateTransportOpen(true);
+                  }}
+                  aria-label="Új fuvar létrehozása"
                 >
-                  <i className="bi bi-list-task" aria-hidden="true" />
+                  {supportDataLoading || vehiclesLoading || addressesLoading ? (
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <i className="bi bi-plus-lg" aria-hidden="true" />
+                  )}
+
                   <span className="d-none d-xl-inline ms-2">Új fuvar</span>
                 </button>
               </div>
@@ -632,7 +699,14 @@ export default function DriverManagerPage() {
                 <TransportCard
                   transport={transport}
                   variant="MANAGER"
-                  onEdit={setEditingTransport}
+                  onEdit={(transport) => {
+                    setCreateTransportOpen(false);
+                    setVehicleManagerOpen(false);
+                    setAddressManagerOpen(false);
+                    setCustomerManagerOpen(false);
+                    setContactManagerOpen(false);
+                    setEditingTransport(transport);
+                  }}
                 />
               </div>
             ))}
@@ -674,11 +748,13 @@ export default function DriverManagerPage() {
           }}
           onSaved={(savedTransport) => {
             setTransports((currentTransports) =>
-              currentTransports.map((currentTransport) =>
-                currentTransport.id === savedTransport.id
-                  ? savedTransport
-                  : currentTransport,
-              ),
+              currentTransports
+                .map((currentTransport) =>
+                  currentTransport.id === savedTransport.id
+                    ? savedTransport
+                    : currentTransport,
+                )
+                .sort(compareTransports),
             );
 
             setEditingTransport(null);
@@ -767,6 +843,110 @@ export default function DriverManagerPage() {
             );
 
             setCreateTransportOpen(false);
+          }}
+        />
+      )}
+
+      {contactManagerOpen && (
+        <ContactManagerPopup
+          contacts={contacts}
+          onClose={() => {
+            setContactManagerOpen(false);
+          }}
+          onContactCreated={(createdContact) => {
+            setContacts((currentContacts) =>
+              [
+                ...currentContacts.filter(
+                  (contact) => contact.id !== createdContact.id,
+                ),
+                createdContact,
+              ].sort((first, second) =>
+                first.name.localeCompare(second.name, "hu-HU"),
+              ),
+            );
+          }}
+          onContactErased={(contactId) => {
+            setContacts((currentContacts) =>
+              currentContacts.filter((contact) => contact.id !== contactId),
+            );
+          }}
+        />
+      )}
+
+      {customerManagerOpen && (
+        <CustomerManagerPopup
+          customers={customers}
+          onClose={() => {
+            setCustomerManagerOpen(false);
+          }}
+          onCustomerCreated={(createdCustomer) => {
+            setCustomers((currentCustomers) =>
+              [
+                ...currentCustomers.filter(
+                  (customer) => customer.id !== createdCustomer.id,
+                ),
+                createdCustomer,
+              ].sort((first, second) =>
+                first.name.localeCompare(second.name, "hu-HU"),
+              ),
+            );
+          }}
+          onCustomerDeactivate={(customerId) => {
+            setCustomers((currentCustomers) =>
+              currentCustomers.filter((customer) => customer.id !== customerId),
+            );
+          }}
+        />
+      )}
+
+      {contactManagerOpen && (
+        <ContactManagerPopup
+          contacts={contacts}
+          onClose={() => {
+            setContactManagerOpen(false);
+          }}
+          onContactCreated={(createdContact) => {
+            setContacts((currentContacts) =>
+              [
+                ...currentContacts.filter(
+                  (contact) => contact.id !== createdContact.id,
+                ),
+                createdContact,
+              ].sort((first, second) =>
+                first.name.localeCompare(second.name, "hu-HU"),
+              ),
+            );
+          }}
+          onContactErased={(contactId) => {
+            setContacts((currentContacts) =>
+              currentContacts.filter((contact) => contact.id !== contactId),
+            );
+          }}
+        />
+      )}
+
+      {customerManagerOpen && (
+        <CustomerManagerPopup
+          customers={customers}
+          onClose={() => {
+            setCustomerManagerOpen(false);
+          }}
+          onCustomerCreated={(createdCustomer) => {
+            setCustomers((currentCustomers) =>
+              [
+                ...currentCustomers.filter(
+                  (customer) => customer.id !== createdCustomer.id,
+                ),
+                createdCustomer,
+              ].sort((first, second) =>
+                first.name.localeCompare(second.name, "hu-HU"),
+              ),
+            );
+          }}
+          onCustomerDeactivate={(customerId) => {
+            setCustomers((currentCustomers) =>
+              currentCustomers.filter((customer) => customer.id !== customerId),
+            );
           }}
         />
       )}
