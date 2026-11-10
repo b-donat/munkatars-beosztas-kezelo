@@ -13,6 +13,7 @@ interface ModalProps {
   cancelText?: string;
   isLoading?: boolean;
   confirmDisabled?: boolean;
+  confirmVariant?: "primary" | "danger";
 
   onConfirm: () => void;
   onClose: () => void;
@@ -30,6 +31,7 @@ export default function Modal({
   cancelText = "Mégse",
   isLoading = false,
   confirmDisabled = false,
+  confirmVariant = "primary",
   onConfirm,
   onClose,
 }: ModalProps) {
@@ -113,7 +115,7 @@ export default function Modal({
                 </button>
 
                 <button
-                  className="btn btn-primary"
+                  className={`btn btn-${confirmVariant}`}
                   type="button"
                   onClick={onConfirm}
                   disabled={isLoading || confirmDisabled}

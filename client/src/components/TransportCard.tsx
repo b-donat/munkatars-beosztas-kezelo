@@ -9,10 +9,8 @@ interface TransportCardProps {
   transport: Transport;
   variant?: "DRIVER" | "MANAGER";
 
-  onOpenDetails: (transportId: number) => void;
-
+  onOpenDetails?: (transportId: number) => void;
   onComplete?: (transportId: number) => void;
-  onAssignDriver?: (transport: Transport) => void;
   onEdit?: (transport: Transport) => void;
 }
 
@@ -21,7 +19,6 @@ export default function TransportCard({
   variant = "DRIVER",
   onOpenDetails,
   onComplete,
-  onAssignDriver,
   onEdit,
 }: TransportCardProps) {
   const [everyStopVisible, setEveryStopVisible] = useState(false);
@@ -53,7 +50,7 @@ export default function TransportCard({
 
   const primaryTimeLabel = garageDepartureDate ? "Kiállási idő" : "Indulás";
 
-  const canComplete = transport.status === "PLANNED";
+  const canModify = transport.status === "PLANNED";
 
   const vehicleIcon =
     transport.vehicle.vehicleType === "CAR"
@@ -113,23 +110,38 @@ export default function TransportCard({
             {transport.status === "CANCELLED" && (
               <span
                 className="d-inline-flex align-items-center justify-content-center text-danger-emphasis transport-status-icon"
-                aria-label="Törlöve"
+                aria-label="Törölve"
                 title="Törölve"
               >
                 <i className="bi bi-x-lg fs-4" aria-hidden="true"></i>
               </span>
             )}
 
-            <button
-              type="button"
-              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 details-icon-button"
-              onClick={() => onOpenDetails(transport.id)}
-              aria-label={`A(z) #${transport.id} fuvar részleteinek megnyitása`}
-              aria-haspopup="dialog"
-              title="Részletek"
-            >
-              <i className="bi bi-info-circle fs-5" aria-hidden="true"></i>
-            </button>
+            {variant === "DRIVER" && onOpenDetails && (
+              <button
+                type="button"
+                className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 details-icon-button"
+                onClick={() => onOpenDetails(transport.id)}
+                aria-label={`A(z) #${transport.id} fuvar részleteinek megnyitása`}
+                aria-haspopup="dialog"
+                title="Részletek"
+              >
+                <i className="bi bi-info-circle fs-5" aria-hidden="true" />
+              </button>
+            )}
+
+            {variant === "MANAGER" && canModify && (
+              <button
+                type="button"
+                className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center p-0 details-icon-button"
+                disabled={!onEdit}
+                onClick={() => onEdit?.(transport)}
+                aria-label={`A(z) #${transport.id} fuvar módosítása`}
+                title="Módosítás"
+              >
+                <i className="bi bi-pencil-square fs-5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
         {/* Fő infó*/}
@@ -219,6 +231,31 @@ export default function TransportCard({
                 </div>
               </div>
             </div>
+
+            {variant === "MANAGER" && (
+              <div className="mt-3">
+                <div className="small text-body-secondary">Sofőr</div>
+
+                {transport.driver ? (
+                  <div className="fw-semibold text-break">
+                    <i
+                      className="bi bi-person-check me-1 text-success"
+                      aria-hidden="true"
+                    />
+                    {transport.driver.lastName} {transport.driver.firstName}
+                  </div>
+                ) : (
+                  <div className="fw-semibold text-warning-emphasis">
+                    <i
+                      className="bi bi-person-exclamation me-1"
+                      aria-hidden="true"
+                    />
+                    Nincs kijelölve
+                  </div>
+                )}
+              </div>
+            )}
+
             {transport.description && (
               <div className="d-flex align-items-start p-1 mb-2 gap-2">
                 <i
@@ -238,46 +275,17 @@ export default function TransportCard({
           </div>
         </div>
 
-        {canComplete && (
-          <div className="row justify-content-end mt-3">
-            <div className="col-12 col-sm-auto">
-              {variant === "DRIVER" ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={!onComplete}
-                  onClick={() => onComplete?.(transport.id)}
-                >
-                  <i className="bi bi-check-circle me-2" aria-hidden="true" />
-                  Teljesítés
-                </button>
-              ) : (
-                <div className="d-grid d-sm-flex justify-content-sm-end gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-outline-primary"
-                    disabled={!onAssignDriver}
-                    onClick={() => onAssignDriver?.(transport)}
-                  >
-                    <i className="bi bi-person-plus me-2" aria-hidden="true" />
-                    Sofőr kijelölése
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={!onEdit}
-                    onClick={() => onEdit?.(transport)}
-                  >
-                    <i
-                      className="bi bi-pencil-square me-2"
-                      aria-hidden="true"
-                    />
-                    Módosítás
-                  </button>
-                </div>
-              )}
-            </div>
+        {variant === "DRIVER" && canModify && (
+          <div className="mt-auto pt-3">
+            <button
+              type="button"
+              className="btn btn-primary w-100"
+              disabled={!onComplete}
+              onClick={() => onComplete?.(transport.id)}
+            >
+              <i className="bi bi-check-circle me-2" aria-hidden="true" />
+              Teljesítés
+            </button>
           </div>
         )}
       </div>

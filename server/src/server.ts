@@ -14,6 +14,8 @@ import locationsRouter from "./routers/locations.routes.js";
 
 import cleaningRouter from "./routers/cleaning.routes.js";
 
+import transportRoutes from "./routers/transport.routes.js";
+
 dotenv.config({ path: "../.env" });
 
 const app = express();
@@ -56,6 +58,8 @@ app.use("/api/areas", areasRouter);
 app.use("/api/locations", locationsRouter);
 
 app.use("/api/cleaning", cleaningRouter);
+
+app.use("/api/transport", transportRoutes);
 
 app.use(errorHandler);
 

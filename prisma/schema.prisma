@@ -247,12 +247,13 @@ model Transport {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model Vehicle {
   id           Int         @id @default(autoincrement())
-  licensePlate String      @unique @map("license_plate") @db.VarChar(15)
+  licensePlate String      @map("license_plate") @db.VarChar(15)
   vehicleType  VehicleType @map("vehicle_type")
   capacity     Int
   isActive     Boolean     @default(true) @map("is_active")
   transports   Transport[]
 
+  @@unique([licensePlate], map: "vehicles_active_license_plate_unique", where: raw("(is_active = true)"))
   @@map("vehicles")
 }
 
