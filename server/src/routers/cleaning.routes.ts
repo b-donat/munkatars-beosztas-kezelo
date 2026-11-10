@@ -7,8 +7,9 @@ import cleaningTaskRouter from "./cleaning-task.routes.js";
 
 const cleaningRouter = Router();
 
+cleaningRouter.use("/inspection", cleaningInspectionRouter);
+
 cleaningRouter.use(cleaningTaskRouter);
-cleaningRouter.use(cleaningInspectionRouter);
 cleaningRouter.use(cleaningLookupRouter);
 cleaningRouter.use(cleaningEventRouter);
 

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import type { CleaningInspectionTask } from "../../api/cleaningApi";
+
+import GroupedListSection from "../common/GroupedListSection";
 import InspectionTaskRow from "./InspectionTaskRow";
 
 interface InspectionArea {
@@ -24,7 +26,6 @@ export default function InspectionTaskSection({
   onSelectMultiple,
   onReclean,
 }: InspectionTaskSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
   const checkboxRef = useRef<HTMLInputElement>(null);
 
   const taskIds = area.tasks.map((task) => task.id);
@@ -44,43 +45,22 @@ export default function InspectionTaskSection({
   }, [someSelected]);
 
   return (
-    <section className="card border shadow-sm overflow-hidden">
-      <div className="card-header task-section-head border-0 d-flex align-items-center justify-content-between px-3 py-1">
-        <div className="d-flex align-items-center gap-3">
-          <input
-            ref={checkboxRef}
-            type="checkbox"
-            className="form-check-input mt-0"
-            checked={allSelected}
-            onChange={(event) =>
-              onSelectMultiple(taskIds, event.target.checked)
-            }
-            aria-label={`${area.name} összes feladatának kijelölése`}
-          />
-
-          <span className="fw-bold text-white">
-            {area.name}
-            <span className="fw-normal ms-2">({area.tasks.length})</span>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          className="btn border-0 text-white px-2 py-1"
-          onClick={() => setIsOpen((current) => !current)}
-          aria-expanded={isOpen}
-        >
-          <i
-            className={`bi ${
-              isOpen ? "bi-caret-up-fill" : "bi-caret-down-fill"
-            }`}
-            aria-hidden="true"
-          />
-        </button>
-      </div>
-
-      {isOpen &&
-        area.tasks.map((task) => (
+    <GroupedListSection
+      title={area.name}
+      count={area.tasks.length}
+      headerStart={
+        <input
+          ref={checkboxRef}
+          type="checkbox"
+          className="form-check-input mt-0"
+          checked={allSelected}
+          onChange={(event) => onSelectMultiple(taskIds, event.target.checked)}
+          aria-label={`${area.name} összes feladatának kijelölése`}
+        />
+      }
+    >
+      <div className="list-group list-group-flush">
+        {area.tasks.map((task) => (
           <InspectionTaskRow
             key={task.id}
             task={task}
@@ -89,6 +69,7 @@ export default function InspectionTaskSection({
             onReclean={onReclean}
           />
         ))}
-    </section>
+      </div>
+    </GroupedListSection>
   );
 }

@@ -274,7 +274,7 @@ export default function CleaningRoutineList() {
           />
         </div>
 
-        {/* Mobile actions */}
+        {/* Mobil */}
         <div className="col-auto d-sm-none">
           <div className="dropdown h-100">
             <button
@@ -300,7 +300,7 @@ export default function CleaningRoutineList() {
                   }}
                 >
                   <i className="bi bi-plus-lg me-2" aria-hidden="true" />
-                  Új rutin
+                  Új ismétlődés
                 </button>
               </li>
 
@@ -315,14 +315,13 @@ export default function CleaningRoutineList() {
                   }}
                 >
                   <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
-                  Feladatok generálása
+                  Feladatok létrehozása
                 </button>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Tablet and desktop actions */}
         <div className="col-auto d-none d-sm-block">
           <button
             type="button"
@@ -342,7 +341,7 @@ export default function CleaningRoutineList() {
             ) : (
               <i className="bi bi-calendar-plus me-2" aria-hidden="true" />
             )}
-            Generálás
+            Feladatok létrehozása
           </button>
         </div>
 
@@ -358,7 +357,7 @@ export default function CleaningRoutineList() {
             }}
           >
             <i className="bi bi-plus-lg me-2" aria-hidden="true" />
-            Új rutin
+            Új ismétlődés
           </button>
         </div>
       </div>
@@ -458,7 +457,7 @@ export default function CleaningRoutineList() {
       <Modal
         id="generate-routine-cleaning-tasks"
         open={showGenerateConfirm}
-        title="Rutin feladatok létrehozása"
+        title="Ismétlődő feladatok létrehozása"
         confirmText="Létrehozás"
         loadingText="Létrehozás..."
         cancelText="Mégse"

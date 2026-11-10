@@ -13,69 +13,6 @@ class InvalidInspectionTransitionError extends Error {
 
 const cleaningInspectionRouter = Router();
 
-cleaningInspectionRouter.get(
-  "/tasks/inspection",
-  authenticate,
-  requireRoles("CLEANING_COORDINATOR", "CLEANING_MANAGER"),
-  async (_req, res, next) => {
-    try {
-      const tasks = await prisma.cleaningTask.findMany({
-        where: {
-          status: "COMPLETED",
-        },
-        include: {
-          location: {
-            include: {
-              area: true,
-            },
-          },
-          cleaner: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-            },
-          },
-        },
-        orderBy: [
-          {
-            cleanedAt: "asc",
-          },
-          {
-            location: {
-              area: {
-                name: "asc",
-              },
-            },
-          },
-          {
-            location: {
-              name: "asc",
-            },
-          },
-        ],
-      });
-      res.status(200).json(
-        tasks.map((task) => ({
-          id: task.id,
-          title: task.title,
-          locationName: formatCleaningLocationName(task.location),
-          taskDate: task.taskDate.toISOString().slice(0, 10),
-          area: {
-            id: task.location.area.id,
-            name: task.location.area.name,
-          },
-          cleaner: task.cleaner,
-          cleanedAt: task.cleanedAt?.toISOString() ?? null,
-          cleanerComment: task.cleanerComment,
-        })),
-      );
-    } catch (error) {
-      next(error);
-    }
-  },
-);
-
 cleaningInspectionRouter.patch(
   "/tasks/approve",
   authenticate,
@@ -147,6 +84,69 @@ cleaningInspectionRouter.patch(
       }
 
       res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+cleaningInspectionRouter.get(
+  "/tasks",
+  authenticate,
+  requireRoles("CLEANING_COORDINATOR", "CLEANING_MANAGER"),
+  async (_req, res, next) => {
+    try {
+      const tasks = await prisma.cleaningTask.findMany({
+        where: {
+          status: "COMPLETED",
+        },
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          cleaner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+        orderBy: [
+          {
+            cleanedAt: "asc",
+          },
+          {
+            location: {
+              area: {
+                name: "asc",
+              },
+            },
+          },
+          {
+            location: {
+              name: "asc",
+            },
+          },
+        ],
+      });
+      res.status(200).json(
+        tasks.map((task) => ({
+          id: task.id,
+          title: task.title,
+          locationName: formatCleaningLocationName(task.location),
+          taskDate: task.taskDate.toISOString().slice(0, 10),
+          area: {
+            id: task.location.area.id,
+            name: task.location.area.name,
+          },
+          cleaner: task.cleaner,
+          cleanedAt: task.cleanedAt?.toISOString() ?? null,
+          cleanerComment: task.cleanerComment,
+        })),
+      );
     } catch (error) {
       next(error);
     }

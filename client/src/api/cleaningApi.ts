@@ -6,6 +6,7 @@ import type { CleaningTaskStatus } from "../types/status";
 const CLEANING_API_BASE_URL = "/api/cleaning";
 const CLEANING_API_URL = `${CLEANING_API_BASE_URL}/tasks`;
 const CLEANING_ROUTINES_API_URL = `${CLEANING_API_BASE_URL}/routines`;
+const CLEANING_INSPECTION_API_URL = `${CLEANING_API_BASE_URL}/inspection/tasks`;
 
 export interface CreateCleaningTaskRequest {
   title?: string;
@@ -250,17 +251,17 @@ export function saveCleanerNote(taskId: number, note: string): Promise<void> {
 export function getCleaningInspectionTasks(): Promise<
   CleaningInspectionTask[]
 > {
-  return request<CleaningInspectionTask[]>(`${CLEANING_API_URL}/inspection`);
+  return request<CleaningInspectionTask[]>(CLEANING_INSPECTION_API_URL);
 }
 
 export function approveCleaningTask(taskId: number): Promise<void> {
-  return request<void>(`${CLEANING_API_URL}/${taskId}/approve`, {
+  return request<void>(`${CLEANING_INSPECTION_API_URL}/${taskId}/approve`, {
     method: "PATCH",
   });
 }
 
 export function approveCleaningTasks(taskIds: number[]): Promise<void> {
-  return request<void>(`${CLEANING_API_URL}/approve`, {
+  return request<void>(`${CLEANING_INSPECTION_API_URL}/approve`, {
     method: "PATCH",
     body: JSON.stringify({
       taskIds,
@@ -272,7 +273,7 @@ export function returnCleaningTaskForReclean(
   taskId: number,
   comment: string,
 ): Promise<void> {
-  return request<void>(`${CLEANING_API_URL}/${taskId}/reclean`, {
+  return request<void>(`${CLEANING_INSPECTION_API_URL}/${taskId}/reclean`, {
     method: "PATCH",
     body: JSON.stringify({
       comment,

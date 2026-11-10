@@ -13,6 +13,7 @@ import Modal from "../common/Modal";
 
 import CreateCleaningEventTemplatePopup from "./CreateCleaningEventTemplatePopup";
 import CreateCleaningEventPopup from "./CreateCleaningEventPopup";
+import GroupedListSection from "../common/GroupedListSection";
 
 function formatOffset(offsetMinutes: number): string {
   if (offsetMinutes === 0) {
@@ -198,7 +199,7 @@ export default function CleaningEventList() {
                   onClick={() => {
                     setErrorMsg("");
                     setSuccessMsg("");
-                    setCreateEventOpen(true);
+                    setCreateTemplateOpen(true);
                   }}
                 >
                   <i
@@ -319,19 +320,11 @@ export default function CleaningEventList() {
       ) : (
         <div className="vstack gap-2">
           {visibleTemplates.map((template) => (
-            <article
+            <GroupedListSection
               key={template.id}
-              className="card border shadow-sm overflow-hidden"
-            >
-              <div className="card-header task-section-head border-0 px-3 py-2 text-white d-flex align-items-center justify-content-between gap-2">
-                <div className="min-w-0 text-truncate">
-                  <span className="fw-bold">{template.name}</span>
-
-                  <span className="fw-normal ms-2">
-                    ({template.taskTemplates.length} feladat)
-                  </span>
-                </div>
-
+              title={template.name}
+              count={template.taskTemplates.length}
+              headerEnd={
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-light flex-shrink-0"
@@ -345,8 +338,8 @@ export default function CleaningEventList() {
                 >
                   <i className="bi bi-archive" aria-hidden="true" />
                 </button>
-              </div>
-
+              }
+            >
               <div className="list-group list-group-flush">
                 {template.taskTemplates.map((task) => (
                   <div key={task.id} className="list-group-item px-3 py-2">
@@ -358,7 +351,7 @@ export default function CleaningEventList() {
 
                         <div className="small text-body-secondary text-truncate">
                           {task.location.area.name}
-                          {" - "}
+                          {" · "}
                           {task.location.roomNumber
                             ? `${task.location.roomNumber} - ${task.location.name}`
                             : task.location.name}
@@ -374,6 +367,10 @@ export default function CleaningEventList() {
                       <div className="col-6 col-md-4 text-end">
                         {task.cleaner ? (
                           <span className="small text-body-secondary">
+                            <i
+                              className="bi bi-person me-1"
+                              aria-hidden="true"
+                            />
                             {task.cleaner.lastName} {task.cleaner.firstName}
                           </span>
                         ) : (
@@ -390,7 +387,7 @@ export default function CleaningEventList() {
                   </div>
                 ))}
               </div>
-            </article>
+            </GroupedListSection>
           ))}
         </div>
       )}
