@@ -898,58 +898,6 @@ export default function DriverManagerPage() {
           }}
         />
       )}
-
-      {contactManagerOpen && (
-        <ContactManagerPopup
-          contacts={contacts}
-          onClose={() => {
-            setContactManagerOpen(false);
-          }}
-          onContactCreated={(createdContact) => {
-            setContacts((currentContacts) =>
-              [
-                ...currentContacts.filter(
-                  (contact) => contact.id !== createdContact.id,
-                ),
-                createdContact,
-              ].sort((first, second) =>
-                first.name.localeCompare(second.name, "hu-HU"),
-              ),
-            );
-          }}
-          onContactErased={(contactId) => {
-            setContacts((currentContacts) =>
-              currentContacts.filter((contact) => contact.id !== contactId),
-            );
-          }}
-        />
-      )}
-
-      {customerManagerOpen && (
-        <CustomerManagerPopup
-          customers={customers}
-          onClose={() => {
-            setCustomerManagerOpen(false);
-          }}
-          onCustomerCreated={(createdCustomer) => {
-            setCustomers((currentCustomers) =>
-              [
-                ...currentCustomers.filter(
-                  (customer) => customer.id !== createdCustomer.id,
-                ),
-                createdCustomer,
-              ].sort((first, second) =>
-                first.name.localeCompare(second.name, "hu-HU"),
-              ),
-            );
-          }}
-          onCustomerDeactivate={(customerId) => {
-            setCustomers((currentCustomers) =>
-              currentCustomers.filter((customer) => customer.id !== customerId),
-            );
-          }}
-        />
-      )}
     </div>
   );
 }
