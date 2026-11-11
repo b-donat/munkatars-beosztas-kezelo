@@ -48,7 +48,7 @@ export default function AdminLocationsSection({
   const [errorMsg, setErrorMsg] = useState("");
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ACTIVE");
   const [areaFilter, setAreaFilter] = useState("ALL");
 
   const [selectedLocation, setSelectedLocation] =
@@ -135,7 +135,7 @@ export default function AdminLocationsSection({
   function resetFilters() {
     setSearch("");
     setAreaFilter("ALL");
-    setStatusFilter("ALL");
+    setStatusFilter("ACTIVE");
   }
 
   return (
@@ -232,8 +232,8 @@ export default function AdminLocationsSection({
                     <span
                       className={`badge rounded-2 px-3 py-2 align-center location-status ${
                         location.isActive
-                          ? "bg-primary text-white"
-                          : "bg-secondary text-white"
+                          ? "text-primary border"
+                          : "text-secondary border"
                       }`}
                     >
                       {location.isActive ? "Aktív" : "Inaktív"}

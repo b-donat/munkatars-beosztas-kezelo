@@ -177,8 +177,8 @@ export default function AdminAreasSection({
                     <span
                       className={`badge rounded-2 px-3 py-2 location-status ${
                         area.isActive
-                          ? "bg-primary text-white"
-                          : "bg-secondary text-white"
+                          ? "text-primary border"
+                          : "text-secondary border"
                       }`}
                       title={
                         area.isActive ? "Aktív terület" : "Inaktív terület"
