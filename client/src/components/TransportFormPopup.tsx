@@ -59,6 +59,34 @@ function toIsoOrNull(value: string): string | null {
   return new Date(value).toISOString();
 }
 
+function syncDate(sourceValue: string, targetValue: string): string {
+  if (!sourceValue) {
+    return targetValue;
+  }
+
+  const sourceDate = new Date(sourceValue);
+
+  if (Number.isNaN(sourceDate.getTime())) {
+    return targetValue;
+  }
+
+  const targetDate = targetValue
+    ? new Date(targetValue)
+    : new Date(sourceValue);
+
+  if (Number.isNaN(targetDate.getTime())) {
+    return sourceValue;
+  }
+
+  targetDate.setFullYear(
+    sourceDate.getFullYear(),
+    sourceDate.getMonth(),
+    sourceDate.getDate(),
+  );
+
+  return toDateTimeLocal(targetDate.toISOString());
+}
+
 export default function TransportFormPopup({
   transport,
   customers,
@@ -110,6 +138,10 @@ export default function TransportFormPopup({
   );
 
   const [description, setDescription] = useState(transport?.description ?? "");
+
+  const [status, setStatus] = useState<Transport["status"]>(
+    transport?.status ?? "PLANNED",
+  );
 
   const [stopAddressIds, setStopAddressIds] = useState<string[]>(
     transport
@@ -277,8 +309,8 @@ export default function TransportFormPopup({
         customerId: Number(customerId),
         contactId: Number(contactId),
         vehicleId: Number(vehicleId),
-
         driverId: driverId ? Number(driverId) : null,
+
         departureAddressId: Number(departureAddressId),
         arrivalAddressId: Number(arrivalAddressId),
 
@@ -289,6 +321,8 @@ export default function TransportFormPopup({
         passengerCount: parsedPassengerCount,
         description: description.trim() || null,
         stopAddressIds: stopAddressIds.map(Number),
+
+        status,
       };
 
       const savedTransport =
@@ -344,7 +378,6 @@ export default function TransportFormPopup({
                 disabled={isSubmitting}
                 onChange={(event) => {
                   setCustomerId(event.target.value);
-
                   clearError("customerId");
                 }}
               >
@@ -356,6 +389,7 @@ export default function TransportFormPopup({
                   </option>
                 ))}
               </select>
+
               <label htmlFor={`${fieldIdPrefix}-customer`}>Megrendelő</label>
 
               {errors.customerId && (
@@ -365,6 +399,30 @@ export default function TransportFormPopup({
           </div>
 
           <div className="col-12 col-md-6">
+            <div className="form-floating">
+              <select
+                id={`${fieldIdPrefix}-status`}
+                className="form-select"
+                value={status}
+                disabled={isSubmitting || !isEditing}
+                aria-disabled={isSubmitting || !isEditing}
+                onChange={(event) => {
+                  setStatus(event.target.value as Transport["status"]);
+                  setErrorMsg("");
+                }}
+              >
+                <option value="PLANNED">Tervezett</option>
+
+                <option value="COMPLETED">Teljesítve</option>
+
+                <option value="CANCELLED">Törölve</option>
+              </select>
+
+              <label htmlFor={`${fieldIdPrefix}-status`}>Státusz</label>
+            </div>
+          </div>
+
+          <div className="col-12">
             <div className="form-floating">
               <select
                 id={`${fieldIdPrefix}-contact`}
@@ -626,8 +684,22 @@ export default function TransportFormPopup({
                 disabled={isSubmitting}
                 placeholder="Kiállási idő"
                 onChange={(event) => {
-                  setGarageDepartureTime(event.target.value);
+                  const newGarageDepartureTime = event.target.value;
+
+                  setGarageDepartureTime(newGarageDepartureTime);
+
                   clearError("garageDepartureTime");
+
+                  if (newGarageDepartureTime) {
+                    const garageDate = new Date(newGarageDepartureTime);
+
+                    garageDate.setMinutes(garageDate.getMinutes() + 15);
+
+                    setDepartureTime(toDateTimeLocal(garageDate.toISOString()));
+
+                    clearError("departureTime");
+                    clearError("expectedArrivalTime");
+                  }
                 }}
               />
 
@@ -655,7 +727,16 @@ export default function TransportFormPopup({
                 disabled={isSubmitting}
                 placeholder="Indulási idő"
                 onChange={(event) => {
-                  setDepartureTime(event.target.value);
+                  const newDepartureTime = event.target.value;
+
+                  setDepartureTime(newDepartureTime);
+
+                  if (newDepartureTime) {
+                    setExpectedArrivalTime(
+                      syncDate(newDepartureTime, expectedArrivalTime),
+                    );
+                  }
+
                   clearError("departureTime");
                   clearError("garageDepartureTime");
                   clearError("expectedArrivalTime");

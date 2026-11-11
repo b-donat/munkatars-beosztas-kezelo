@@ -433,6 +433,13 @@ router.post(
         return;
       }
 
+      if (input.status !== "PLANNED") {
+        response.status(400).json({
+          msg: "Új fuvar csak tervezett státusszal hozható létre.",
+        });
+        return;
+      }
+
       const transport = await prisma.transport.create({
         data: {
           customerId: input.customerId,
@@ -1019,6 +1026,8 @@ router.put(
 
               passengerCount: input.passengerCount,
               description: input.description,
+              status: input.status,
+
               updated_at: new Date(),
 
               stops: {

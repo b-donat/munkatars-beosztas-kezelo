@@ -16,6 +16,8 @@ export interface SaveTransportInput {
   passengerCount: number;
   description: string | null;
   stopAddressIds: number[];
+
+  status: Transport["status"];
 }
 
 async function getErrorMessage(response: Response): Promise<string> {

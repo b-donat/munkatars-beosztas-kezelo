@@ -6,6 +6,14 @@ export interface CreateVehicleInput {
   capacity: number;
 }
 
+export type TransportStatus = "PLANNED" | "COMPLETED" | "CANCELLED";
+
+const transportStatuses: readonly TransportStatus[] = [
+  "PLANNED",
+  "COMPLETED",
+  "CANCELLED",
+];
+
 const vehicleTypes: readonly VehicleType[] = ["CAR", "MINIBUS", "BUS"];
 
 const LICENSE_PLATE_PATTERN = /^[A-Z0-9-]+$/;
@@ -151,6 +159,8 @@ export interface CreateTransportInput {
   passengerCount: number;
   description: string | null;
   stopAddressIds: number[];
+
+  status: TransportStatus;
 }
 
 function getPositiveInteger(
@@ -349,6 +359,8 @@ export function parseCreateTransportInput(body: unknown): CreateTransportInput {
     passengerCount,
     description,
     stopAddressIds: rawStopAddressIds,
+
+    status: getTransportStatus(input),
   };
 }
 
@@ -431,4 +443,17 @@ export function parseCreateTransportContactInput(
     phone,
     email: email?.toLowerCase() ?? null,
   };
+}
+
+function getTransportStatus(input: Record<string, unknown>): TransportStatus {
+  const value = input.status;
+
+  if (
+    typeof value !== "string" ||
+    !transportStatuses.includes(value as TransportStatus)
+  ) {
+    throw new Error("Érvénytelen vagy hiányzó fuvarstátusz.");
+  }
+
+  return value as TransportStatus;
 }
