@@ -9,7 +9,6 @@ import {
 } from "../../api/cleaningEventApi";
 
 import ErrorMessage from "../ErrorMessage";
-import FormLabel from "../FormLabel";
 import Modal from "../common/Modal";
 
 interface CreateCleaningEventPopupProps {
@@ -166,89 +165,95 @@ export default function CreateCleaningEventPopup({
       ) : (
         <>
           <div className="mb-3">
-            <FormLabel htmlFor="cleaning-event-template" required>
-              Eseménysablon
-            </FormLabel>
+            <div className="col-12">
+              <div className="form-floating">
+                <select
+                  id="cleaning-event-template"
+                  className="form-select"
+                  value={eventTemplateId}
+                  disabled={previewing || submitting}
+                  onChange={(event) => {
+                    setEventTemplateId(Number(event.target.value));
+                    clearPreview();
+                  }}
+                >
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                    </option>
+                  ))}
+                </select>
 
-            <select
-              id="cleaning-event-template"
-              className="form-select"
-              value={eventTemplateId}
-              disabled={previewing || submitting}
-              onChange={(event) => {
-                setEventTemplateId(Number(event.target.value));
-                clearPreview();
-              }}
-            >
-              {templates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.name}
-                </option>
-              ))}
-            </select>
+                <label htmlFor="create-cleaning-routine-cleaner">
+                  Eseménysablon
+                </label>
+              </div>
+            </div>
           </div>
 
           <div className="mb-3">
-            <FormLabel htmlFor="cleaning-event-name" required>
-              Esemény neve
-            </FormLabel>
+            <div className="form-floating">
+              <input
+                id="cleaning-event-name"
+                type="text"
+                className="form-control"
+                value={name}
+                maxLength={150}
+                disabled={previewing || submitting}
+                placeholder="Például: ETO FC Győr - Paks"
+                onChange={(event) => {
+                  setName(event.target.value);
+                  clearPreview();
+                }}
+              />
 
-            <input
-              id="cleaning-event-name"
-              type="text"
-              className="form-control"
-              value={name}
-              maxLength={150}
-              disabled={previewing || submitting}
-              placeholder="Például: ETO FC Győr - Paks"
-              onChange={(event) => {
-                setName(event.target.value);
-                clearPreview();
-              }}
-            />
+              <label htmlFor="create-cleaning-routine-cleaner">
+                Esemény neve
+              </label>
+            </div>
           </div>
-
           <div className="row g-2 mb-3">
             <div className="col-12 col-sm-6">
-              <FormLabel htmlFor="cleaning-event-date" required>
-                Esemény dátuma
-              </FormLabel>
-
-              <input
-                id="cleaning-event-date"
-                type="date"
-                className="form-control"
-                value={eventDate}
-                disabled={previewing || submitting}
-                onChange={(event) => {
-                  setEventDate(event.target.value);
-                  clearPreview();
-                }}
-              />
+              <div className="form-floating">
+                <input
+                  id="cleaning-event-date"
+                  type="date"
+                  className="form-control"
+                  value={eventDate}
+                  disabled={previewing || submitting}
+                  onChange={(event) => {
+                    setEventDate(event.target.value);
+                    clearPreview();
+                  }}
+                />
+                <label htmlFor="create-cleaning-routine-cleaner">
+                  Esemény dátuma
+                </label>
+              </div>
             </div>
 
             <div className="col-12 col-sm-6">
-              <FormLabel htmlFor="cleaning-event-time" required>
-                Kezdési idő
-              </FormLabel>
-
-              <input
-                id="cleaning-event-time"
-                type="time"
-                className="form-control"
-                value={eventTime}
-                disabled={previewing || submitting}
-                onChange={(event) => {
-                  setEventTime(event.target.value);
-                  clearPreview();
-                }}
-              />
+              <div className="form-floating">
+                <input
+                  id="cleaning-event-time"
+                  type="time"
+                  className="form-control"
+                  value={eventTime}
+                  disabled={previewing || submitting}
+                  onChange={(event) => {
+                    setEventTime(event.target.value);
+                    clearPreview();
+                  }}
+                />
+                <label htmlFor="create-cleaning-routine-cleaner">
+                  Esemény ideje
+                </label>
+              </div>
             </div>
           </div>
-
           <button
             type="button"
-            className="btn btn-outline-primary w-100"
+            className="btn btn-primary w-100"
             disabled={!formValid || previewing || submitting}
             onClick={() => {
               void handlePreview();

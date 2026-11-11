@@ -1,4 +1,4 @@
-import type { CreateEventTemplateTaskRequest } from "../../api/cleaningEventApi";
+import type { CreateEventTemplateTaskRequest } from "../api/cleaningEventApi";
 
 export type OffsetUnit = "MINUTES" | "HOURS";
 

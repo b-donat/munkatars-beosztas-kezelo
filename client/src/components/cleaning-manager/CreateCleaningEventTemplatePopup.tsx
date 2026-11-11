@@ -12,7 +12,6 @@ import {
 } from "../../api/cleaningApi";
 
 import ErrorMessage from "../ErrorMessage";
-import FormLabel from "../FormLabel";
 import Modal from "../common/Modal";
 
 import EventTemplateTaskEditor from "./EventTemplateTaskEditor";
@@ -22,7 +21,7 @@ import {
   normalizeTemplateTasks,
   type EditableTemplateTask,
   type EventTemplateLocationOption,
-} from "./eventTemplateForm.utils";
+} from "../../utils/eventTemplateForm.utils";
 
 interface CreateCleaningEventTemplatePopupProps {
   open: boolean;
@@ -227,39 +226,25 @@ export default function CreateCleaningEventTemplatePopup({
         </div>
       ) : (
         <>
-          <div className="mb-3">
-            <FormLabel htmlFor="event-template-name" required>
-              Sablon neve
-            </FormLabel>
-
-            <input
-              id="event-template-name"
-              type="text"
-              className="form-control"
-              value={name}
-              maxLength={100}
-              disabled={submitting}
-              placeholder="Például: Labdarúgó-mérkőzés előtt"
-              autoFocus
-              onChange={(event) => {
-                setName(event.target.value);
-                setErrorMsg("");
-              }}
-            />
-
-            <div className="small text-body-secondary text-end mt-1">
-              {name.length}/100
+          <div className="col-12 mb-3">
+            <div className="form-floating">
+              <input
+                id="event-template-name"
+                type="text"
+                className="form-control"
+                value={name}
+                maxLength={100}
+                disabled={submitting}
+                placeholder="Például: Labdarúgó-mérkőzés előtt"
+                autoFocus
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setErrorMsg("");
+                }}
+              />
+              <label htmlFor="event-template-name">Sablon neve</label>
             </div>
           </div>
-
-          <div className="d-flex align-items-center justify-content-between mb-2">
-            <h3 className="h6 fw-bold mb-0">Feladatok</h3>
-
-            <span className="small text-body-secondary">
-              {tasks.length} feladat
-            </span>
-          </div>
-
           <div className="vstack gap-3">
             {tasks.map((task, index) => (
               <EventTemplateTaskEditor

@@ -31,7 +31,7 @@ export default function CleaningRoutineRow({
             {routine.title && <span> · {schedule}</span>}
 
             <span>
-              {" · "}
+              {" - "}
               {routine.cleaningTime ?? "Nincs időpont"}
             </span>
           </div>
