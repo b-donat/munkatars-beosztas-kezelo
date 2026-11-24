@@ -1,5 +1,5 @@
 import express from "express";
-import dotenv from "dotenv";
+
 import helmet from "helmet";
 
 import { prisma } from "./lib/prisma.js";
@@ -13,8 +13,6 @@ import areasRouter from "./routers/areas.routes.js";
 import locationsRouter from "./routers/locations.routes.js";
 import cleaningRouter from "./routers/cleaning.routes.js";
 import transportRoutes from "./routers/transport.routes.js";
-
-dotenv.config({ path: "../.env" });
 
 const app = express();
 

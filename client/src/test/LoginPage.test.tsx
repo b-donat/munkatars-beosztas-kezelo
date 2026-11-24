@@ -1,11 +1,15 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
 
 import LoginPage from "../pages/LoginPage";
 
 const loginMock = vi.fn();
+
+beforeEach(() => {
+  loginMock.mockClear();
+});
 
 vi.mock("../auth/authContext", () => ({
   useAuth: () => ({
@@ -21,8 +25,8 @@ function renderLoginPage() {
   );
 }
 
-describe("Bejelentkezési felület", () => {
-  it("megjeleníti a bejelentkezési mezőket és a gombot", () => {
+describe("LoginPage", () => {
+  it("oldal elemei betöltöttek", () => {
     renderLoginPage();
 
     expect(screen.getByLabelText("Felhasználónév")).toBeInTheDocument();
@@ -36,7 +40,7 @@ describe("Bejelentkezési felület", () => {
     ).toBeInTheDocument();
   });
 
-  it("megjeleníti és ismét elrejti a jelszót", async () => {
+  it("működik a jelszó megjelenítés", async () => {
     const user = userEvent.setup();
 
     renderLoginPage();
@@ -62,7 +66,7 @@ describe("Bejelentkezési felület", () => {
     expect(passwordInput).toHaveAttribute("type", "password");
   });
 
-  it("üres mezők esetén hibaüzenetet jelenít meg", () => {
+  it("beviteli mezők hibaüzenet, ha üres", () => {
     renderLoginPage();
 
     const loginButton = screen.getByRole("button", {
@@ -80,5 +84,23 @@ describe("Bejelentkezési felület", () => {
     ).toBeInTheDocument();
 
     expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it("login függvény meghívva", async () => {
+    const user = userEvent.setup();
+
+    renderLoginPage();
+
+    await user.type(screen.getByLabelText("Felhasználónév"), "teszt");
+
+    await user.type(screen.getByLabelText("Jelszó"), "Titkos123");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Bejelentkezés",
+      }),
+    );
+
+    expect(loginMock).toHaveBeenCalled();
   });
 });

@@ -19,7 +19,6 @@ export default function CreateVehiclePopup({
   onCreated,
 }: CreateVehiclePopupProps) {
   const [licensePlate, setLicensePlate] = useState("");
-
   const [vehicleType, setVehicleType] = useState<VehicleType>("CAR");
 
   const [capacity, setCapacity] = useState("");

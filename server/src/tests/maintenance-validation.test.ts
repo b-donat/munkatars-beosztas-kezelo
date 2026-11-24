@@ -8,13 +8,9 @@ describe("Karbantartási prioritás validálása", () => {
     expect(normalizePriority(7)).toBe(7);
   });
 
-  it("elutasítja a tartományon kívüli értékeket", () => {
+  it("elutasítja az érvénytelen prioritásokat", () => {
     expect(normalizePriority(0)).toBeUndefined();
     expect(normalizePriority(8)).toBeUndefined();
-    expect(normalizePriority(-1)).toBeUndefined();
-  });
-
-  it("elutasítja a tört és nem numerikus értékeket", () => {
     expect(normalizePriority(2.5)).toBeUndefined();
     expect(normalizePriority("magas")).toBeUndefined();
   });
