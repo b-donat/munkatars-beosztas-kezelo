@@ -80,19 +80,21 @@ export default function AreaLocationPicker({
       : "";
 
   function handleAreaChange(areaId: number) {
-    const firstLocation = locations.find(
-      (location) => location.area.id === areaId,
-    );
-
     setLocationSearch("");
     setLocationListOpen(false);
 
     onAreaChange(areaId);
-    onLocationChange(firstLocation?.id ?? 0);
+    onLocationChange(0);
   }
 
   function handleLocationSelection(location: AreaLocationPickerLocation) {
     onLocationChange(location.id);
+    setLocationSearch("");
+    setLocationListOpen(false);
+  }
+
+  function handleClearLocation() {
+    onLocationChange(0);
     setLocationSearch("");
     setLocationListOpen(false);
   }
@@ -110,9 +112,11 @@ export default function AreaLocationPicker({
               disabled={disabled || areas.length === 0}
               required={required}
             >
-              {areas.length === 0 && (
-                <option value="">Nincs választható terület</option>
-              )}
+              <option value="">
+                {areas.length === 0
+                  ? "Nincs választható terület"
+                  : "Válassz területet"}
+              </option>
 
               {areas.map((area) => (
                 <option key={area.id} value={area.id}>
@@ -139,9 +143,11 @@ export default function AreaLocationPicker({
               disabled={disabled || areas.length === 0}
               required={required}
             >
-              {areas.length === 0 && (
-                <option value="">Nincs választható terület</option>
-              )}
+              <option value="">
+                {areas.length === 0
+                  ? "Nincs választható terület"
+                  : "Válassz területet"}
+              </option>
 
               {areas.map((area) => (
                 <option key={area.id} value={area.id}>
@@ -192,6 +198,14 @@ export default function AreaLocationPicker({
                 id={`${idPrefix}-location-results`}
                 className="location-search-results list-group position-absolute start-0 end-0 mt-1 shadow-sm overflow-auto z-3"
               >
+                <button
+                  type="button"
+                  className="list-group-item list-group-item-action text-body-secondary"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={handleClearLocation}
+                >
+                  Nincs kiválasztva
+                </button>
                 {matchingLocations.length > 0 ? (
                   matchingLocations.map((location) => {
                     const isSelected = location.id === selectedLocationId;
@@ -265,6 +279,14 @@ export default function AreaLocationPicker({
                   id={`${idPrefix}-location-results`}
                   className="location-search-results list-group position-absolute start-0 end-0 mt-1 shadow-sm overflow-auto z-3"
                 >
+                  <button
+                    type="button"
+                    className="list-group-item list-group-item-action text-body-secondary"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={handleClearLocation}
+                  >
+                    Nincs kiválasztva
+                  </button>
                   {matchingLocations.length > 0 ? (
                     matchingLocations.map((location) => {
                       const isSelected = location.id === selectedLocationId;

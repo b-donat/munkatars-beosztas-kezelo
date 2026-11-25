@@ -129,6 +129,153 @@ cleaningTaskRouter.get(
   },
 );
 
+cleaningTaskRouter.post(
+  "/tasks",
+  authenticate,
+  requireRoles("CLEANING_MANAGER", "CLEANING_COORDINATOR"),
+  async (req, res, next) => {
+    try {
+      const taskDate = parseDateOnly(req.body?.taskDate);
+      const locationId = Number(req.body?.locationId);
+
+      const rawCleanerId = req.body?.cleanerId;
+      const cleanerId =
+        rawCleanerId === null ||
+        rawCleanerId === undefined ||
+        rawCleanerId === ""
+          ? null
+          : Number(rawCleanerId);
+
+      const title =
+        typeof req.body?.title === "string" ? req.body.title.trim() : "";
+
+      if (!Number.isInteger(locationId) || locationId < 1) {
+        res.status(400).json({
+          msg: "Válassz érvényes helyiséget.",
+        });
+        return;
+      }
+
+      if (!taskDate) {
+        res.status(400).json({
+          msg: "Érvénytelen dátum. Használd az YYYY-MM-DD formátumot.",
+        });
+        return;
+      }
+
+      if (
+        cleanerId !== null &&
+        (!Number.isInteger(cleanerId) || cleanerId < 1)
+      ) {
+        res.status(400).json({
+          msg: "Válassz érvényes takarítót.",
+        });
+        return;
+      }
+
+      if (title.length > 30) {
+        res.status(400).json({
+          msg: "A rövid részlet legfeljebb 30 karakter lehet.",
+        });
+        return;
+      }
+
+      const [location, cleaner] = await Promise.all([
+        prisma.location.findFirst({
+          where: {
+            id: locationId,
+            isActive: true,
+            area: {
+              isActive: true,
+            },
+          },
+          select: {
+            id: true,
+          },
+        }),
+
+        cleanerId === null
+          ? Promise.resolve(null)
+          : prisma.user.findFirst({
+              where: {
+                id: cleanerId,
+                role: "CLEANER",
+                isActive: true,
+              },
+              select: {
+                id: true,
+              },
+            }),
+      ]);
+
+      if (!location) {
+        res.status(404).json({
+          msg: "Az aktív helyiség nem található.",
+        });
+        return;
+      }
+
+      if (cleanerId !== null && !cleaner) {
+        res.status(404).json({
+          msg: "Az aktív takarító nem található.",
+        });
+        return;
+      }
+
+      const task = await prisma.cleaningTask.create({
+        data: {
+          locationId,
+          cleanerId,
+          taskDate,
+          title: title || null,
+          status: "PENDING",
+        },
+        include: {
+          location: {
+            include: {
+              area: true,
+            },
+          },
+          cleaner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+      });
+
+      res.status(201).json({
+        id: task.id,
+        title: task.title,
+        taskDate: task.taskDate.toISOString().slice(0, 10),
+        status: task.status,
+        isGlobal: task.cleanerId === null,
+
+        location: {
+          id: task.location.id,
+          name: task.location.name,
+          roomNumber: task.location.roomNumber,
+        },
+
+        locationName: formatCleaningLocationName(task.location),
+
+        area: {
+          id: task.location.area.id,
+          name: task.location.area.name,
+        },
+
+        cleaner: task.cleaner,
+        inspectorComment: task.inspectorComment,
+        cleanerComment: task.cleanerComment,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 cleaningTaskRouter.get(
   "/routines",
   authenticate,

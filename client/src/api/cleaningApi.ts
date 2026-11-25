@@ -15,30 +15,6 @@ export interface CreateCleaningTaskRequest {
   taskDate: string;
 }
 
-export interface CreatedCleaningTask {
-  id: number;
-  title: string | null;
-  taskDate: string;
-  status: CleaningTaskStatus;
-  isGlobal: boolean;
-
-  location: {
-    id: number;
-    name: string;
-    roomNumber: string | null;
-    area: {
-      id: number;
-      name: string;
-    };
-  };
-
-  cleaner: {
-    id: number;
-    firstName: string;
-    lastName: string;
-  } | null;
-}
-
 export interface CleaningInspectionTask {
   id: number;
   title: string | null;
@@ -165,8 +141,8 @@ export interface GenerateRoutineCleaningTasksResult {
 
 export function createCleaningTask(
   values: CreateCleaningTaskRequest,
-): Promise<CreatedCleaningTask> {
-  return request<CreatedCleaningTask>(CLEANING_API_URL, {
+): Promise<ManagerCleaningTask> {
+  return request<ManagerCleaningTask>(CLEANING_API_URL, {
     method: "POST",
     body: JSON.stringify(values),
   });

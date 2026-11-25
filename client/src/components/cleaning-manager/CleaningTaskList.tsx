@@ -2,19 +2,15 @@ import { useEffect, useState } from "react";
 
 import { getManagerCleaningTasks } from "../../api/cleaningApi";
 
-import type {
-  CreatedCleaningTask,
-  ManagerCleaningTask,
-} from "../../api/cleaningApi";
+import type { ManagerCleaningTask } from "../../api/cleaningApi";
 
-import CreateCleaningTaskPopup from "./CreateCleaningTaskPopup";
 import EmptyState from "../EmptyState";
 import ErrorMessage from "../ErrorMessage";
 
 import SearchInput from "../SearchInput";
 import ManagerCleaningTaskSection from "./ManagerCleaningTaskSection";
 import CleaningTaskFilterButton from "./CleaningTaskFilterButton";
-import EditCleaningTaskPopup from "./EditCleaningTaskPopup";
+import CleaningTaskPopup from "./CleaningTaskPopup";
 
 import type { ManagerCleaningTaskFilter } from "../../types/managerCleaningTaskFilter";
 
@@ -177,66 +173,46 @@ export default function CleaningTaskList() {
     };
   }, [selectedDate]);
 
-  function handleCreated(task: CreatedCleaningTask) {
-    const createdManagerTask: ManagerCleaningTask = {
-      id: task.id,
-      title: task.title,
-      taskDate: task.taskDate,
-      status: task.status,
-      isGlobal: task.isGlobal,
+  function handleStatusFilterClick(filter: ManagerCleaningTaskFilter) {
+    setStatusFilter(filter);
+    setSuccessMsg("");
+  }
 
-      location: {
-        id: task.location.id,
-        name: task.location.name,
-        roomNumber: task.location.roomNumber,
-      },
+  function handleSaved(savedTask: ManagerCleaningTask) {
+    const wasEditing = editingTask !== null;
 
-      locationName: [task.location.roomNumber, task.location.name]
-        .filter(Boolean)
-        .join(" - "),
+    setTasks((currentTasks) => {
+      const alreadyExists = currentTasks.some(
+        (task) => task.id === savedTask.id,
+      );
 
-      area: task.location.area,
-      cleaner: task.cleaner,
-      inspectorComment: null,
-      cleanerComment: null,
-    };
+      if (alreadyExists) {
+        if (savedTask.taskDate !== selectedDate) {
+          return currentTasks.filter((task) => task.id !== savedTask.id);
+        }
 
-    if (createdManagerTask.taskDate === selectedDate) {
-      setTasks((currentTasks) => [createdManagerTask, ...currentTasks]);
-    }
+        return currentTasks.map((task) =>
+          task.id === savedTask.id ? savedTask : task,
+        );
+      }
+
+      if (savedTask.taskDate !== selectedDate) {
+        return currentTasks;
+      }
+
+      return [savedTask, ...currentTasks];
+    });
 
     setShowCreatePopup(false);
+    setEditingTask(null);
     setStatusFilter("ALL");
     setSearch("");
 
     setSuccessMsg(
-      `A(z) ${createdManagerTask.locationName} feladat sikeresen létrejött.`,
+      wasEditing
+        ? "A feladat módosítása sikeres."
+        : "A feladat létrehozása sikeres.",
     );
-  }
-
-  function handleStatusFilterClick(nextFilter: ManagerCleaningTaskFilter) {
-    setStatusFilter((currentFilter) =>
-      currentFilter === nextFilter ? "ALL" : nextFilter,
-    );
-
-    setSuccessMsg("");
-  }
-
-  function handleUpdated(updatedTask: ManagerCleaningTask) {
-    setTasks((currentTasks) => {
-      if (updatedTask.taskDate !== selectedDate) {
-        return currentTasks.filter((task) => task.id !== updatedTask.id);
-      }
-
-      return currentTasks.map((task) =>
-        task.id === updatedTask.id ? updatedTask : task,
-      );
-    });
-
-    setEditingTask(null);
-    setStatusFilter("ALL");
-    setSearch("");
-    setSuccessMsg("A feladat módosítása sikeres.");
   }
 
   function handleDeleted(taskId: number) {
@@ -244,9 +220,8 @@ export default function CleaningTaskList() {
       currentTasks.filter((task) => task.id !== taskId),
     );
 
+    setShowCreatePopup(false);
     setEditingTask(null);
-    setStatusFilter("ALL");
-    setSearch("");
     setSuccessMsg("A feladat törlése sikeres.");
   }
 
@@ -316,6 +291,7 @@ export default function CleaningTaskList() {
                     setErrorMsg("");
                     setSuccessMsg("");
                     setShowCreatePopup(true);
+                    setEditingTask(null);
                   }}
                   aria-label="Új takarítási feladat létrehozása"
                   title="Új feladat"
@@ -528,23 +504,25 @@ export default function CleaningTaskList() {
             <ManagerCleaningTaskSection
               key={area.id}
               area={area}
-              onEdit={setEditingTask}
+              onEdit={(task) => {
+                setShowCreatePopup(false);
+                setEditingTask(task);
+                setSuccessMsg("");
+              }}
             />
           ))}
         </div>
       )}
-      <CreateCleaningTaskPopup
-        open={showCreatePopup}
-        onClose={() => setShowCreatePopup(false)}
-        onCreated={handleCreated}
-      />
-
-      {editingTask && (
-        <EditCleaningTaskPopup
-          key={editingTask.id}
+      {(showCreatePopup || editingTask !== null) && (
+        <CleaningTaskPopup
+          key={editingTask?.id ?? "create"}
+          open={true}
           task={editingTask}
-          onClose={() => setEditingTask(null)}
-          onUpdated={handleUpdated}
+          onClose={() => {
+            setShowCreatePopup(false);
+            setEditingTask(null);
+          }}
+          onSaved={handleSaved}
           onDeleted={handleDeleted}
         />
       )}

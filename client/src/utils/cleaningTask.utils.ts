@@ -12,6 +12,11 @@ export function groupManagerCleaningTasksByArea(
   const areaMap = new Map<number, ManagerCleaningTaskArea>();
 
   for (const task of tasks) {
+    if (!task.area) {
+      console.error("Manager cleaning task is missing area:", task);
+      continue;
+    }
+
     const existingArea = areaMap.get(task.area.id);
 
     if (existingArea) {
