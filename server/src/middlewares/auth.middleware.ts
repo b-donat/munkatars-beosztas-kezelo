@@ -32,6 +32,7 @@ export function requireRoles(...allowedRoles: UserRole[]) {
       res.status(403).json({
         msg: "Nem rendelkezel a szükséges jogosúltságokkal",
       });
+      return;
     }
     next();
   };
